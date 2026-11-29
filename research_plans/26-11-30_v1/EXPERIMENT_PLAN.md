@@ -344,13 +344,14 @@ A2-GLR 的秩采用 `8/16/32/64`。A2-EJ 必须在 fit/reference 之间严格隔
 
 历史过滤：
 [
-h_t = gamma * h_(t-1) + (1-gamma) * P * epsilon_t
+h_t = gamma * P_t * h_(t-1) + (1-gamma) * P_t * epsilon_t
 ]
 [
 g_{eff,t}=g_{EVEN,t}+c h_t
 ]
 
-- γ 由 D0 的训练前机制统计确定一个主值；不重新做普通 γ 扫描。
+- P_t 由 Train-only margin panel 构造，epoch 1 前初始化，之后每 5 epochs 刷新；刷新时先将旧 h 投影到新 P_t，避免保留已离开当前敏感子空间的历史分量。
+- gamma 由 D0 的预测敏感投影自相关估计 integrated autocorrelation time，再按 gamma=exp(-1/tau_int) 冻结一个值；tau_int 按预注册 lag 1–16 序列、在首个非正自相关处截断计算，不进行 gamma 扫描。
 - `c` 由独立 Train calibration 使预期 Adam update energy 匹配，不依赖当前 residual。
 - 所有臂仍保留同一 fixed EMA。
 - D1 必须对照 EXP074 的普通 residual history 结论，证明新方法的新增信息来自预测敏感投影和 D0 时间持续性，而非重复普通动量。
