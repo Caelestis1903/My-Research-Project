@@ -263,7 +263,7 @@ A2-GLR 的秩采用 `8/16/32/64`。A2-EJ 必须在 fit/reference 之间严格隔
 - (A_t) 由预步 Adam state 与 Train-only prediction sensitivity 决定。
 - (lambda_t) 从独立 calibration residual draws 估计，使线性化 Adam update energy 匹配原始 IID2；禁止使用当前 batch 当前 residual 决定 (lambda_t)。
 - 训练实际使用 (g_eff = g_EVEN + lambda_t * A_t * epsilon)，再由 canonical Adam 更新；所有 Adam state 正常递推。
-- (A_t,lambda_t) 每 5 epochs 更新一次，使用确定性 Train calibration panel；更新频率在所有 C 臂固定。
+- 在 epoch 1 之前用初始化参数和独立 Train panel 完成首次校准；之后每 5 epochs 更新一次，使用确定性 Train calibration panel；刷新频率在所有 C 臂固定。
 - 如果实现证明每步计算双梯度不可行，必须量化其成本并提出保留条件期望/零均值语义的等价实现供复核；不得直接用未经验证的近似替换。
 
 **训练臂：**
@@ -316,7 +316,7 @@ A2-GLR 的秩采用 `8/16/32/64`。A2-EJ 必须在 fit/reference 之间严格隔
 - 投影残差 (a_t = U.T @ epsilon_t) 的 lag 1–16 autocorrelation/cross-correlation；
 - 残差 norm、direction cosine、sign agreement；
 - 与 Adam first-moment innovation 的相关；
-- 与预测 margin 响应 (JDelta	heta) 的相关；
+- 与预测 margin 响应 (J @ delta_theta	heta) 的相关；
 - 每个六格分别统计；
 - 对照：independent-sign conditional null、时间 shuffle、循环移位、幅度保留的随机方向、原始参数空间 residual。
 - 对训练阶段变化、batch 差异和 residual variance 漂移做分层/标准化，避免把异方差当作方向持续性。
