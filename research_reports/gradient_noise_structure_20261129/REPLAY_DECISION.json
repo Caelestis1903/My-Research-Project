@@ -1,0 +1,132 @@
+{
+  "study": "RV-GNSA",
+  "date": "2026-11-29",
+  "branch": "26-11-29",
+  "status": "REPLAY_S1_S2_COMPLETE_NO_SUFFICIENT_TIER",
+  "historical_s0_decision": {
+    "status": "STOPPED_AT_S0_MISSING_EXP075_STATE",
+    "record": "DECISION.json"
+  },
+  "stages": {
+    "DESIGN": "COMPLETE",
+    "IMPLEMENT": "COMPLETE",
+    "REVIEW_IMPLEMENTATION": "PASS_WITH_FIXES_ALL_BLOCKERS_CLOSED",
+    "CUDA_SMOKE": "PASS_BOTH_DATASETS",
+    "RUN": "COMPLETE",
+    "ANALYZE": "COMPLETE",
+    "RESEARCH_REVIEW": "PASS",
+    "S1": "PASS_ALL_20",
+    "S2": "COMPLETE_ALL_20_DIAGONAL_REJECTED",
+    "HIGHER_LOCAL_CONTROLS": "TARGET_REQUIRES_REGISTERED_GROUP_MAPPING",
+    "TEMPORAL_H4": "NOT_TESTED",
+    "EVEN_TRANSFER": "NOT_TRIGGERED_NO_SUFFICIENT_TIER",
+    "S3": "NOT_TRIGGERED_NO_SUFFICIENT_TIER",
+    "S4": "NOT_TRIGGERED_NO_INDEPENDENT_ACTIONABLE_EVIDENCE",
+    "S5": "OMITTED_BY_PLAN",
+    "TEST": "SEALED"
+  },
+  "provenance": {
+    "model": "M3oE fixed1",
+    "source": "EXP075 AXIS-IID2",
+    "datasets": ["movielens", "kuairand"],
+    "seeds_per_dataset": [2022, 2023, 2024, 2025, 2026],
+    "epochs_per_trajectory": 50,
+    "anchor_epochs": [10, 50],
+    "historical_source_file_count": 79,
+    "historical_source_sha256": "6b16d5e6bd5fcb96d8824a4161ec102af25e5a23ed86ff21f70d21e05eee5ff1",
+    "design_sha256": "530b276dffab632f02f010750a6c464dcdbf26d29d8d305fc2f318d168c1648d",
+    "implementation_sha256": "13fd098d60412852c56587711fd2897f211299f02a92284239bd16b3c5535d90"
+  },
+  "gate_results": {
+    "minimum_seed_pairs_for_transfer_per_dataset": 4,
+    "qualifying_seed_pairs_per_dataset": {
+      "movielens": 0,
+      "kuairand": 0
+    },
+    "sufficient_tiers": [],
+    "iid2_vs_even_update_and_function_signal_anchors": 20,
+    "s1_passed_anchors": 20,
+    "s1_first_pass_by_K": {"64": 18, "128": 1, "256": 1},
+    "s1_final_fit_by_K": {"128": 17, "256": 3},
+    "s1_max_relative_gradient_mean_999_upper": 0.0018683233698329367,
+    "s1_relative_gradient_mean_tolerance": 0.01,
+    "s2_final_input_and_reference_split_pass_anchors_per_tier": {
+      "global": 20,
+      "group": 20,
+      "coordinate": 20
+    },
+    "s2_rejected_anchors_per_tier": {"global": 20, "group": 20, "coordinate": 20},
+    "s2_higher_mapping_required_anchors": 20,
+    "coordinate_parameter_moment_point_estimates_all_within_tolerance_anchors": 20,
+    "coordinate_parameter_moment_corrected_upper_bounds_all_within_tolerance_anchors": {
+      "movielens": 2,
+      "kuairand": 4
+    },
+    "coordinate_parameter_moment_resolved_failure_anchors": 0,
+    "coordinate_logit_resolved_failure_cell_anchors": {"movielens": 60, "kuairand": 60},
+    "coordinate_probability_resolved_failure_cell_anchors": {"movielens": 60, "kuairand": 55},
+    "kuairand_coordinate_probability_other_cell_anchors": {"all_at_E10": 5, "upper_within_tolerance": 1, "unresolved": 4},
+    "coordinate_pair_flip_resolved_failure_cell_anchors": 0,
+    "coordinate_pair_flip_upper_within_tolerance_cell_anchors": 120
+  },
+  "runtime": {
+    "canonical_adam_updates": 17250,
+    "canonical_ema_updates": 17250,
+    "first_formal_launch_local": "2026-11-29T18:39:12+08:00",
+    "last_formal_completion_ledger_written_local": "2026-11-29T22:55:21.736+08:00",
+    "approximate_formal_wall_seconds": 15369.736,
+    "successful_formal_worker_seconds": 54572.871401147044,
+    "formal_training_cuda_event_seconds": 21262.892902069078,
+    "formal_anchor_cuda_event_seconds": 32476.451500000003,
+    "successful_formal_training_forward_calls": 103500,
+    "successful_formal_training_backward_calls": 51750,
+    "formal_audit_forward_calls": 42656,
+    "formal_audit_backward_calls": 6628,
+    "formal_fit_draws": 2944,
+    "formal_iid2_reference_draws": 2944,
+    "formal_control_draws": 10112,
+    "validation_array_accesses": 0,
+    "test_array_accesses": 0,
+    "recovered_startup_oom": {
+      "failed_attempt": "kuairand_2025_attempt01",
+      "successful_attempt": "kuairand_2025_attempt02",
+      "completed_steps_before_failure": 0,
+      "failed_attempt_worker_seconds": 11.195433203014545
+    }
+  },
+  "evidence": {
+    "design": "REPLAY_DESIGN_SPECIFICATION.md",
+    "historical_source_state_manifest": "S0_SOURCE_STATE_MANIFEST.json",
+    "implementation_review": "REPLAY_IMPLEMENTATION_REVIEW_R1.md",
+    "runner_report": "REPLAY_RUNNER_REPORT.md",
+    "scientific_review": "REPLAY_RESEARCH_REVIEW.md",
+    "final_report": "REPLAY_FINAL_REPORT.md",
+    "anchor_table": "REPLAY_ANCHORS.csv",
+    "archive_manifest": "../../artifacts/26-11-29_gradient_noise_structure/REPLAY_ARCHIVE_MANIFEST.json",
+    "historical_validation_report": "../task_axis_even_views_20261116/REPORT.md",
+    "coverage": {
+      "cuda_smoke_planned": 2,
+      "cuda_smoke_passed": 2,
+      "formal_trajectories_planned": 10,
+      "formal_trajectories_completed": 10,
+      "formal_attempts": 11,
+      "formal_epochs_planned": 500,
+      "formal_exact_fingerprint_epochs": 500,
+      "formal_same_protocol_non_bitwise_epochs": 0,
+      "formal_exact_online_selected": 10,
+      "formal_exact_fixed_ema_selected": 10,
+      "formal_anchors_planned": 20,
+      "formal_exact_fingerprint_anchors": 20,
+      "formal_same_protocol_non_bitwise_anchors": 0,
+      "formal_numeric_s1_receipts": 20,
+      "formal_numeric_s2_receipts": 20,
+      "worker_stdout_stderr_logs": 13,
+      "resource_and_admission_jsonl_logs": 2,
+      "archive_members_verified": 684,
+      "periodic_resource_samples": 337,
+      "formal_trajectories_completed_after_periodic_resource_samples": 3,
+      "last_periodic_resource_sample_local": "2026-11-29T22:29:09.490676+08:00",
+      "terminal_coverage_source": "Per-attempt COST_STAGE_LEDGER.json and anchor receipts"
+    }
+  }
+}
