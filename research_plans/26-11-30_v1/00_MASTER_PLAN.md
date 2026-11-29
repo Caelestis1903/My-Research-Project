@@ -31,13 +31,13 @@
 
 ### 1.3 研究链条
 
-`随机输入视图`
-→ `梯度残差分布`
-→ `预测敏感子空间`
-→ `Adam 状态条件更新`
-→ `预测函数/排序响应`
-→ `时间持续性与历史保留`
-→ `Validation selected AUC / LogLoss`
+\`随机输入视图\`
+→ \`梯度残差分布\`
+→ \`预测敏感子空间\`
+→ \`Adam 状态条件更新\`
+→ \`预测函数/排序响应\`
+→ \`时间持续性与历史保留\`
+→ \`Validation selected AUC / LogLoss\`
 
 四个方向的分工：
 
@@ -58,7 +58,7 @@
 
 随机视图诱导的梯度残差，不能仅由全局、参数组或逐坐标方差充分描述；预测敏感子空间中的联合统计结构及其经过真实 Adam 状态后的函数响应，是解释该差异的关键候选对象。
 
-本主张的最小成立证据是：在独立留出的 Train residual draws 和固定 Train readout 上，预测敏感结构控制相较逐坐标 Gaussian 显著缩小函数响应差异，并且结果在配对 seed 与训练阶段上可复现。
+本主张的成立证据是：在独立留出的 Train residual draws 和固定 Train readout 上，预测敏感结构控制相较逐坐标 Gaussian 缩小函数响应差异，并且结果在配对 seed 与训练阶段上可复现。
 
 ### 2.2 Supporting claims
 
@@ -85,38 +85,27 @@
 
 ### 3.1 A：预测敏感梯度残差结构
 
-对域任务单元 (c=(d,t))，构造 Train-only 正负样本对的 logit margin：
+对域任务单元 c=(d,t)，构造 Train-only 正负样本对的 logit margin：
 
-[
-M_c(x^+,x^-;	heta)=z_c(x^+;	heta)-z_c(x^-;	heta)
-]
+\`M_c(x+,x-;theta)=z_c(x+;theta)-z_c(x-;theta)\`
 
 其参数梯度为：
 
-[
-j_{c,n}=
-abla_	heta M_c(x_n^+,x_n^-;	heta)
-]
+\`j_(c,n)=grad_theta M_c(x_n+,x_n-;theta)\`
 
-将固定面板的 margin Jacobian 行空间压缩为低秩基 (U_cinmathbb R^{P	imes r})，(U_c^	op U_c=I)。不显式构建完整 Jacobian 或 (P	imes P) 协方差。使用 VJP、Gram 矩阵和随机化低秩分解；具体内存实现由 Codex 在源码审计后冻结。
+将固定面板的 margin Jacobian 行空间压缩为低秩基 \`U_c ∈ R^(P×r)\`，满足 \`U_c.T @ U_c = I\`。不显式构建完整 Jacobian 或 P×P 协方差。使用 VJP、Gram 矩阵和随机化低秩分解；具体内存实现由 Codex 在源码审计后冻结。
 
 梯度残差：
 
-[
-epsilon_k=g_{mathrm{IID2},k}-g_{mathrm{EVEN}}
-]
+\`epsilon_k = g_IID2,k - g_EVEN\`
 
 预测敏感投影：
 
-[
-a_{c,k}=U_c^	opepsilon_k
-]
+\`a_(c,k) = U_c.T @ epsilon_k\`
 
 函数一阶响应：
 
-[
-Delta M_{c,k}^{lin}=J_cDelta	heta_k
-]
+\`delta_M_linear = J_c @ delta_theta\`
 
 并与 shadow Adam 后的真实前向函数变化核对。研究对象包括：
 
@@ -129,117 +118,71 @@ Delta M_{c,k}^{lin}=J_cDelta	heta_k
 
 ### 3.2 B：跨任务耦合随机视图
 
-当前模型有两个任务。对每个样本 (i)、视图副本 (r)，生成联合 Rademacher 符号：
+当前模型有两个任务。对每个样本 i、视图副本 r，生成联合 Rademacher 符号：
 
-[
-P(s_{i,0,r}=a,s_{i,1,r}=b)
-=rac{1+kappa ab}{4},quad a,bin{-1,+1}
-]
+\`P(s0=a,s1=b) = (1 + kappa*a*b)/4\`, \`a,b ∈ {-1,+1}\`
 
-其中 (kappain[-1,1])，每个任务的边际仍为均匀 Rademacher，两个 replica 的联合符号对独立采样。预注册 (kappain{-1,-0.5,0,0.5,1})。(kappa=0) 是 IID2 对照；极端值用于覆盖可行相关区间的边界，不作为默认最优值。
+其中 \`kappa ∈ [-1,1]\`，每个任务的边际仍为均匀 Rademacher，两个 replica 的联合符号对独立采样。预注册 \`kappa ∈ {-1,-0.5,0,0.5,1}\`。\`kappa=0\` 是 IID2 对照；极端值用于覆盖可行相关区间的边界，不作为默认最优值。
 
 在任务损失可加且每任务边际保持不变时：
 
-[
-E[g_tmid	heta,B]=g_{t,mathrm{EVEN}}
-]
+\`E[g_t | theta,B] = g_(t,EVEN)\`
 
 但共享参数梯度协方差：
 
-[
-operatorname{Cov}(g_{mathrm{shared}})
-=sum_toperatorname{Cov}(g_t)
-+sum_{t
-e j}operatorname{Cov}(g_t,g_j)
-]
+\`Cov(g_shared) = sum_t Cov(g_t) + sum_(t!=j) Cov(g_t,g_j)\`
 
-可能随 (kappa) 改变。必须在源码和 Monte Carlo 中验证实际交叉项，不能仅根据符号相关系数推定参数梯度协方差一定改变。
+可能随 \`kappa\` 改变。必须在源码和 Monte Carlo 中验证实际交叉项，不能仅根据符号相关系数推定参数梯度协方差一定改变。
 
 ### 3.3 C：Adam 状态条件预测敏感更新调节
 
 在同一状态、同一 Train batch 上定义：
 
-[
-epsilon_t=g_{mathrm{IID2},t}-g_{mathrm{EVEN},t}
-]
+\`epsilon_t = g_IID2,t - g_EVEN,t\`
 
-令 (D_{t,i}=|partial u_{t,i}/partial g_{t,i}|) 表示当前真实 Adam 预步状态下，一步更新坐标对梯度坐标的局部敏感度；必须按源码的 bias correction、epsilon、coupled weight decay、None-gradient 和 step counter 语义计算。
+令 \`D_(t,i)=abs(du_(t,i)/dg_(t,i))\` 表示当前真实 Adam 预步状态下，一步更新坐标对梯度坐标的局部敏感度；必须按源码的 bias correction、epsilon、coupled weight decay、None-gradient 和 step counter 语义计算。
 
-令预测敏感度：
+令每次刷新时的预测敏感度：
 
-[
-S_i=sqrt{rac{1}{6}sum_{c=1}^{6}
-rac{1}{N_c}sum_{n=1}^{N_c}J_{c,n,i}^2}
-]
+\`S_(t,i) = sqrt((1/6) * sum_c mean_n(J_(t,c,n,i)^2))\`
 
 形成状态—函数联合敏感度：
 
-[
-R_{t,i}=(D_{t,i}+epsilon_D)(S_i+epsilon_S)
-]
+\`R_(t,i) = (D_(t,i)+eps_D) * (S_(t,i)+eps_S)\`
 
 预注册两种方向相反的预算分配假设：
 
-[
-A_{t,i}^{(+)}
-=operatorname{clip}left[
-left(rac{R_{t,i}}{operatorname{median}(R_t)}ight)^{1/2},
-0.5,2
-ight]
-]
+\`Aplus_(t,i) = clip((R_(t,i)/median(R_t))^(1/2), 0.5, 2)\`
 
-[
-A_{t,i}^{(-)}
-=operatorname{clip}left[
-left(rac{R_{t,i}}{operatorname{median}(R_t)}ight)^{-1/2},
-0.5,2
-ight]
-]
+\`Aminus_(t,i) = clip((R_(t,i)/median(R_t))^(-1/2), 0.5, 2)\`
 
-再使用**独立校准 residual draws**估计全局标量 (lambda_t)，使线性化 Adam 响应能量与原始 IID2 对照匹配：
+再使用**独立校准 residual draws**估计全局标量：
 
-[
-lambda_t=
-sqrt{
-rac{mathbb E|D_todotepsilon|_2^2}
-{mathbb E|D_todot A_todotepsilon|_2^2}
-}
-]
+\`lambda_t = sqrt(E[||D_t * epsilon||^2] / E[||D_t * A_t * epsilon||^2])\`
 
 最终：
 
-[
-g_{mathrm{eff},t}=g_{mathrm{EVEN},t}
-+lambda_t A_todotepsilon_t
-]
+\`g_eff,t = g_EVEN,t + lambda_t * A_t * epsilon_t\`
 
-(lambda_t,A_t) 必须在当前训练随机符号抽样之前由预步状态及独立 Train 校准样本确定，不得依赖当前 (epsilon_t)，以保持条件零均值残差。实际 shadow Adam 更新能量与线性预测的偏差必须报告。C 的方法有效性必须超过 scalar-only、随机打乱敏感度和未调节 IID2 对照。
-
-若源码语义或计算成本使上述方法不可实现，Codex 必须先提交明确的数学等价替代和审查结果，不得自行更换算法。
+\`lambda_t\` 和 \`A_t\` 必须在当前训练随机符号抽样之前由预步状态及独立 Train 校准样本确定，不得依赖当前 \`epsilon_t\`，以保持条件零均值残差。实际 shadow Adam 更新能量与线性预测的偏差必须报告。C 的方法有效性必须超过 scalar-only、随机打乱敏感度和未调节 IID2 对照。
 
 ### 3.4 D：预测敏感残差时间过滤
 
 定义固定锚点子空间中的投影残差：
 
-[
-a_t=U^	opepsilon_t
-]
+\`a_t = U.T @ epsilon_t\`
 
 连续步骤的滞后统计：
 
-[
-C(k)=mathbb E[a_t^	op a_{t-k}]
-]
+\`C(k) = E[a_t.T @ a_(t-k)]\`
 
 必须与独立符号采样零假设、时间 shuffle、幅度匹配随机方向及不同训练窗口对照。不能把 E10/E30/E50 当作连续时间序列。
 
-只有在实际连续窗口中发现可重复的预测敏感方向持续性，才训练：
+只有在实际连续窗口中发现可重复的预测敏感方向持续性，才考虑：
 
-[
-h_t=gamma h_{t-1}+(1-gamma)Pepsilon_t
-]
+\`h_t = gamma*h_(t-1) + (1-gamma)*P*epsilon_t\`
 
-并将 (h_t) 作为残差历史项。该算法必须与 Instant、Shuffle、同更新能量随机投影、普通残差历史（EXP074）及固定 EMA 进行对照。若独立符号零假设成立且无持续性，D 的训练阶段不触发。
+并将 \`h_t\` 作为残差历史项。该算法必须与 Instant、Shuffle、同更新能量随机投影、普通残差历史（EXP074）及固定 EMA 进行对照。若独立符号零假设成立且无持续性，D 的训练阶段不触发。
 
 ---
 
@@ -276,7 +219,7 @@ h_t=gamma h_{t-1}+(1-gamma)Pepsilon_t
 
 固定 EMA 是所有正式候选方法的共同强内部参照。所有训练臂同时记录 online 与 fixed-EMA，但主终点是 selected fixed-EMA；online 用于机制诊断，不替代主终点。
 
-正式发表基线优先复用当前有效的统一协议记录：MovieLens 最强发表基线 M3oE fixed1，KuaiRand 最强发表基线 HyperGate；AutoIFS 保留比较。只有来源、协议或数据身份无法核实时才重建，不无理由重复训练。
+正式发表基线优先复用当前有效的统一协议记录：MovieLens 最强发表模型 M3oE fixed1，KuaiRand 最强发表模型 HyperGate；AutoIFS 保留比较。只有来源、协议或数据身份无法核实时才重建，不无理由重复训练。
 
 ---
 
@@ -284,10 +227,10 @@ h_t=gamma h_{t-1}+(1-gamma)Pepsilon_t
 
 1. **P0：仓库、源码、数据和历史状态审计。** 不训练，不访问 Test。
 2. **P1：A 预测敏感结构诊断。** 复用 RV-GNSA E10/E50 合法状态，新增 Train-only 预测敏感投影、联合方向/边际统计和多批次读出。
-3. **P2：B 固定状态耦合诊断。** 在相同状态与批次上比较完整 (kappa) 水平，先确认边际/期望不变及实际共享梯度交叉项。
+3. **P2：B 固定状态耦合诊断。** 在相同状态与批次上比较完整 kappa 水平，先确认边际/期望不变及实际共享梯度交叉项。
 4. **P3：C Adam 状态条件诊断。** 计算真实 Adam 更新映射对残差的响应、预测敏感预算权重及简单尺度控制。
 5. **P4：D 连续时间诊断。** 在真实 IID2 路径上捕获连续 Train steps 的 residual，检验时间持续性。
-6. **P5：B 正式训练矩阵。** 完整五级 (kappa) dose-response；额外运行训练前冻结的 update-RMS matched control。
+6. **P5：B 正式训练矩阵。** 完整五级 kappa dose-response；额外运行训练前冻结的 update-RMS matched control。
 7. **P6：C 正式训练矩阵。** 对比 aligned、inverse-aligned、shuffled-sensitivity、scalar-only 和原始 IID2。
 8. **P7：D 条件训练。** 仅当 P4 的时间持续性门通过才触发；不通过则以完整诊断结论关闭 D。
 9. **P8：B×C 组合交互。** 仅当 B、C 各自独立达到候选晋级门后触发 2×2 组合，判断互补、冗余或负交互。
@@ -306,5 +249,5 @@ B、C 的固定状态诊断在 P1 完成后可并行设计，但正式训练须�
 - 训练过程中不得覆盖历史实验产物。
 - 只提交代码、数值、日志、配置、报告和必要的小型诊断数组；模型/优化器大张量按仓库现行归档规范处理。
 - 不创建后台 Agent、无限循环或自动 Astra handoff；本计划执行到所有阶段和报告完成后停止。
-- 不访问 Test；Validation 选点和冻结记录完成后报告状态为 `VALIDATION_COMPLETE_TEST_PENDING_AUTHORIZATION`。
+- 不访问 Test；Validation 选点和冻结记录完成后报告状态为 \`VALIDATION_COMPLETE_TEST_PENDING_AUTHORIZATION\`。
 
