@@ -31,13 +31,13 @@
 
 ### 1.3 研究链条
 
-\`随机输入视图\`
-→ \`梯度残差分布\`
-→ \`预测敏感子空间\`
-→ \`Adam 状态条件更新\`
-→ \`预测函数/排序响应\`
-→ \`时间持续性与历史保留\`
-→ \`Validation selected AUC / LogLoss\`
+`随机输入视图`
+→ `梯度残差分布`
+→ `预测敏感子空间`
+→ `Adam 状态条件更新`
+→ `预测函数/排序响应`
+→ `时间持续性与历史保留`
+→ `Validation selected AUC / LogLoss`
 
 四个方向的分工：
 
@@ -87,25 +87,25 @@
 
 对域任务单元 c=(d,t)，构造 Train-only 正负样本对的 logit margin：
 
-\`M_c(x+,x-;theta)=z_c(x+;theta)-z_c(x-;theta)\`
+`M_c(x+,x-;theta)=z_c(x+;theta)-z_c(x-;theta)`
 
 其参数梯度为：
 
-\`j_(c,n)=grad_theta M_c(x_n+,x_n-;theta)\`
+`j_(c,n)=grad_theta M_c(x_n+,x_n-;theta)`
 
-将固定面板的 margin Jacobian 行空间压缩为低秩基 \`U_c ∈ R^(P×r)\`，满足 \`U_c.T @ U_c = I\`。不显式构建完整 Jacobian 或 P×P 协方差。使用 VJP、Gram 矩阵和随机化低秩分解；具体内存实现由 Codex 在源码审计后冻结。
+将固定面板的 margin Jacobian 行空间压缩为低秩基 `U_c ∈ R^(P×r)`，满足 `U_c.T @ U_c = I`。不显式构建完整 Jacobian 或 P×P 协方差。使用 VJP、Gram 矩阵和随机化低秩分解；具体内存实现由 Codex 在源码审计后冻结。
 
 梯度残差：
 
-\`epsilon_k = g_IID2,k - g_EVEN\`
+`epsilon_k = g_IID2,k - g_EVEN`
 
 预测敏感投影：
 
-\`a_(c,k) = U_c.T @ epsilon_k\`
+`a_(c,k) = U_c.T @ epsilon_k`
 
 函数一阶响应：
 
-\`delta_M_linear = J_c @ delta_theta\`
+`delta_M_linear = J_c @ delta_theta`
 
 并与 shadow Adam 后的真实前向函数变化核对。研究对象包括：
 
@@ -120,69 +120,69 @@
 
 当前模型有两个任务。对每个样本 i、视图副本 r，生成联合 Rademacher 符号：
 
-\`P(s0=a,s1=b) = (1 + kappa*a*b)/4\`, \`a,b ∈ {-1,+1}\`
+`P(s0=a,s1=b) = (1 + kappa*a*b)/4`, `a,b ∈ {-1,+1}`
 
-其中 \`kappa ∈ [-1,1]\`，每个任务的边际仍为均匀 Rademacher，两个 replica 的联合符号对独立采样。预注册 \`kappa ∈ {-1,-0.5,0,0.5,1}\`。\`kappa=0\` 是 IID2 对照；极端值用于覆盖可行相关区间的边界，不作为默认最优值。
+其中 `kappa ∈ [-1,1]`，每个任务的边际仍为均匀 Rademacher，两个 replica 的联合符号对独立采样。预注册 `kappa ∈ {-1,-0.5,0,0.5,1}`。`kappa=0` 是 IID2 对照；极端值用于覆盖可行相关区间的边界，不作为默认最优值。
 
 在任务损失可加且每任务边际保持不变时：
 
-\`E[g_t | theta,B] = g_(t,EVEN)\`
+`E[g_t | theta,B] = g_(t,EVEN)`
 
 但共享参数梯度协方差：
 
-\`Cov(g_shared) = sum_t Cov(g_t) + sum_(t!=j) Cov(g_t,g_j)\`
+`Cov(g_shared) = sum_t Cov(g_t) + sum_(t!=j) Cov(g_t,g_j)`
 
-可能随 \`kappa\` 改变。必须在源码和 Monte Carlo 中验证实际交叉项，不能仅根据符号相关系数推定参数梯度协方差一定改变。
+可能随 `kappa` 改变。必须在源码和 Monte Carlo 中验证实际交叉项，不能仅根据符号相关系数推定参数梯度协方差一定改变。
 
 ### 3.3 C：Adam 状态条件预测敏感更新调节
 
 在同一状态、同一 Train batch 上定义：
 
-\`epsilon_t = g_IID2,t - g_EVEN,t\`
+`epsilon_t = g_IID2,t - g_EVEN,t`
 
-令 \`D_(t,i)=abs(du_(t,i)/dg_(t,i))\` 表示当前真实 Adam 预步状态下，一步更新坐标对梯度坐标的局部敏感度；必须按源码的 bias correction、epsilon、coupled weight decay、None-gradient 和 step counter 语义计算。
+令 `D_(t,i)=abs(du_(t,i)/dg_(t,i))` 表示当前真实 Adam 预步状态下，一步更新坐标对梯度坐标的局部敏感度；必须按源码的 bias correction、epsilon、coupled weight decay、None-gradient 和 step counter 语义计算。
 
 令每次刷新时的预测敏感度：
 
-\`S_(t,i) = sqrt((1/6) * sum_c mean_n(J_(t,c,n,i)^2))\`
+`S_(t,i) = sqrt((1/6) * sum_c mean_n(J_(t,c,n,i)^2))`
 
 形成状态—函数联合敏感度：
 
-\`R_(t,i) = (D_(t,i)+eps_D) * (S_(t,i)+eps_S)\`
+`R_(t,i) = (D_(t,i)+eps_D) * (S_(t,i)+eps_S)`
 
 预注册两种方向相反的预算分配假设：
 
-\`Aplus_(t,i) = clip((R_(t,i)/median(R_t))^(1/2), 0.5, 2)\`
+`Aplus_(t,i) = clip((R_(t,i)/median(R_t))^(1/2), 0.5, 2)`
 
-\`Aminus_(t,i) = clip((R_(t,i)/median(R_t))^(-1/2), 0.5, 2)\`
+`Aminus_(t,i) = clip((R_(t,i)/median(R_t))^(-1/2), 0.5, 2)`
 
 再使用**独立校准 residual draws**估计全局标量：
 
-\`lambda_t = sqrt(E[||D_t * epsilon||^2] / E[||D_t * A_t * epsilon||^2])\`
+`lambda_t = sqrt(E[||D_t * epsilon||^2] / E[||D_t * A_t * epsilon||^2])`
 
 最终：
 
-\`g_eff,t = g_EVEN,t + lambda_t * A_t * epsilon_t\`
+`g_eff,t = g_EVEN,t + lambda_t * A_t * epsilon_t`
 
-\`lambda_t\` 和 \`A_t\` 必须在当前训练随机符号抽样之前由预步状态及独立 Train 校准样本确定，不得依赖当前 \`epsilon_t\`，以保持条件零均值残差。实际 shadow Adam 更新能量与线性预测的偏差必须报告。C 的方法有效性必须超过 scalar-only、随机打乱敏感度和未调节 IID2 对照。
+`lambda_t` 和 `A_t` 必须在当前训练随机符号抽样之前由预步状态及独立 Train 校准样本确定，不得依赖当前 `epsilon_t`，以保持条件零均值残差。实际 shadow Adam 更新能量与线性预测的偏差必须报告。C 的方法有效性必须超过 scalar-only、随机打乱敏感度和未调节 IID2 对照。
 
 ### 3.4 D：预测敏感残差时间过滤
 
 定义固定锚点子空间中的投影残差：
 
-\`a_t = U.T @ epsilon_t\`
+`a_t = U.T @ epsilon_t`
 
 连续步骤的滞后统计：
 
-\`C(k) = E[a_t.T @ a_(t-k)]\`
+`C(k) = E[a_t.T @ a_(t-k)]`
 
 必须与独立符号采样零假设、时间 shuffle、幅度匹配随机方向及不同训练窗口对照。不能把 E10/E30/E50 当作连续时间序列。
 
 只有在实际连续窗口中发现可重复的预测敏感方向持续性，才考虑：
 
-\`h_t = gamma*P_t*h_(t-1) + (1-gamma)*P_t*epsilon_t\`
+`h_t = gamma*P_t*h_(t-1) + (1-gamma)*P_t*epsilon_t`
 
-并将 \`h_t\` 作为残差历史项。该算法必须与 Instant、Shuffle、同更新能量随机投影、普通残差历史（EXP074）及固定 EMA 进行对照。若独立符号零假设成立且无持续性，D 的训练阶段不触发。
+并将 `h_t` 作为残差历史项。该算法必须与 Instant、Shuffle、同更新能量随机投影、普通残差历史（EXP074）及固定 EMA 进行对照。若独立符号零假设成立且无持续性，D 的训练阶段不触发。
 
 ---
 
@@ -249,5 +249,5 @@ B、C 的固定状态诊断在 P1 完成后可并行设计，但正式训练须�
 - 训练过程中不得覆盖历史实验产物。
 - 只提交代码、数值、日志、配置、报告和必要的小型诊断数组；模型/优化器大张量按仓库现行归档规范处理。
 - 不创建后台 Agent、无限循环或自动 Astra handoff；本计划执行到所有阶段和报告完成后停止。
-- 不访问 Test；Validation 选点和冻结记录完成后报告状态为 \`VALIDATION_COMPLETE_TEST_PENDING_AUTHORIZATION\`。
+- 不访问 Test；Validation 选点和冻结记录完成后报告状态为 `VALIDATION_COMPLETE_TEST_PENDING_AUTHORIZATION`。
 
