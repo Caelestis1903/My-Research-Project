@@ -259,10 +259,10 @@ A2-GLR 的秩采用 `8/16/32/64`。A2-EJ 必须在 fit/reference 之间严格隔
 ### 5.2 C1：正式算法矩阵（MUST-RUN if C0 shows actionable state-conditioned structure）
 
 **统一计算规则：**
-- 每一步在同一预步参数状态和同一 Train batch 上计算 (g_{EVEN}) 与当前 IID2 (g_{IID2})，得到 (epsilon=g_{IID2}-g_{EVEN})。
+- 每一步在同一预步参数状态和同一 Train batch 上计算 g_EVEN 与当前 IID2 g_IID2，得到 (epsilon = g_IID2 - g_EVEN)。
 - (A_t) 由预步 Adam state 与 Train-only prediction sensitivity 决定。
 - (lambda_t) 从独立 calibration residual draws 估计，使线性化 Adam update energy 匹配原始 IID2；禁止使用当前 batch 当前 residual 决定 (lambda_t)。
-- 训练实际使用 (g_{eff}=g_{EVEN}+lambda_t A_todotepsilon)，再由 canonical Adam 更新；所有 Adam state 正常递推。
+- 训练实际使用 (g_eff = g_EVEN + lambda_t * A_t * epsilon)，再由 canonical Adam 更新；所有 Adam state 正常递推。
 - (A_t,lambda_t) 每 5 epochs 更新一次，使用确定性 Train calibration panel；更新频率在所有 C 臂固定。
 - 如果实现证明每步计算双梯度不可行，必须量化其成本并提出保留条件期望/零均值语义的等价实现供复核；不得直接用未经验证的近似替换。
 
@@ -313,7 +313,7 @@ A2-GLR 的秩采用 `8/16/32/64`。A2-EJ 必须在 fit/reference 之间严格隔
 - 固定窗口起点的预测敏感 basis 用于整个窗口，窗口末再计算新 basis 作为漂移诊断。
 
 **时间统计：**
-- 投影残差 (a_t=U^Tepsilon_t) 的 lag 1–16 autocorrelation/cross-correlation；
+- 投影残差 (a_t = U.T @ epsilon_t) 的 lag 1–16 autocorrelation/cross-correlation；
 - 残差 norm、direction cosine、sign agreement；
 - 与 Adam first-moment innovation 的相关；
 - 与预测 margin 响应 (JDelta	heta) 的相关；
@@ -344,7 +344,7 @@ A2-GLR 的秩采用 `8/16/32/64`。A2-EJ 必须在 fit/reference 之间严格隔
 
 历史过滤：
 [
-h_t=gamma h_{t-1}+(1-gamma)Pepsilon_t
+h_t = gamma * h_(t-1) + (1-gamma) * P * epsilon_t
 ]
 [
 g_{eff,t}=g_{EVEN,t}+c h_t
