@@ -312,7 +312,7 @@ S 的计算使用独立 Train panel，按参数 tensor 分块累计，不持有�
 
 ### 7.3 Adam sensitivity
 
-按当前 pre-step Adam state 计算 (D_{t,i}=|du_i/dg_i|)。Adam state 每 5 epochs 更新一次 sensitivity calibration；具体刷新时点固定为 epoch boundary 后、该 epoch 首个 optimizer step 前。
+按当前 pre-step Adam state 计算 (D_{t,i}=|du_i/dg_i|)。在 epoch 1 之前，使用初始化参数和独立 Train panel 完成首次 sensitivity/calibration；之后每 5 epochs 更新一次，刷新时点固定为 epoch boundary 后、该 epoch 首个 optimizer step 前。
 
 ### 7.4 Weights 与 scalar calibration
 
