@@ -350,7 +350,8 @@ S 的计算使用独立 Train panel，按参数 tensor 分块累计，不持有�
 - 保存每步 model/optimizer/batch/sign key hash、residual projection、norm、Adam moment innovation、margin response。
 - conditional null 使用每步独立符号机制和固定状态 Monte Carlo 标定；对照 temporal shuffle、circular shift、magnitude-preserving random direction。
 - D0 不满足预注册触发条件时，D1 不训练，报告关闭理由。
-- D1 仅在 D0 通过后实现 projected residual history；固定 γ 由 D0 训练前统计确定，不能事后挑选多个 γ。
+- D1 仅在 D0 通过后实现 projected residual history。P_t 在 epoch 1 前由 Train-only margin panel 初始化，之后每 5 epochs 刷新；刷新时将历史 h 投影到新 P_t。gamma 由 D0 的预测敏感投影自相关估计 integrated autocorrelation time，按 gamma=exp(-1/tau_int) 冻结，不进行事后 gamma 扫描。
+- 使用 h_t = gamma * P_t * h_(t-1) + (1-gamma) * P_t * epsilon_t；所有 D 臂的 basis refresh 与历史初始化规则保持一致。
 
 ---
 
