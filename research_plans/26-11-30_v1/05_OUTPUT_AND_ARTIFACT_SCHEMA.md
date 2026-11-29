@@ -91,7 +91,7 @@ Every JSON/CSV row or artifact manifest should bind to:
 - `rng_namespace_version`
 - `anchor_epoch` / `global_step` where relevant
 - `batch_id_hash`
-- `readout_panel_hash)
+- `readout_panel_hash
 - `validation_accessed`
 - `test_accessed`
 
