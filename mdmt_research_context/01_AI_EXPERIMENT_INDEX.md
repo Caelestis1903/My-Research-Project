@@ -63,4 +63,4 @@ AI 先用本索引的实验编号、干预对象、匹配对照和主终点检�
 
 | 研究计划 | 状态 | 核心问题 | 与既有实验的区别 |
 |---|---|---|---|
-| [随机输入视图梯度噪声结构及其对 Adam 的影响](../research_plans/26-11-29_gradient_noise_structure/README.md) | `PLANNED_NOT_EXECUTED` | 识别 EXP075 AXIS-IID2 相对 AXIS-EVEN 的随机梯度残差中，哪些统计结构影响 Adam 的实际更新；通过固定状态诊断与 shadow Adam 逐层确定最低充分噪声匹配 | 不重训 EXP075、不重做 EMA/PAIR/梯度历史机制；先做固定状态 MC 梯度诊断和真实 Adam state 虚拟更新，只有有决策价值时才触发最小噪声训练。Test 未访问；未启动训练 |
+| [随机输入视图梯度噪声结构及其对 Adam 的影响](../research_plans/26-11-29_gradient_noise_structure/README.md) | `STOPPED_AT_S0_MISSING_EXP075_STATE` [S0 审计与最终报告](../research_reports/gradient_noise_structure_20261129/FINAL_REPORT.md) | 识别 EXP075 AXIS-IID2 相对 AXIS-EVEN 的随机梯度残差中，哪些统计结构影响 Adam 的实际更新；通过固定状态诊断与 shadow Adam 逐层确定最低充分噪声匹配 | 不重训 EXP075、不重做 EMA/PAIR/梯度历史机制；先做固定状态 MC 梯度诊断和真实 Adam state 虚拟更新，只有有决策价值时才触发最小噪声训练。Test 未访问；未启动训练 |
