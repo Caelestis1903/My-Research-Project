@@ -316,7 +316,7 @@ A2-GLR 的秩采用 `8/16/32/64`。A2-EJ 必须在 fit/reference 之间严格隔
 - 投影残差 (a_t = U.T @ epsilon_t) 的 lag 1–16 autocorrelation/cross-correlation；
 - 残差 norm、direction cosine、sign agreement；
 - 与 Adam first-moment innovation 的相关；
-- 与预测 margin 响应 (J @ delta_theta	heta) 的相关；
+- 与预测 margin 响应 (J @ delta_theta) 的相关；
 - 每个六格分别统计；
 - 对照：independent-sign conditional null、时间 shuffle、循环移位、幅度保留的随机方向、原始参数空间 residual。
 - 对训练阶段变化、batch 差异和 residual variance 漂移做分层/标准化，避免把异方差当作方向持续性。
