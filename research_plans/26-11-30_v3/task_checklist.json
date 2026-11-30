@@ -1,0 +1,454 @@
+{
+  "schema_version": "cct-plan-v1",
+  "study_id": "cct_20261130_v3",
+  "status": "PLANNED_NOT_EXECUTED",
+  "sequencing": "dependency_DAG_with_per_method_dependencies; S3/S4/S5 independent ready jobs may run concurrently after S2",
+  "policy": {
+    "coder_and_reviewer_distinct": true,
+    "fresh_independent_children": true,
+    "no_detached_AI": true,
+    "no_core_performance_early_stop": true,
+    "conditional_not_triggered_is_valid_completion": true,
+    "technical_failure_not_scientific_rejection": true,
+    "test_authorization_required": true
+  },
+  "tasks": [
+    {
+      "id": "T01",
+      "stage": 1,
+      "title": "核验当前源码/环境/数据与来源差异",
+      "status": "PLANNED",
+      "dependencies": [],
+      "outputs": [
+        "SOURCE_AUDIT.json",
+        "SOURCE_DELTA_REVIEW.md",
+        "DATA_AUDIT.json",
+        "PARAMETER_MANIFEST.json",
+        "RNG_MANIFEST.json"
+      ],
+      "acceptance": [
+        "source_compatible_or_material_delta_resolved",
+        "train_validation_population_hash_verified",
+        "test_loader_not_created",
+        "fixed1_and_parameter_groups_verified"
+      ],
+      "owner_role": "orchestrator_and_fresh_auditor"
+    },
+    {
+      "id": "T02",
+      "stage": 1,
+      "title": "恢复发表基线adapter及冻结配置",
+      "status": "PLANNED",
+      "dependencies": [
+        "T01"
+      ],
+      "outputs": [
+        "BASELINE_SOURCE_AUDIT.json",
+        "BASELINE_CONFIG_FREEZE.json",
+        "BASELINE_TUNING_ROSTER.json_if_triggered"
+      ],
+      "acceptance": [
+        "official_full_SHAs_and_local_patch_identity_recorded",
+        "no_historical_metric_reuse_without_exact_identity",
+        "native_objective_search_rewind_preserved"
+      ],
+      "parallel_with": [
+        "T03"
+      ],
+      "owner_role": "fresh_baseline_coder"
+    },
+    {
+      "id": "T03",
+      "stage": 1,
+      "title": "实现原始CCT、控制、日志及CLI合同",
+      "status": "PLANNED",
+      "dependencies": [
+        "T01"
+      ],
+      "outputs": [
+        "IMPLEMENTATION_REPORT.md",
+        "experiments/cct_20261130_v3"
+      ],
+      "acceptance": [
+        "02_formulas_mapped_to_functions",
+        "all_core_loss_factories_and_organization_routes_defined",
+        "strict_pair_projection_and_old_history_timing",
+        "native_adam_and_zero_fast_path"
+      ],
+      "owner_role": "fresh_coder"
+    },
+    {
+      "id": "T04",
+      "stage": 1,
+      "title": "独立代码review与关键正确性检查",
+      "status": "PLANNED",
+      "dependencies": [
+        "T03"
+      ],
+      "outputs": [
+        "IMPLEMENTATION_REVIEW.md",
+        "CHECK_RESULTS.json"
+      ],
+      "acceptance": [
+        "distinct_reviewer_PASS_or_PASS_WITH_FIXES_all_blockers_closed",
+        "p_q_moments_slopes_gradients_adam_ema_equivalent",
+        "resume_named_RAM_exit_writer_readback_valid",
+        "same_selected_and_native_metrics",
+        "real_batch_smoke_no_performance_gate"
+      ],
+      "owner_role": "fresh_reviewer_and_supervised_runner"
+    },
+    {
+      "id": "T05",
+      "stage": 2,
+      "title": "两开发seed完整50轮与原始超参冻结",
+      "status": "PLANNED",
+      "dependencies": [
+        "T04"
+      ],
+      "outputs": [
+        "DEV_ROSTER.json",
+        "DEV_RESULTS.json",
+        "HPO_SELECTION.json",
+        "MATCHED_CONFIG_FREEZE.json"
+      ],
+      "acceptance": [
+        "all_registered_config_results_retained",
+        "positive_alpha_and_lambda_original_preserved",
+        "zero_optima_reported",
+        "no_test_access"
+      ],
+      "max_nominal_slots": 84
+    },
+    {
+      "id": "T06",
+      "stage": 2,
+      "title": "主性能五seed完整矩阵",
+      "status": "PLANNED",
+      "dependencies": [
+        "T05"
+      ],
+      "outputs": [
+        "MAIN_SELECTED.csv",
+        "MAIN_PAIRED.csv",
+        "SIX_CELL.csv",
+        "RUN_LEDGER.csv"
+      ],
+      "acceptance": [
+        "C00_C07_and_B01_B02_each_two_datasets_five_seeds_complete",
+        "all_50_validation_epochs",
+        "online_ema_independent_selection",
+        "published_adapter_review_before_B01_B02_dispatch"
+      ],
+      "method_ids": [
+        "C00",
+        "C01",
+        "C02",
+        "C03",
+        "C04",
+        "C05",
+        "C06",
+        "C07",
+        "B01",
+        "B02"
+      ],
+      "per_method_dependencies": {
+        "B01": [
+          "T02"
+        ],
+        "B02": [
+          "T02"
+        ]
+      },
+      "nominal_formal_slots": 100
+    },
+    {
+      "id": "T07",
+      "stage": 3,
+      "title": "关键机制matched五seed与强替代同机会开发",
+      "status": "PLANNED",
+      "dependencies": [
+        "T06"
+      ],
+      "outputs": [
+        "MECHANISM_SELECTED.csv",
+        "COMPETITIVE_CONFIG_FREEZE.json",
+        "MECHANISM_REPORT.md",
+        "PAIRED_SUMMARY.csv"
+      ],
+      "acceptance": [
+        "M00_M10_complete",
+        "competitive13_families_equal_meaningful_opportunity",
+        "replay_age_and_real_compute_matched_and_recorded",
+        "NONNEG_history_gradient_not_misclassified_as_zero"
+      ],
+      "method_ids": [
+        "M00",
+        "M01",
+        "M02",
+        "M03",
+        "M04",
+        "M05",
+        "M06",
+        "M07",
+        "M08",
+        "M09",
+        "M10"
+      ],
+      "nominal_formal_slots": 110,
+      "competitive_dev_max_slots": 752,
+      "competitive_formal_max_slots": 130,
+      "note": "H01-H03 competitive dispatch waits for T08 native implementation/roster; task dependency is per method, not a global cyclic wait."
+    },
+    {
+      "id": "T08",
+      "stage": 4,
+      "title": "四粒度、匹配历史来源池与参数作用",
+      "status": "PLANNED",
+      "dependencies": [
+        "T06"
+      ],
+      "outputs": [
+        "ORGANIZATION.csv",
+        "support_age.csv",
+        "parameter_effects.csv",
+        "CONDITIONAL_GATES.json"
+      ],
+      "acceptance": [
+        "native_H01_H03_and_C05_compared",
+        "H10_H13_six_predictors_equal252_clock",
+        "P01_P05_true_registry_masks",
+        "H20_trigger_decided_from_registered_evidence"
+      ],
+      "method_ids": [
+        "H01",
+        "H02",
+        "H03",
+        "H10",
+        "H11",
+        "H12",
+        "H13",
+        "P01",
+        "P02",
+        "P03",
+        "P04",
+        "P05"
+      ],
+      "nominal_formal_slots": 120
+    },
+    {
+      "id": "T09",
+      "stage": 5,
+      "title": "Gaussian/CCT/EMA两套因子表",
+      "status": "PLANNED",
+      "dependencies": [
+        "T06"
+      ],
+      "outputs": [
+        "FACTORIAL_SEED.csv",
+        "FACTORIAL_SUMMARY.csv",
+        "CONDITIONAL_GATES.json"
+      ],
+      "acceptance": [
+        "G00_G01_complete",
+        "total_and_history_component_factorials",
+        "readout_is_same_trajectory_factor",
+        "G10_G11_gate_resolved"
+      ],
+      "method_ids": [
+        "G00",
+        "G01"
+      ],
+      "nominal_formal_slots": 20
+    },
+    {
+      "id": "T10",
+      "stage": 5,
+      "title": "选择已有证据支持的最终算法构成",
+      "status": "PLANNED",
+      "dependencies": [
+        "T07",
+        "T08",
+        "T09"
+      ],
+      "outputs": [
+        "REFINEMENT_BUDGET.json",
+        "REFINEMENT_FREEZE.json",
+        "DECISIONS.json"
+      ],
+      "acceptance": [
+        "max8_related_structure_candidates",
+        "same_development_budget_per_candidate",
+        "original_C05_retained",
+        "F00_F01_5seed_or_exact_alias_if_triggered"
+      ],
+      "conditional_gate": "REFINEMENT",
+      "base_dev_max_slots": 32,
+      "formal_max_slots": 20
+    },
+    {
+      "id": "T11",
+      "stage": 6,
+      "title": "规定敏感性与已触发直接相关扩展",
+      "status": "PLANNED",
+      "dependencies": [
+        "T07",
+        "T08",
+        "T09"
+      ],
+      "outputs": [
+        "SENSITIVITY.csv",
+        "CROSS_BACKBONE.csv",
+        "CONDITIONAL_GATES.json",
+        "RESOURCE.csv",
+        "BUDGET_LEDGER.json"
+      ],
+      "acceptance": [
+        "S01_S07_complete",
+        "H20_G10_G11_Mpair_conditions_resolved",
+        "cross_backbone_after_final_freeze_if_gate_true",
+        "Gaussian_crossbackbone_PAIR_anchor_when_needed",
+        "all_triggered_extensions_have_five_seed_evidence"
+      ],
+      "method_ids": [
+        "S01",
+        "S02",
+        "S03",
+        "S04",
+        "S05",
+        "S06",
+        "S07"
+      ],
+      "nominal_formal_slots": 70,
+      "per_extension_dependencies": {
+        "X00": [
+          "T10"
+        ],
+        "X01": [
+          "T10"
+        ],
+        "X02": [
+          "T10"
+        ],
+        "X03": [
+          "T10",
+          "T02"
+        ],
+        "X04": [
+          "T10",
+          "T02"
+        ],
+        "X05": [
+          "T10",
+          "T02"
+        ],
+        "X06": [
+          "T10"
+        ],
+        "X07": [
+          "T10",
+          "T02"
+        ]
+      }
+    },
+    {
+      "id": "T12",
+      "stage": 6,
+      "title": "完整Validation报告、独立结果审阅及最终冻结",
+      "status": "PLANNED",
+      "dependencies": [
+        "T10",
+        "T11"
+      ],
+      "outputs": [
+        "FINAL_REPORT.md",
+        "NUMERICAL_APPENDIX.md",
+        "FINAL_REVIEW.md",
+        "VALIDATION_FREEZE.json",
+        "FINAL_TEST_ROSTER.json"
+      ],
+      "acceptance": [
+        "all_mandatory_and_triggered_slots_accounted",
+        "five_seed_paired_selected_and_six_cells_verified",
+        "LL_own_AUC_point",
+        "baseline_and_internal_references_separate",
+        "actual_RAM_readback_receipts"
+      ],
+      "completion_status_if_no_test_authorization": "VALIDATION_COMPLETE_TEST_PENDING_AUTHORIZATION"
+    },
+    {
+      "id": "T13",
+      "stage": 6,
+      "title": "冻结清单授权后的最终Test评价",
+      "status": "PLANNED",
+      "dependencies": [
+        "T12"
+      ],
+      "outputs": [
+        "TEST_SELECTED.csv",
+        "TEST_SIX_CELL.csv",
+        "TEST_PAIRED_SEED.csv",
+        "TEST_PAIRED_SUMMARY.csv",
+        "TEST_ACCESS_LOG.jsonl"
+      ],
+      "acceptance": [
+        "explicit_user_authorization_plus_freeze",
+        "actual_selected_compact_RAM_readback",
+        "no_retuning_or_roster_changes_from_test"
+      ],
+      "authorization_required": "explicit_user_instruction_for_frozen_Test",
+      "source_of_authorization_requirement": "uploaded_task_prompt_section_9",
+      "may_remain_pending_without_blocking_validation_delivery": true
+    },
+    {
+      "id": "T14",
+      "stage": 6,
+      "title": "报告/上下文更新与提交交付",
+      "status": "PLANNED",
+      "dependencies": [
+        "T12"
+      ],
+      "outputs": [
+        "CONTEXT_UPDATE_MANIFEST.json",
+        "HUMAN_REVIEW_APPEND.md",
+        "repository_commit",
+        "final_delivery"
+      ],
+      "acceptance": [
+        "unique_current_EXP_id",
+        "01_02_03_consistent_with_verified_results",
+        "04_human_review_append_only_no_read",
+        "negative_original_and_not_triggered_results_preserved",
+        "real_commit_and_actual_completion_counts"
+      ],
+      "additional_dependency_if_test_authorized": "T13",
+      "test_pending_allowed": true
+    }
+  ],
+  "required_report_files": [
+    "FINAL_REPORT.md",
+    "NUMERICAL_APPENDIX.md",
+    "SELECTED.csv",
+    "SIX_CELL.csv",
+    "EPOCH_METRICS.csv",
+    "PAIRED_SEED.csv",
+    "PAIRED_SUMMARY.csv",
+    "MECHANISM_REPORT.md",
+    "FACTORIAL_SEED.csv",
+    "FACTORIAL_SUMMARY.csv",
+    "RESOURCE.csv",
+    "BUDGET_LEDGER.json",
+    "DECISIONS.json",
+    "FINAL_REVIEW.md",
+    "VALIDATION_FREEZE.json",
+    "FINAL_TEST_ROSTER.json",
+    "CONTEXT_UPDATE_MANIFEST.json"
+  ],
+  "scope_exclusions": [
+    "unrelated_new_algorithm_ideation",
+    "selective_knowledge_sharing_networks",
+    "changing_original_C05_before_evidence",
+    "legacy_autonomous_cycle_restart",
+    "Test_hyperparameter_selection"
+  ]
+}

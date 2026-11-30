@@ -1,0 +1,2591 @@
+{
+  "schema_version": "cct-plan-v1",
+  "study_id": "cct_20261130_v3",
+  "status": "PLANNED_NOT_EXECUTED",
+  "protocol": "protocol.json",
+  "seed_expansion": "datasets_x_formal_seeds",
+  "deduplicate": "exact_scientific_identity_with_curves_and_verified_RAM",
+  "aliases": [
+    {
+      "id": "B00",
+      "target": "C00",
+      "readout": "online",
+      "reason": "published_M3oE_is_clean_online_same_trajectory"
+    }
+  ],
+  "core": [
+    {
+      "id": "C00",
+      "stage": 2,
+      "name": "CLEAN_ADAM",
+      "mandatory": true,
+      "datasets": [
+        "movielens",
+        "kuairand"
+      ],
+      "seeds": [
+        2022,
+        2023,
+        2024,
+        2025,
+        2026
+      ],
+      "epochs": 50,
+      "backbone": "M3oE_fixed1_vendor",
+      "role": "matched",
+      "readouts": [
+        "online",
+        "fixed_ema"
+      ],
+      "config_selector": "canonical",
+      "settings": {
+        "alpha_pair": 0,
+        "lambda_cct": 0,
+        "history": "none",
+        "pairs": false
+      },
+      "matched_references": []
+    },
+    {
+      "id": "C01",
+      "stage": 2,
+      "name": "GAUSSIAN_D0",
+      "mandatory": true,
+      "datasets": [
+        "movielens",
+        "kuairand"
+      ],
+      "seeds": [
+        2022,
+        2023,
+        2024,
+        2025,
+        2026
+      ],
+      "epochs": 50,
+      "backbone": "M3oE_fixed1_vendor",
+      "role": "matched",
+      "readouts": [
+        "online",
+        "fixed_ema"
+      ],
+      "config_selector": "canonical",
+      "settings": {
+        "alpha_pair": 0,
+        "lambda_cct": 0,
+        "history": "none",
+        "gaussian": true
+      },
+      "matched_references": [
+        "C00"
+      ]
+    },
+    {
+      "id": "C02",
+      "stage": 2,
+      "name": "PAIR_CCT",
+      "mandatory": true,
+      "datasets": [
+        "movielens",
+        "kuairand"
+      ],
+      "seeds": [
+        2022,
+        2023,
+        2024,
+        2025,
+        2026
+      ],
+      "epochs": 50,
+      "backbone": "M3oE_fixed1_vendor",
+      "role": "matched",
+      "readouts": [
+        "online",
+        "fixed_ema"
+      ],
+      "config_selector": "matched_pair",
+      "settings": {
+        "history": "none",
+        "pairs": "current_cell_iid",
+        "lambda_cct": 0
+      },
+      "matched_references": [
+        "C00"
+      ]
+    },
+    {
+      "id": "C03",
+      "stage": 2,
+      "name": "A21_ORIGINAL",
+      "mandatory": true,
+      "datasets": [
+        "movielens",
+        "kuairand"
+      ],
+      "seeds": [
+        2022,
+        2023,
+        2024,
+        2025,
+        2026
+      ],
+      "epochs": 50,
+      "backbone": "M3oE_fixed1_vendor",
+      "role": "matched",
+      "readouts": [
+        "online",
+        "fixed_ema"
+      ],
+      "config_selector": "legacy_a21",
+      "settings": {
+        "pair_protocol": "legacy_joint_condition_current_batch",
+        "optimizer": "legacy_A21_collapsed",
+        "scope": "S_DENSE"
+      },
+      "matched_references": [
+        "C04"
+      ]
+    },
+    {
+      "id": "C04",
+      "stage": 2,
+      "name": "PAIR_LEGACY_A21_MATCH",
+      "mandatory": true,
+      "datasets": [
+        "movielens",
+        "kuairand"
+      ],
+      "seeds": [
+        2022,
+        2023,
+        2024,
+        2025,
+        2026
+      ],
+      "epochs": 50,
+      "backbone": "M3oE_fixed1_vendor",
+      "role": "matched",
+      "readouts": [
+        "online",
+        "fixed_ema"
+      ],
+      "config_selector": "legacy_a21",
+      "settings": {
+        "pair_protocol": "legacy_joint_condition_current_batch",
+        "optimizer": "ordinary_Adam",
+        "history": "none"
+      },
+      "matched_references": [
+        "C00"
+      ]
+    },
+    {
+      "id": "C05",
+      "stage": 2,
+      "name": "CCT_ORIGINAL",
+      "mandatory": true,
+      "datasets": [
+        "movielens",
+        "kuairand"
+      ],
+      "seeds": [
+        2022,
+        2023,
+        2024,
+        2025,
+        2026
+      ],
+      "epochs": 50,
+      "backbone": "M3oE_fixed1_vendor",
+      "role": "matched",
+      "readouts": [
+        "online",
+        "fixed_ema"
+      ],
+      "config_selector": "cct_selected_nonzero",
+      "settings": {
+        "history": "CELL",
+        "transfer": "signed_original",
+        "sign": 1,
+        "scope": "all",
+        "aggregation": "equal_valid_cells",
+        "pair_view": "clean"
+      },
+      "matched_references": [
+        "C02",
+        "C00",
+        "C01",
+        "C03",
+        "C07",
+        "B00",
+        "B01",
+        "B02"
+      ]
+    },
+    {
+      "id": "C06",
+      "stage": 2,
+      "name": "CCT_WITHOUT_CURRENT_PAIR",
+      "mandatory": true,
+      "datasets": [
+        "movielens",
+        "kuairand"
+      ],
+      "seeds": [
+        2022,
+        2023,
+        2024,
+        2025,
+        2026
+      ],
+      "epochs": 50,
+      "backbone": "M3oE_fixed1_vendor",
+      "role": "matched",
+      "readouts": [
+        "online",
+        "fixed_ema"
+      ],
+      "config_selector": "cct_selected_nonzero",
+      "settings": {
+        "alpha_pair": 0,
+        "history": "CELL",
+        "transfer": "signed_original"
+      },
+      "matched_references": [
+        "C00",
+        "C05"
+      ]
+    },
+    {
+      "id": "C07",
+      "stage": 2,
+      "name": "A21_CCTPAIR_MATCH",
+      "mandatory": true,
+      "datasets": [
+        "movielens",
+        "kuairand"
+      ],
+      "seeds": [
+        2022,
+        2023,
+        2024,
+        2025,
+        2026
+      ],
+      "epochs": 50,
+      "backbone": "M3oE_fixed1_vendor",
+      "role": "matched",
+      "readouts": [
+        "online",
+        "fixed_ema"
+      ],
+      "config_selector": "matched_pair",
+      "settings": {
+        "pair_protocol": "current_cell_iid",
+        "optimizer": "legacy_A21_collapsed_adapted",
+        "history_decay": 0.99,
+        "scope": "S_DENSE",
+        "pair_clock": "once_per_step_outside_parameter_loop"
+      },
+      "matched_references": [
+        "C02",
+        "C05"
+      ]
+    },
+    {
+      "id": "B01",
+      "stage": 2,
+      "name": "PUBLISHED_HYPERGATE",
+      "mandatory": true,
+      "datasets": [
+        "movielens",
+        "kuairand"
+      ],
+      "seeds": [
+        2022,
+        2023,
+        2024,
+        2025,
+        2026
+      ],
+      "epochs": 50,
+      "backbone": "HyperGate",
+      "role": "published",
+      "readouts": [
+        "online"
+      ],
+      "config_selector": "published",
+      "settings": {
+        "profile": "B01",
+        "source_recovery": true
+      },
+      "matched_references": [
+        "C05"
+      ]
+    },
+    {
+      "id": "B02",
+      "stage": 2,
+      "name": "PUBLISHED_AUTOIFS",
+      "mandatory": true,
+      "datasets": [
+        "movielens",
+        "kuairand"
+      ],
+      "seeds": [
+        2022,
+        2023,
+        2024,
+        2025,
+        2026
+      ],
+      "epochs": 50,
+      "backbone": "AutoIFS",
+      "role": "published",
+      "readouts": [
+        "online"
+      ],
+      "config_selector": "published",
+      "settings": {
+        "profile": "B02",
+        "source_recovery": true,
+        "additional_search_epochs": 10
+      },
+      "matched_references": [
+        "C05"
+      ]
+    },
+    {
+      "id": "M00",
+      "stage": 3,
+      "name": "SCALAR_HISTORY",
+      "mandatory": true,
+      "datasets": [
+        "movielens",
+        "kuairand"
+      ],
+      "seeds": [
+        2022,
+        2023,
+        2024,
+        2025,
+        2026
+      ],
+      "epochs": 50,
+      "backbone": "M3oE_fixed1_vendor",
+      "role": "matched",
+      "readouts": [
+        "online",
+        "fixed_ema"
+      ],
+      "config_selector": "cct_selected_nonzero",
+      "settings": {
+        "transfer": "mu_q_old_times_mean_margin",
+        "history": "CELL_SCALAR",
+        "center_constant": false,
+        "activation": "old_valid_count_positive"
+      },
+      "matched_references": [
+        "C05",
+        "C02"
+      ]
+    },
+    {
+      "id": "M01",
+      "stage": 3,
+      "name": "CURRENT_FIT",
+      "mandatory": true,
+      "datasets": [
+        "movielens",
+        "kuairand"
+      ],
+      "seeds": [
+        2022,
+        2023,
+        2024,
+        2025,
+        2026
+      ],
+      "epochs": 50,
+      "backbone": "M3oE_fixed1_vendor",
+      "role": "matched",
+      "readouts": [
+        "online",
+        "fixed_ema"
+      ],
+      "config_selector": "cct_selected_nonzero",
+      "settings": {
+        "transfer": "signed_current_ridge",
+        "fit": "current_batch",
+        "detach": true,
+        "activation": "old_valid_count_positive"
+      },
+      "matched_references": [
+        "C05"
+      ]
+    },
+    {
+      "id": "M02",
+      "stage": 3,
+      "name": "SHUFFLED_COEFFICIENT",
+      "mandatory": true,
+      "datasets": [
+        "movielens",
+        "kuairand"
+      ],
+      "seeds": [
+        2022,
+        2023,
+        2024,
+        2025,
+        2026
+      ],
+      "epochs": 50,
+      "backbone": "M3oE_fixed1_vendor",
+      "role": "matched",
+      "readouts": [
+        "online",
+        "fixed_ema"
+      ],
+      "config_selector": "cct_selected_nonzero",
+      "settings": {
+        "transfer": "signed_shuffled",
+        "permutation": "within_current_cell_independent_stream",
+        "activation": "old_valid_count_positive"
+      },
+      "matched_references": [
+        "C05"
+      ]
+    },
+    {
+      "id": "M03",
+      "stage": 3,
+      "name": "AGE_MATCHED_PAIR_REPLAY",
+      "mandatory": true,
+      "datasets": [
+        "movielens",
+        "kuairand"
+      ],
+      "seeds": [
+        2022,
+        2023,
+        2024,
+        2025,
+        2026
+      ],
+      "epochs": 50,
+      "backbone": "M3oE_fixed1_vendor",
+      "role": "matched",
+      "readouts": [
+        "online",
+        "fixed_ema"
+      ],
+      "config_selector": "cct_selected_nonzero",
+      "settings": {
+        "transfer": "extra_current_pair_loss_on_old_pairs",
+        "event_age": "exact_bias_corrected_geometric",
+        "sample": "event_then_uniform_position",
+        "replay_count": "M_per_valid_cell",
+        "truncate_bank": false,
+        "activation": "old_valid_count_positive"
+      },
+      "matched_references": [
+        "C05",
+        "M04"
+      ]
+    },
+    {
+      "id": "M04",
+      "stage": 3,
+      "name": "SAME_HISTORY_SOFT_KD",
+      "mandatory": true,
+      "datasets": [
+        "movielens",
+        "kuairand"
+      ],
+      "seeds": [
+        2022,
+        2023,
+        2024,
+        2025,
+        2026
+      ],
+      "epochs": 50,
+      "backbone": "M3oE_fixed1_vendor",
+      "role": "matched",
+      "readouts": [
+        "online",
+        "fixed_ema"
+      ],
+      "config_selector": "cct_selected_nonzero",
+      "settings": {
+        "transfer": "soft_target_margin_BCE",
+        "target": "clip(mu_p_old+(psi-mu_psi_old)@slope_old,0,1)",
+        "detach_target": true,
+        "activation": "old_valid_count_positive"
+      },
+      "matched_references": [
+        "C05",
+        "M03"
+      ]
+    },
+    {
+      "id": "M05",
+      "stage": 3,
+      "name": "CURRENT_CONFIDENCE",
+      "mandatory": true,
+      "datasets": [
+        "movielens",
+        "kuairand"
+      ],
+      "seeds": [
+        2022,
+        2023,
+        2024,
+        2025,
+        2026
+      ],
+      "epochs": 50,
+      "backbone": "M3oE_fixed1_vendor",
+      "role": "matched",
+      "readouts": [
+        "online",
+        "fixed_ema"
+      ],
+      "config_selector": "cct_selected_nonzero",
+      "settings": {
+        "transfer": "signed_current_p_minus_mean_p",
+        "detach": true,
+        "activation": "old_valid_count_positive"
+      },
+      "matched_references": [
+        "C05",
+        "M01"
+      ]
+    },
+    {
+      "id": "M06",
+      "stage": 3,
+      "name": "NONNEGATIVE_PAIR_WEIGHT",
+      "mandatory": true,
+      "datasets": [
+        "movielens",
+        "kuairand"
+      ],
+      "seeds": [
+        2022,
+        2023,
+        2024,
+        2025,
+        2026
+      ],
+      "epochs": 50,
+      "backbone": "M3oE_fixed1_vendor",
+      "role": "matched",
+      "readouts": [
+        "online",
+        "fixed_ema"
+      ],
+      "config_selector": "cct_selected_nonzero",
+      "settings": {
+        "transfer": "normalized_nonnegative_pair_weight",
+        "lambda_cct": 0,
+        "gamma": 1,
+        "detach_weights": true,
+        "pair_mass_mean": 1,
+        "off": "w=1"
+      },
+      "matched_references": [
+        "C02",
+        "C05"
+      ]
+    },
+    {
+      "id": "M07",
+      "stage": 3,
+      "name": "REVERSED_SIGNED_CCT",
+      "mandatory": true,
+      "datasets": [
+        "movielens",
+        "kuairand"
+      ],
+      "seeds": [
+        2022,
+        2023,
+        2024,
+        2025,
+        2026
+      ],
+      "epochs": 50,
+      "backbone": "M3oE_fixed1_vendor",
+      "role": "matched",
+      "readouts": [
+        "online",
+        "fixed_ema"
+      ],
+      "config_selector": "cct_selected_nonzero",
+      "settings": {
+        "transfer": "signed_original",
+        "sign": -1
+      },
+      "matched_references": [
+        "C05"
+      ]
+    },
+    {
+      "id": "M08",
+      "stage": 3,
+      "name": "CENTERED_MARGIN_VARIANCE",
+      "mandatory": true,
+      "datasets": [
+        "movielens",
+        "kuairand"
+      ],
+      "seeds": [
+        2022,
+        2023,
+        2024,
+        2025,
+        2026
+      ],
+      "epochs": 50,
+      "backbone": "M3oE_fixed1_vendor",
+      "role": "matched",
+      "readouts": [
+        "online",
+        "fixed_ema"
+      ],
+      "config_selector": "cct_selected_nonzero",
+      "settings": {
+        "transfer": "half_mean_centered_margin_squared",
+        "activation": "old_valid_count_positive"
+      },
+      "matched_references": [
+        "C05",
+        "M05"
+      ]
+    },
+    {
+      "id": "M09",
+      "stage": 3,
+      "name": "CCT_NATURAL_AUXILIARY_MASS",
+      "mandatory": true,
+      "datasets": [
+        "movielens",
+        "kuairand"
+      ],
+      "seeds": [
+        2022,
+        2023,
+        2024,
+        2025,
+        2026
+      ],
+      "epochs": 50,
+      "backbone": "M3oE_fixed1_vendor",
+      "role": "matched",
+      "readouts": [
+        "online",
+        "fixed_ema"
+      ],
+      "config_selector": "cct_selected_nonzero",
+      "settings": {
+        "transfer": "signed_original",
+        "aggregation": "n_c/sum_valid(n_c)",
+        "normalize_mass": true
+      },
+      "matched_references": [
+        "C05",
+        "M10"
+      ]
+    },
+    {
+      "id": "M10",
+      "stage": 3,
+      "name": "PAIR_NATURAL_AUXILIARY_MASS",
+      "mandatory": true,
+      "datasets": [
+        "movielens",
+        "kuairand"
+      ],
+      "seeds": [
+        2022,
+        2023,
+        2024,
+        2025,
+        2026
+      ],
+      "epochs": 50,
+      "backbone": "M3oE_fixed1_vendor",
+      "role": "matched",
+      "readouts": [
+        "online",
+        "fixed_ema"
+      ],
+      "config_selector": "matched_pair",
+      "settings": {
+        "history": "none",
+        "lambda_cct": 0,
+        "aggregation": "n_c/sum_valid(n_c)",
+        "normalize_mass": true
+      },
+      "matched_references": [
+        "C02",
+        "M09"
+      ]
+    },
+    {
+      "id": "H01",
+      "stage": 4,
+      "name": "NATIVE_GLOBAL",
+      "mandatory": true,
+      "datasets": [
+        "movielens",
+        "kuairand"
+      ],
+      "seeds": [
+        2022,
+        2023,
+        2024,
+        2025,
+        2026
+      ],
+      "epochs": 50,
+      "backbone": "M3oE_fixed1_vendor",
+      "role": "matched",
+      "readouts": [
+        "online",
+        "fixed_ema"
+      ],
+      "config_selector": "cct_selected_nonzero",
+      "settings": {
+        "history": "GLOBAL",
+        "state_count": 1,
+        "mix": "equal_valid_source_raw_moments",
+        "clock": "one_update_per_available_group_per_step",
+        "current_centering": "within_target_cell"
+      },
+      "matched_references": [
+        "C05"
+      ]
+    },
+    {
+      "id": "H02",
+      "stage": 4,
+      "name": "NATIVE_DOMAIN",
+      "mandatory": true,
+      "datasets": [
+        "movielens",
+        "kuairand"
+      ],
+      "seeds": [
+        2022,
+        2023,
+        2024,
+        2025,
+        2026
+      ],
+      "epochs": 50,
+      "backbone": "M3oE_fixed1_vendor",
+      "role": "matched",
+      "readouts": [
+        "online",
+        "fixed_ema"
+      ],
+      "config_selector": "cct_selected_nonzero",
+      "settings": {
+        "history": "DOMAIN",
+        "state_count": 3,
+        "mix": "equal_valid_source_raw_moments",
+        "clock": "one_update_per_available_group_per_step",
+        "current_centering": "within_target_cell"
+      },
+      "matched_references": [
+        "C05"
+      ]
+    },
+    {
+      "id": "H03",
+      "stage": 4,
+      "name": "NATIVE_TASK",
+      "mandatory": true,
+      "datasets": [
+        "movielens",
+        "kuairand"
+      ],
+      "seeds": [
+        2022,
+        2023,
+        2024,
+        2025,
+        2026
+      ],
+      "epochs": 50,
+      "backbone": "M3oE_fixed1_vendor",
+      "role": "matched",
+      "readouts": [
+        "online",
+        "fixed_ema"
+      ],
+      "config_selector": "cct_selected_nonzero",
+      "settings": {
+        "history": "TASK",
+        "state_count": 2,
+        "mix": "equal_valid_source_raw_moments",
+        "clock": "one_update_per_available_group_per_step",
+        "current_centering": "within_target_cell"
+      },
+      "matched_references": [
+        "C05"
+      ]
+    },
+    {
+      "id": "H10",
+      "stage": 4,
+      "name": "MATCHED_SOURCE_POOL_CELL",
+      "mandatory": true,
+      "datasets": [
+        "movielens",
+        "kuairand"
+      ],
+      "seeds": [
+        2022,
+        2023,
+        2024,
+        2025,
+        2026
+      ],
+      "epochs": 50,
+      "backbone": "M3oE_fixed1_vendor",
+      "role": "matched",
+      "readouts": [
+        "online",
+        "fixed_ema"
+      ],
+      "config_selector": "cct_selected_nonzero",
+      "settings": {
+        "history": "BALANCED_SOURCE_POOL",
+        "source_pool": "CELL",
+        "state_count": 6,
+        "predictor_support": 252,
+        "sources_per_predictor": 1,
+        "positions_per_source": 252,
+        "source_bank_each": 252,
+        "source_bank_sampling": "without_replacement_from_current_M_positions",
+        "routing": "fixed_source_permutation_partition",
+        "clock": "all_six_valid_common_event",
+        "initial_history_loss": 0,
+        "current_M": 256
+      },
+      "matched_references": [
+        "C05",
+        "H11",
+        "H12",
+        "H13"
+      ]
+    },
+    {
+      "id": "H11",
+      "stage": 4,
+      "name": "MATCHED_SOURCE_POOL_GLOBAL",
+      "mandatory": true,
+      "datasets": [
+        "movielens",
+        "kuairand"
+      ],
+      "seeds": [
+        2022,
+        2023,
+        2024,
+        2025,
+        2026
+      ],
+      "epochs": 50,
+      "backbone": "M3oE_fixed1_vendor",
+      "role": "matched",
+      "readouts": [
+        "online",
+        "fixed_ema"
+      ],
+      "config_selector": "cct_selected_nonzero",
+      "settings": {
+        "history": "BALANCED_SOURCE_POOL",
+        "source_pool": "GLOBAL",
+        "state_count": 6,
+        "predictor_support": 252,
+        "sources_per_predictor": 6,
+        "positions_per_source": 42,
+        "source_bank_each": 252,
+        "source_bank_sampling": "without_replacement_from_current_M_positions",
+        "routing": "fixed_source_permutation_partition",
+        "clock": "all_six_valid_common_event",
+        "initial_history_loss": 0,
+        "current_M": 256
+      },
+      "matched_references": [
+        "C05",
+        "H10",
+        "H12",
+        "H13"
+      ]
+    },
+    {
+      "id": "H12",
+      "stage": 4,
+      "name": "MATCHED_SOURCE_POOL_DOMAIN",
+      "mandatory": true,
+      "datasets": [
+        "movielens",
+        "kuairand"
+      ],
+      "seeds": [
+        2022,
+        2023,
+        2024,
+        2025,
+        2026
+      ],
+      "epochs": 50,
+      "backbone": "M3oE_fixed1_vendor",
+      "role": "matched",
+      "readouts": [
+        "online",
+        "fixed_ema"
+      ],
+      "config_selector": "cct_selected_nonzero",
+      "settings": {
+        "history": "BALANCED_SOURCE_POOL",
+        "source_pool": "DOMAIN",
+        "state_count": 6,
+        "predictor_support": 252,
+        "sources_per_predictor": 2,
+        "positions_per_source": 126,
+        "source_bank_each": 252,
+        "source_bank_sampling": "without_replacement_from_current_M_positions",
+        "routing": "fixed_source_permutation_partition",
+        "clock": "all_six_valid_common_event",
+        "initial_history_loss": 0,
+        "current_M": 256
+      },
+      "matched_references": [
+        "C05",
+        "H10",
+        "H11",
+        "H13"
+      ]
+    },
+    {
+      "id": "H13",
+      "stage": 4,
+      "name": "MATCHED_SOURCE_POOL_TASK",
+      "mandatory": true,
+      "datasets": [
+        "movielens",
+        "kuairand"
+      ],
+      "seeds": [
+        2022,
+        2023,
+        2024,
+        2025,
+        2026
+      ],
+      "epochs": 50,
+      "backbone": "M3oE_fixed1_vendor",
+      "role": "matched",
+      "readouts": [
+        "online",
+        "fixed_ema"
+      ],
+      "config_selector": "cct_selected_nonzero",
+      "settings": {
+        "history": "BALANCED_SOURCE_POOL",
+        "source_pool": "TASK",
+        "state_count": 6,
+        "predictor_support": 252,
+        "sources_per_predictor": 3,
+        "positions_per_source": 84,
+        "source_bank_each": 252,
+        "source_bank_sampling": "without_replacement_from_current_M_positions",
+        "routing": "fixed_source_permutation_partition",
+        "clock": "all_six_valid_common_event",
+        "initial_history_loss": 0,
+        "current_M": 256
+      },
+      "matched_references": [
+        "C05",
+        "H10",
+        "H11",
+        "H12"
+      ]
+    },
+    {
+      "id": "P01",
+      "stage": 4,
+      "name": "CCT_PARAMETER_SCOPE_P01",
+      "mandatory": true,
+      "datasets": [
+        "movielens",
+        "kuairand"
+      ],
+      "seeds": [
+        2022,
+        2023,
+        2024,
+        2025,
+        2026
+      ],
+      "epochs": 50,
+      "backbone": "M3oE_fixed1_vendor",
+      "role": "matched",
+      "readouts": [
+        "online",
+        "fixed_ema"
+      ],
+      "config_selector": "cct_selected_nonzero",
+      "settings": {
+        "transfer": "signed_original",
+        "cct_gradient_scope": [
+          "EMBED",
+          "STAR_SKIP",
+          "EXPERT"
+        ],
+        "base_pair_wd_masked": false
+      },
+      "matched_references": [
+        "C05",
+        "C02"
+      ]
+    },
+    {
+      "id": "P02",
+      "stage": 4,
+      "name": "CCT_PARAMETER_SCOPE_P02",
+      "mandatory": true,
+      "datasets": [
+        "movielens",
+        "kuairand"
+      ],
+      "seeds": [
+        2022,
+        2023,
+        2024,
+        2025,
+        2026
+      ],
+      "epochs": 50,
+      "backbone": "M3oE_fixed1_vendor",
+      "role": "matched",
+      "readouts": [
+        "online",
+        "fixed_ema"
+      ],
+      "config_selector": "cct_selected_nonzero",
+      "settings": {
+        "transfer": "signed_original",
+        "cct_gradient_scope": [
+          "EMBED"
+        ],
+        "base_pair_wd_masked": false
+      },
+      "matched_references": [
+        "C05",
+        "C02"
+      ]
+    },
+    {
+      "id": "P03",
+      "stage": 4,
+      "name": "CCT_PARAMETER_SCOPE_P03",
+      "mandatory": true,
+      "datasets": [
+        "movielens",
+        "kuairand"
+      ],
+      "seeds": [
+        2022,
+        2023,
+        2024,
+        2025,
+        2026
+      ],
+      "epochs": 50,
+      "backbone": "M3oE_fixed1_vendor",
+      "role": "matched",
+      "readouts": [
+        "online",
+        "fixed_ema"
+      ],
+      "config_selector": "cct_selected_nonzero",
+      "settings": {
+        "transfer": "signed_original",
+        "cct_gradient_scope": [
+          "STAR_SKIP",
+          "EXPERT"
+        ],
+        "base_pair_wd_masked": false
+      },
+      "matched_references": [
+        "C05",
+        "C02"
+      ]
+    },
+    {
+      "id": "P04",
+      "stage": 4,
+      "name": "CCT_PARAMETER_SCOPE_P04",
+      "mandatory": true,
+      "datasets": [
+        "movielens",
+        "kuairand"
+      ],
+      "seeds": [
+        2022,
+        2023,
+        2024,
+        2025,
+        2026
+      ],
+      "epochs": 50,
+      "backbone": "M3oE_fixed1_vendor",
+      "role": "matched",
+      "readouts": [
+        "online",
+        "fixed_ema"
+      ],
+      "config_selector": "cct_selected_nonzero",
+      "settings": {
+        "transfer": "signed_original",
+        "cct_gradient_scope": [
+          "D0",
+          "D1",
+          "D2"
+        ],
+        "base_pair_wd_masked": false
+      },
+      "matched_references": [
+        "C05",
+        "C02"
+      ]
+    },
+    {
+      "id": "P05",
+      "stage": 4,
+      "name": "CCT_PARAMETER_SCOPE_P05",
+      "mandatory": true,
+      "datasets": [
+        "movielens",
+        "kuairand"
+      ],
+      "seeds": [
+        2022,
+        2023,
+        2024,
+        2025,
+        2026
+      ],
+      "epochs": 50,
+      "backbone": "M3oE_fixed1_vendor",
+      "role": "matched",
+      "readouts": [
+        "online",
+        "fixed_ema"
+      ],
+      "config_selector": "cct_selected_nonzero",
+      "settings": {
+        "transfer": "signed_original",
+        "cct_gradient_scope": [
+          "T0",
+          "T1",
+          "ALL_DT"
+        ],
+        "base_pair_wd_masked": false
+      },
+      "matched_references": [
+        "C05",
+        "C02"
+      ]
+    },
+    {
+      "id": "G00",
+      "stage": 5,
+      "name": "GAUSSIAN_PLUS_ORIGINAL_CCT",
+      "mandatory": true,
+      "datasets": [
+        "movielens",
+        "kuairand"
+      ],
+      "seeds": [
+        2022,
+        2023,
+        2024,
+        2025,
+        2026
+      ],
+      "epochs": 50,
+      "backbone": "M3oE_fixed1_vendor",
+      "role": "matched",
+      "readouts": [
+        "online",
+        "fixed_ema"
+      ],
+      "config_selector": "cct_selected_nonzero",
+      "settings": {
+        "gaussian": true,
+        "transfer": "signed_original",
+        "history": "CELL",
+        "margin_view": "clean",
+        "q_view": "clean",
+        "psi_view": "clean"
+      },
+      "matched_references": [
+        "C01",
+        "C05",
+        "G01"
+      ]
+    },
+    {
+      "id": "G01",
+      "stage": 5,
+      "name": "GAUSSIAN_PLUS_PAIR_CCT",
+      "mandatory": true,
+      "datasets": [
+        "movielens",
+        "kuairand"
+      ],
+      "seeds": [
+        2022,
+        2023,
+        2024,
+        2025,
+        2026
+      ],
+      "epochs": 50,
+      "backbone": "M3oE_fixed1_vendor",
+      "role": "matched",
+      "readouts": [
+        "online",
+        "fixed_ema"
+      ],
+      "config_selector": "matched_pair",
+      "settings": {
+        "gaussian": true,
+        "lambda_cct": 0,
+        "margin_view": "clean",
+        "history": "none"
+      },
+      "matched_references": [
+        "C01",
+        "C02",
+        "G00"
+      ]
+    },
+    {
+      "id": "S01",
+      "stage": 6,
+      "name": "PROJECTION_K32",
+      "mandatory": true,
+      "datasets": [
+        "movielens",
+        "kuairand"
+      ],
+      "seeds": [
+        2022,
+        2023,
+        2024,
+        2025,
+        2026
+      ],
+      "epochs": 50,
+      "backbone": "M3oE_fixed1_vendor",
+      "role": "sensitivity",
+      "readouts": [
+        "online",
+        "fixed_ema"
+      ],
+      "config_selector": "cct_selected_nonzero",
+      "settings": {
+        "K": 32
+      },
+      "matched_references": [
+        "C05"
+      ]
+    },
+    {
+      "id": "S02",
+      "stage": 6,
+      "name": "PROJECTION_K128",
+      "mandatory": true,
+      "datasets": [
+        "movielens",
+        "kuairand"
+      ],
+      "seeds": [
+        2022,
+        2023,
+        2024,
+        2025,
+        2026
+      ],
+      "epochs": 50,
+      "backbone": "M3oE_fixed1_vendor",
+      "role": "sensitivity",
+      "readouts": [
+        "online",
+        "fixed_ema"
+      ],
+      "config_selector": "cct_selected_nonzero",
+      "settings": {
+        "K": 128
+      },
+      "matched_references": [
+        "C05"
+      ]
+    },
+    {
+      "id": "S03",
+      "stage": 6,
+      "name": "PAIR_M64",
+      "mandatory": true,
+      "datasets": [
+        "movielens",
+        "kuairand"
+      ],
+      "seeds": [
+        2022,
+        2023,
+        2024,
+        2025,
+        2026
+      ],
+      "epochs": 50,
+      "backbone": "M3oE_fixed1_vendor",
+      "role": "sensitivity",
+      "readouts": [
+        "online",
+        "fixed_ema"
+      ],
+      "config_selector": "cct_selected_nonzero",
+      "settings": {
+        "M": 64
+      },
+      "matched_references": [
+        "C05"
+      ]
+    },
+    {
+      "id": "S04",
+      "stage": 6,
+      "name": "PAIR_M1024",
+      "mandatory": true,
+      "datasets": [
+        "movielens",
+        "kuairand"
+      ],
+      "seeds": [
+        2022,
+        2023,
+        2024,
+        2025,
+        2026
+      ],
+      "epochs": 50,
+      "backbone": "M3oE_fixed1_vendor",
+      "role": "sensitivity",
+      "readouts": [
+        "online",
+        "fixed_ema"
+      ],
+      "config_selector": "cct_selected_nonzero",
+      "settings": {
+        "M": 1024
+      },
+      "matched_references": [
+        "C05"
+      ]
+    },
+    {
+      "id": "S05",
+      "stage": 6,
+      "name": "PREVIOUS_VALID_EVENT_ONLY",
+      "mandatory": true,
+      "datasets": [
+        "movielens",
+        "kuairand"
+      ],
+      "seeds": [
+        2022,
+        2023,
+        2024,
+        2025,
+        2026
+      ],
+      "epochs": 50,
+      "backbone": "M3oE_fixed1_vendor",
+      "role": "sensitivity",
+      "readouts": [
+        "online",
+        "fixed_ema"
+      ],
+      "config_selector": "cct_selected_nonzero",
+      "settings": {
+        "beta_h": 0
+      },
+      "matched_references": [
+        "C05"
+      ]
+    },
+    {
+      "id": "S06",
+      "stage": 6,
+      "name": "PROJECTION_SALT1",
+      "mandatory": true,
+      "datasets": [
+        "movielens",
+        "kuairand"
+      ],
+      "seeds": [
+        2022,
+        2023,
+        2024,
+        2025,
+        2026
+      ],
+      "epochs": 50,
+      "backbone": "M3oE_fixed1_vendor",
+      "role": "sensitivity",
+      "readouts": [
+        "online",
+        "fixed_ema"
+      ],
+      "config_selector": "cct_selected_nonzero",
+      "settings": {
+        "projection_salt": 1
+      },
+      "matched_references": [
+        "C05"
+      ]
+    },
+    {
+      "id": "S07",
+      "stage": 6,
+      "name": "PROJECTION_SALT2",
+      "mandatory": true,
+      "datasets": [
+        "movielens",
+        "kuairand"
+      ],
+      "seeds": [
+        2022,
+        2023,
+        2024,
+        2025,
+        2026
+      ],
+      "epochs": 50,
+      "backbone": "M3oE_fixed1_vendor",
+      "role": "sensitivity",
+      "readouts": [
+        "online",
+        "fixed_ema"
+      ],
+      "config_selector": "cct_selected_nonzero",
+      "settings": {
+        "projection_salt": 2
+      },
+      "matched_references": [
+        "C05"
+      ]
+    }
+  ],
+  "competitive": [
+    {
+      "method_id": "C06",
+      "role": "competitive",
+      "config_selector": "competitive_selected",
+      "datasets": [
+        "movielens",
+        "kuairand"
+      ],
+      "seeds": [
+        2022,
+        2023,
+        2024,
+        2025,
+        2026
+      ],
+      "epochs": 50,
+      "search_dimensions": [
+        "lambda_cct",
+        "beta_h",
+        "rho_ridge"
+      ],
+      "max_dev_configs_per_dataset": 16,
+      "development_seeds": [
+        2022,
+        2023
+      ],
+      "same_activation_as_matched": true,
+      "allow_zero_optimum_alias": true,
+      "scientific_comparison": "separate_from_matched"
+    },
+    {
+      "method_id": "M00",
+      "role": "competitive",
+      "config_selector": "competitive_selected",
+      "datasets": [
+        "movielens",
+        "kuairand"
+      ],
+      "seeds": [
+        2022,
+        2023,
+        2024,
+        2025,
+        2026
+      ],
+      "epochs": 50,
+      "search_dimensions": [
+        "lambda_cct",
+        "beta_h"
+      ],
+      "max_dev_configs_per_dataset": 16,
+      "development_seeds": [
+        2022,
+        2023
+      ],
+      "same_activation_as_matched": true,
+      "allow_zero_optimum_alias": true,
+      "scientific_comparison": "separate_from_matched"
+    },
+    {
+      "method_id": "M01",
+      "role": "competitive",
+      "config_selector": "competitive_selected",
+      "datasets": [
+        "movielens",
+        "kuairand"
+      ],
+      "seeds": [
+        2022,
+        2023,
+        2024,
+        2025,
+        2026
+      ],
+      "epochs": 50,
+      "search_dimensions": [
+        "lambda_cct",
+        "rho_ridge"
+      ],
+      "max_dev_configs_per_dataset": 16,
+      "development_seeds": [
+        2022,
+        2023
+      ],
+      "same_activation_as_matched": true,
+      "allow_zero_optimum_alias": true,
+      "scientific_comparison": "separate_from_matched"
+    },
+    {
+      "method_id": "M02",
+      "role": "competitive",
+      "config_selector": "competitive_selected",
+      "datasets": [
+        "movielens",
+        "kuairand"
+      ],
+      "seeds": [
+        2022,
+        2023,
+        2024,
+        2025,
+        2026
+      ],
+      "epochs": 50,
+      "search_dimensions": [
+        "lambda_cct",
+        "beta_h",
+        "rho_ridge"
+      ],
+      "max_dev_configs_per_dataset": 16,
+      "development_seeds": [
+        2022,
+        2023
+      ],
+      "same_activation_as_matched": true,
+      "allow_zero_optimum_alias": true,
+      "scientific_comparison": "separate_from_matched"
+    },
+    {
+      "method_id": "M03",
+      "role": "competitive",
+      "config_selector": "competitive_selected",
+      "datasets": [
+        "movielens",
+        "kuairand"
+      ],
+      "seeds": [
+        2022,
+        2023,
+        2024,
+        2025,
+        2026
+      ],
+      "epochs": 50,
+      "search_dimensions": [
+        "lambda_cct",
+        "beta_h"
+      ],
+      "max_dev_configs_per_dataset": 16,
+      "development_seeds": [
+        2022,
+        2023
+      ],
+      "same_activation_as_matched": true,
+      "allow_zero_optimum_alias": true,
+      "scientific_comparison": "separate_from_matched"
+    },
+    {
+      "method_id": "M04",
+      "role": "competitive",
+      "config_selector": "competitive_selected",
+      "datasets": [
+        "movielens",
+        "kuairand"
+      ],
+      "seeds": [
+        2022,
+        2023,
+        2024,
+        2025,
+        2026
+      ],
+      "epochs": 50,
+      "search_dimensions": [
+        "lambda_cct",
+        "beta_h",
+        "rho_ridge"
+      ],
+      "max_dev_configs_per_dataset": 16,
+      "development_seeds": [
+        2022,
+        2023
+      ],
+      "same_activation_as_matched": true,
+      "allow_zero_optimum_alias": true,
+      "scientific_comparison": "separate_from_matched"
+    },
+    {
+      "method_id": "M05",
+      "role": "competitive",
+      "config_selector": "competitive_selected",
+      "datasets": [
+        "movielens",
+        "kuairand"
+      ],
+      "seeds": [
+        2022,
+        2023,
+        2024,
+        2025,
+        2026
+      ],
+      "epochs": 50,
+      "search_dimensions": [
+        "lambda_cct"
+      ],
+      "max_dev_configs_per_dataset": 6,
+      "development_seeds": [
+        2022,
+        2023
+      ],
+      "same_activation_as_matched": true,
+      "allow_zero_optimum_alias": true,
+      "scientific_comparison": "separate_from_matched"
+    },
+    {
+      "method_id": "M06",
+      "role": "competitive",
+      "config_selector": "competitive_selected",
+      "datasets": [
+        "movielens",
+        "kuairand"
+      ],
+      "seeds": [
+        2022,
+        2023,
+        2024,
+        2025,
+        2026
+      ],
+      "epochs": 50,
+      "search_dimensions": [
+        "gamma",
+        "beta_h",
+        "rho_ridge"
+      ],
+      "max_dev_configs_per_dataset": 16,
+      "development_seeds": [
+        2022,
+        2023
+      ],
+      "same_activation_as_matched": true,
+      "allow_zero_optimum_alias": true,
+      "scientific_comparison": "separate_from_matched"
+    },
+    {
+      "method_id": "M07",
+      "role": "competitive",
+      "config_selector": "competitive_selected",
+      "datasets": [
+        "movielens",
+        "kuairand"
+      ],
+      "seeds": [
+        2022,
+        2023,
+        2024,
+        2025,
+        2026
+      ],
+      "epochs": 50,
+      "search_dimensions": [
+        "lambda_cct",
+        "beta_h",
+        "rho_ridge"
+      ],
+      "max_dev_configs_per_dataset": 16,
+      "development_seeds": [
+        2022,
+        2023
+      ],
+      "same_activation_as_matched": true,
+      "allow_zero_optimum_alias": true,
+      "scientific_comparison": "separate_from_matched"
+    },
+    {
+      "method_id": "M08",
+      "role": "competitive",
+      "config_selector": "competitive_selected",
+      "datasets": [
+        "movielens",
+        "kuairand"
+      ],
+      "seeds": [
+        2022,
+        2023,
+        2024,
+        2025,
+        2026
+      ],
+      "epochs": 50,
+      "search_dimensions": [
+        "lambda_cct"
+      ],
+      "max_dev_configs_per_dataset": 6,
+      "development_seeds": [
+        2022,
+        2023
+      ],
+      "same_activation_as_matched": true,
+      "allow_zero_optimum_alias": true,
+      "scientific_comparison": "separate_from_matched"
+    },
+    {
+      "method_id": "H01",
+      "role": "competitive",
+      "config_selector": "competitive_selected",
+      "datasets": [
+        "movielens",
+        "kuairand"
+      ],
+      "seeds": [
+        2022,
+        2023,
+        2024,
+        2025,
+        2026
+      ],
+      "epochs": 50,
+      "search_dimensions": [
+        "lambda_cct",
+        "beta_h",
+        "rho_ridge"
+      ],
+      "max_dev_configs_per_dataset": 16,
+      "development_seeds": [
+        2022,
+        2023
+      ],
+      "same_activation_as_matched": true,
+      "allow_zero_optimum_alias": true,
+      "scientific_comparison": "separate_from_matched"
+    },
+    {
+      "method_id": "H02",
+      "role": "competitive",
+      "config_selector": "competitive_selected",
+      "datasets": [
+        "movielens",
+        "kuairand"
+      ],
+      "seeds": [
+        2022,
+        2023,
+        2024,
+        2025,
+        2026
+      ],
+      "epochs": 50,
+      "search_dimensions": [
+        "lambda_cct",
+        "beta_h",
+        "rho_ridge"
+      ],
+      "max_dev_configs_per_dataset": 16,
+      "development_seeds": [
+        2022,
+        2023
+      ],
+      "same_activation_as_matched": true,
+      "allow_zero_optimum_alias": true,
+      "scientific_comparison": "separate_from_matched"
+    },
+    {
+      "method_id": "H03",
+      "role": "competitive",
+      "config_selector": "competitive_selected",
+      "datasets": [
+        "movielens",
+        "kuairand"
+      ],
+      "seeds": [
+        2022,
+        2023,
+        2024,
+        2025,
+        2026
+      ],
+      "epochs": 50,
+      "search_dimensions": [
+        "lambda_cct",
+        "beta_h",
+        "rho_ridge"
+      ],
+      "max_dev_configs_per_dataset": 16,
+      "development_seeds": [
+        2022,
+        2023
+      ],
+      "same_activation_as_matched": true,
+      "allow_zero_optimum_alias": true,
+      "scientific_comparison": "separate_from_matched"
+    }
+  ],
+  "conditional": [
+    {
+      "id": "H20",
+      "stage": 4,
+      "name": "GLOBAL_POOL_WITHIN_CELL_COVARIANCE",
+      "mandatory": false,
+      "trigger_gate": "H20",
+      "datasets": [
+        "movielens",
+        "kuairand"
+      ],
+      "seeds": [
+        2022,
+        2023,
+        2024,
+        2025,
+        2026
+      ],
+      "epochs": 50,
+      "role": "conditional",
+      "backbone": "M3oE_fixed1_vendor",
+      "readouts": [
+        "online",
+        "fixed_ema"
+      ],
+      "config_selector": "cct_selected_nonzero",
+      "settings": {
+        "inherit_arm": "H11",
+        "remove_between_source_mean_terms": true,
+        "extra_source_moment_storage": true
+      },
+      "matched_references": [
+        "H11",
+        "H10"
+      ],
+      "max_formal_slots": 10
+    },
+    {
+      "id": "G10",
+      "stage": 5,
+      "name": "GAUSSIAN_AUGMENTED_MARGIN_CCT",
+      "mandatory": false,
+      "trigger_gate": "AUG_PAIR_VIEW",
+      "datasets": [
+        "movielens",
+        "kuairand"
+      ],
+      "seeds": [
+        2022,
+        2023,
+        2024,
+        2025,
+        2026
+      ],
+      "epochs": 50,
+      "role": "conditional",
+      "backbone": "M3oE_fixed1_vendor",
+      "readouts": [
+        "online",
+        "fixed_ema"
+      ],
+      "config_selector": "cct_selected_nonzero",
+      "settings": {
+        "gaussian": true,
+        "margin_view": "D0_aug_other_clean",
+        "q_view": "same_as_margin",
+        "psi_view": "clean",
+        "history_view_consistent": true
+      },
+      "matched_references": [
+        "G11",
+        "G00"
+      ],
+      "max_formal_slots": 10
+    },
+    {
+      "id": "G11",
+      "stage": 5,
+      "name": "GAUSSIAN_AUGMENTED_MARGIN_PAIR",
+      "mandatory": false,
+      "trigger_gate": "AUG_PAIR_VIEW",
+      "datasets": [
+        "movielens",
+        "kuairand"
+      ],
+      "seeds": [
+        2022,
+        2023,
+        2024,
+        2025,
+        2026
+      ],
+      "epochs": 50,
+      "role": "conditional",
+      "backbone": "M3oE_fixed1_vendor",
+      "readouts": [
+        "online",
+        "fixed_ema"
+      ],
+      "config_selector": "matched_pair",
+      "settings": {
+        "gaussian": true,
+        "margin_view": "D0_aug_other_clean",
+        "lambda_cct": 0
+      },
+      "matched_references": [
+        "G10",
+        "G01"
+      ],
+      "max_formal_slots": 10
+    },
+    {
+      "id": "S03_PAIR",
+      "stage": 6,
+      "name": "PAIR_M64_MATCH",
+      "mandatory": false,
+      "trigger_gate": "MATCHED_M_PAIR",
+      "datasets": [
+        "movielens",
+        "kuairand"
+      ],
+      "seeds": [
+        2022,
+        2023,
+        2024,
+        2025,
+        2026
+      ],
+      "epochs": 50,
+      "role": "conditional",
+      "backbone": "M3oE_fixed1_vendor",
+      "readouts": [
+        "online",
+        "fixed_ema"
+      ],
+      "config_selector": "matched_pair",
+      "settings": {
+        "M": 64,
+        "lambda_cct": 0
+      },
+      "matched_references": [
+        "S03",
+        "C02"
+      ],
+      "max_formal_slots": 10
+    },
+    {
+      "id": "S04_PAIR",
+      "stage": 6,
+      "name": "PAIR_M1024_MATCH",
+      "mandatory": false,
+      "trigger_gate": "MATCHED_M_PAIR",
+      "datasets": [
+        "movielens",
+        "kuairand"
+      ],
+      "seeds": [
+        2022,
+        2023,
+        2024,
+        2025,
+        2026
+      ],
+      "epochs": 50,
+      "role": "conditional",
+      "backbone": "M3oE_fixed1_vendor",
+      "readouts": [
+        "online",
+        "fixed_ema"
+      ],
+      "config_selector": "matched_pair",
+      "settings": {
+        "M": 1024,
+        "lambda_cct": 0
+      },
+      "matched_references": [
+        "S04",
+        "C02"
+      ],
+      "max_formal_slots": 10
+    },
+    {
+      "id": "F00",
+      "stage": 5,
+      "name": "FROZEN_FINAL_CLEAN",
+      "mandatory": false,
+      "trigger_gate": "REFINEMENT",
+      "datasets": [
+        "movielens",
+        "kuairand"
+      ],
+      "seeds": [
+        2022,
+        2023,
+        2024,
+        2025,
+        2026
+      ],
+      "epochs": 50,
+      "role": "refinement",
+      "backbone": "M3oE_fixed1_vendor",
+      "readouts": [
+        "online",
+        "fixed_ema"
+      ],
+      "config_selector": "final_clean",
+      "settings": {
+        "gaussian": false,
+        "preserve_original_C05": true
+      },
+      "matched_references": [
+        "C05",
+        "C02",
+        "C00"
+      ],
+      "max_formal_slots": 10
+    },
+    {
+      "id": "F01",
+      "stage": 5,
+      "name": "FROZEN_FINAL_GAUSSIAN",
+      "mandatory": false,
+      "trigger_gate": "REFINEMENT",
+      "datasets": [
+        "movielens",
+        "kuairand"
+      ],
+      "seeds": [
+        2022,
+        2023,
+        2024,
+        2025,
+        2026
+      ],
+      "epochs": 50,
+      "role": "refinement",
+      "backbone": "M3oE_fixed1_vendor",
+      "readouts": [
+        "online",
+        "fixed_ema"
+      ],
+      "config_selector": "final_gaussian",
+      "settings": {
+        "gaussian": true,
+        "preserve_original_G00": true
+      },
+      "matched_references": [
+        "F00",
+        "G00",
+        "G01",
+        "C01"
+      ],
+      "max_formal_slots": 10
+    },
+    {
+      "id": "X00",
+      "stage": 6,
+      "name": "MMoE_BCE",
+      "mandatory": false,
+      "trigger_gate": "CROSS_BACKBONE",
+      "datasets": [
+        "movielens",
+        "kuairand"
+      ],
+      "seeds": [
+        2022,
+        2023,
+        2024,
+        2025,
+        2026
+      ],
+      "epochs": 50,
+      "role": "cross_backbone",
+      "backbone": "MMoE",
+      "readouts": [
+        "online",
+        "fixed_ema"
+      ],
+      "config_selector": "final_method",
+      "settings": {
+        "treatment": "BCE",
+        "preserve_native_aux_loss": true,
+        "gaussian": false,
+        "hparams": "frozen_direct_transfer",
+        "clean_dropout_rng": "shared_within_backbone",
+        "augmentation_dropout_rng": "separate_fork_rng",
+        "alpha_pair": 0,
+        "lambda_cct": 0,
+        "gamma": 0,
+        "history": "none",
+        "margin_view": "clean"
+      },
+      "matched_references": [],
+      "max_formal_slots": 10
+    },
+    {
+      "id": "X01",
+      "stage": 6,
+      "name": "MMoE_PAIR",
+      "mandatory": false,
+      "trigger_gate": "CROSS_BACKBONE",
+      "datasets": [
+        "movielens",
+        "kuairand"
+      ],
+      "seeds": [
+        2022,
+        2023,
+        2024,
+        2025,
+        2026
+      ],
+      "epochs": 50,
+      "role": "cross_backbone",
+      "backbone": "MMoE",
+      "readouts": [
+        "online",
+        "fixed_ema"
+      ],
+      "config_selector": "final_method",
+      "settings": {
+        "treatment": "PAIR",
+        "preserve_native_aux_loss": true,
+        "gaussian": false,
+        "hparams": "frozen_direct_transfer",
+        "clean_dropout_rng": "shared_within_backbone",
+        "augmentation_dropout_rng": "separate_fork_rng",
+        "lambda_cct": 0,
+        "gamma": 0,
+        "history": "none",
+        "margin_view": "inherit_final_if_gaussian_else_clean"
+      },
+      "matched_references": [
+        "X00"
+      ],
+      "max_formal_slots": 10
+    },
+    {
+      "id": "X02",
+      "stage": 6,
+      "name": "MMoE_FINAL",
+      "mandatory": false,
+      "trigger_gate": "CROSS_BACKBONE",
+      "datasets": [
+        "movielens",
+        "kuairand"
+      ],
+      "seeds": [
+        2022,
+        2023,
+        2024,
+        2025,
+        2026
+      ],
+      "epochs": 50,
+      "role": "cross_backbone",
+      "backbone": "MMoE",
+      "readouts": [
+        "online",
+        "fixed_ema"
+      ],
+      "config_selector": "final_method",
+      "settings": {
+        "treatment": "FINAL",
+        "preserve_native_aux_loss": true,
+        "gaussian": "inherit_final",
+        "hparams": "frozen_direct_transfer",
+        "clean_dropout_rng": "shared_within_backbone",
+        "augmentation_dropout_rng": "separate_fork_rng"
+      },
+      "matched_references": [
+        "X00",
+        "X01"
+      ],
+      "max_formal_slots": 10
+    },
+    {
+      "id": "X03",
+      "stage": 6,
+      "name": "HyperGate_BCE",
+      "mandatory": false,
+      "trigger_gate": "CROSS_BACKBONE",
+      "datasets": [
+        "movielens",
+        "kuairand"
+      ],
+      "seeds": [
+        2022,
+        2023,
+        2024,
+        2025,
+        2026
+      ],
+      "epochs": 50,
+      "role": "cross_backbone",
+      "backbone": "HyperGate",
+      "readouts": [
+        "online",
+        "fixed_ema"
+      ],
+      "config_selector": "final_method",
+      "settings": {
+        "treatment": "BCE",
+        "preserve_native_aux_loss": true,
+        "gaussian": false,
+        "hparams": "frozen_direct_transfer",
+        "clean_dropout_rng": "shared_within_backbone",
+        "augmentation_dropout_rng": "separate_fork_rng",
+        "alpha_pair": 0,
+        "lambda_cct": 0,
+        "gamma": 0,
+        "history": "none",
+        "margin_view": "clean"
+      },
+      "matched_references": [
+        "B01"
+      ],
+      "max_formal_slots": 10
+    },
+    {
+      "id": "X04",
+      "stage": 6,
+      "name": "HyperGate_PAIR",
+      "mandatory": false,
+      "trigger_gate": "CROSS_BACKBONE",
+      "datasets": [
+        "movielens",
+        "kuairand"
+      ],
+      "seeds": [
+        2022,
+        2023,
+        2024,
+        2025,
+        2026
+      ],
+      "epochs": 50,
+      "role": "cross_backbone",
+      "backbone": "HyperGate",
+      "readouts": [
+        "online",
+        "fixed_ema"
+      ],
+      "config_selector": "final_method",
+      "settings": {
+        "treatment": "PAIR",
+        "preserve_native_aux_loss": true,
+        "gaussian": false,
+        "hparams": "frozen_direct_transfer",
+        "clean_dropout_rng": "shared_within_backbone",
+        "augmentation_dropout_rng": "separate_fork_rng",
+        "lambda_cct": 0,
+        "gamma": 0,
+        "history": "none",
+        "margin_view": "inherit_final_if_gaussian_else_clean"
+      },
+      "matched_references": [
+        "X03"
+      ],
+      "max_formal_slots": 10
+    },
+    {
+      "id": "X05",
+      "stage": 6,
+      "name": "HyperGate_FINAL",
+      "mandatory": false,
+      "trigger_gate": "CROSS_BACKBONE",
+      "datasets": [
+        "movielens",
+        "kuairand"
+      ],
+      "seeds": [
+        2022,
+        2023,
+        2024,
+        2025,
+        2026
+      ],
+      "epochs": 50,
+      "role": "cross_backbone",
+      "backbone": "HyperGate",
+      "readouts": [
+        "online",
+        "fixed_ema"
+      ],
+      "config_selector": "final_method",
+      "settings": {
+        "treatment": "FINAL",
+        "preserve_native_aux_loss": true,
+        "gaussian": "inherit_final",
+        "hparams": "frozen_direct_transfer",
+        "clean_dropout_rng": "shared_within_backbone",
+        "augmentation_dropout_rng": "separate_fork_rng"
+      },
+      "matched_references": [
+        "X03",
+        "X04"
+      ],
+      "max_formal_slots": 10
+    },
+    {
+      "id": "X06",
+      "stage": 6,
+      "name": "MMOE_GAUSSIAN_PAIR_ANCHOR",
+      "mandatory": false,
+      "trigger_gate": "CROSS_GAUSSIAN_ANCHOR",
+      "datasets": [
+        "movielens",
+        "kuairand"
+      ],
+      "seeds": [
+        2022,
+        2023,
+        2024,
+        2025,
+        2026
+      ],
+      "epochs": 50,
+      "role": "cross_backbone",
+      "backbone": "MMoE",
+      "readouts": [
+        "online",
+        "fixed_ema"
+      ],
+      "config_selector": "final_method",
+      "settings": {
+        "treatment": "PAIR",
+        "gaussian": true,
+        "lambda_cct": 0,
+        "clean_dropout_rng": "shared",
+        "augmentation_dropout_rng": "separate_shared_view_key",
+        "gamma": 0,
+        "history": "none",
+        "margin_view": "inherit_final_if_gaussian_else_clean"
+      },
+      "matched_references": [
+        "X02",
+        "X01"
+      ],
+      "max_formal_slots": 10
+    },
+    {
+      "id": "X07",
+      "stage": 6,
+      "name": "HYPERGATE_GAUSSIAN_PAIR_ANCHOR",
+      "mandatory": false,
+      "trigger_gate": "CROSS_GAUSSIAN_ANCHOR",
+      "datasets": [
+        "movielens",
+        "kuairand"
+      ],
+      "seeds": [
+        2022,
+        2023,
+        2024,
+        2025,
+        2026
+      ],
+      "epochs": 50,
+      "role": "cross_backbone",
+      "backbone": "HyperGate",
+      "readouts": [
+        "online",
+        "fixed_ema"
+      ],
+      "config_selector": "final_method",
+      "settings": {
+        "treatment": "PAIR",
+        "gaussian": true,
+        "lambda_cct": 0,
+        "clean_dropout_rng": "shared",
+        "augmentation_dropout_rng": "separate_shared_view_key",
+        "gamma": 0,
+        "history": "none",
+        "margin_view": "inherit_final_if_gaussian_else_clean"
+      },
+      "matched_references": [
+        "X05",
+        "X04"
+      ],
+      "max_formal_slots": 10
+    }
+  ],
+  "gates": {
+    "H20": {
+      "scope": "per_dataset",
+      "source": "native_selected_5seed_and_claim_plan",
+      "rule": "abs(mean(best_frozen_noncell-C05))>=0.001 and same_direction_seeds>=4, OR intended_independent_MDMT_conditioning_claim",
+      "false_status": "NOT_TRIGGERED"
+    },
+    "AUG_PAIR_VIEW": {
+      "scope": "per_dataset",
+      "source": "paired_factorial_5seed",
+      "rule": "abs(mean((G00-G01)-(C05-C02)))>=0.001 and same_direction_seeds>=4",
+      "false_status": "NOT_TRIGGERED"
+    },
+    "MATCHED_M_PAIR": {
+      "scope": "per_dataset",
+      "source": "claim_plan",
+      "rule": "claiming_history_support_gain_from_S03_or_S04",
+      "false_status": "NOT_TRIGGERED"
+    },
+    "REFINEMENT": {
+      "scope": "both_datasets",
+      "source": "completed_main_mechanism_mdmt_results",
+      "rule": "at_least_one_existing_related_component_is_worth_retaining_or_original_method_is_viable; combine_at_most_2_choices_per_organization_transfer_aggregation",
+      "false_status": "NOT_TRIGGERED"
+    },
+    "CROSS_BACKBONE": {
+      "scope": "both_datasets",
+      "source": "completed_5seed_selected_results",
+      "rule": "at_least_one_dataset_reaches_candidate_threshold_and_other_has_no_systematic_harm OR both_datasets_have_positive_mean_and_at_least_4_of_5_positive_vs_strong_internal_reference",
+      "false_status": "NOT_TRIGGERED"
+    },
+    "CROSS_GAUSSIAN_ANCHOR": {
+      "scope": "both_datasets",
+      "source": "final_method_freeze",
+      "rule": "CROSS_BACKBONE_triggered AND frozen_final_method.gaussian=true",
+      "false_status": "NOT_TRIGGERED"
+    },
+    "BASELINE_TECHNICAL_HPO": {
+      "scope": "per_baseline_dataset",
+      "source": "baseline_source_and_adapter_audit",
+      "rule": "documented_technical_incompatibility_of_archived_config_with_current_interface_or_numerics OR HyperGate_complete_local_manifest_missing_and_required_upstream_gate_config_absent",
+      "max_configs": 16,
+      "source_protocol": "05 section 8",
+      "false_status": "NOT_TRIGGERED"
+    }
+  },
+  "factorials": [
+    {
+      "id": "TOTAL_PACKAGE",
+      "factors": [
+        "gaussian",
+        "cct_package",
+        "readout_ema"
+      ],
+      "training_arms": [
+        "C00",
+        "C01",
+        "C05",
+        "G00"
+      ],
+      "readouts": [
+        "online",
+        "fixed_ema"
+      ],
+      "independent_trajectories_per_dataset_seed": 4
+    },
+    {
+      "id": "HISTORY_COMPONENT",
+      "factors": [
+        "gaussian",
+        "cct_history",
+        "readout_ema"
+      ],
+      "training_arms": [
+        "C02",
+        "G01",
+        "C05",
+        "G00"
+      ],
+      "readouts": [
+        "online",
+        "fixed_ema"
+      ],
+      "independent_trajectories_per_dataset_seed": 4
+    }
+  ],
+  "accounting": {
+    "mandatory_variants": 42,
+    "mandatory_formal_slots": 420,
+    "mandatory_stages": {
+      "S2": 100,
+      "S3": 110,
+      "S4": 120,
+      "S5": 20,
+      "S6": 70
+    },
+    "m3oe_variants": 40,
+    "m3oe_total_updates": 690000,
+    "competitive_variants": 13,
+    "competitive_formal_max_slots": 130,
+    "conditional_formal_max_slots": 150,
+    "core_plus_competitive_plus_conditional_max_slots_before_alias": 700,
+    "development_original_max_slots": 84,
+    "development_competitive_max_slots": 752,
+    "development_refinement_base_max_slots": 32,
+    "baseline_optional_hpo_max_slots": 128,
+    "refinement_additional_intensity_search": "must_predeclare_same_budget_before_execution",
+    "online_ema_double_count": false,
+    "all_counts_are_planned_not_completed": true
+  },
+  "numerical_checks_not_training_arms": [
+    "EQ_PQ_COVARIANCE",
+    "EMA_RAW_MOMENTS_BIAS_CORRECTION",
+    "CURRENT_CENTERED_ZERO_SUM_NONZERO_GRADIENT",
+    "JACOBIAN_AND_SIGN",
+    "SIGNED_COVARIANCE_IDENTITY",
+    "CLEAN_ZERO_FAST_PATH",
+    "NONNEG_GAMMA_ZERO_PAIR_IDENTITY",
+    "HISTORY_READ_BEFORE_WRITE",
+    "STATE_RESUME_IDENTITY",
+    "NATIVE_METRICS_IDENTITY"
+  ]
+}
