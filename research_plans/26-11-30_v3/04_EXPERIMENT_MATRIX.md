@@ -1,168 +1,108 @@
-# 04｜完整实验矩阵与匹配关系
+# 04｜完整实验矩阵与匹配关系（精简版）
 
 ## 1. 共同定义与计数
 
-本方案研究 Contrast-Covariance Transport（CCT）。`C05` 永远表示 PDF 公式 (1)–(5) 的原始方法，后续更有效的版本另设编号。下表的每个必做训练版本均覆盖 MovieLens-1M、KuaiRand-Pure 与 seeds 2022–2026，完整训练 50 epoch。一个版本对应 10 条轨迹；同轨迹的 Online 与固定 EMA 是两个独立选点读出，不能算两次独立训练。
+本方案研究 Contrast-Covariance Transport（CCT）。`C05` 永远表示 PDF 公式 (1)–(5) 的原始方法，后续更有效的版本另设编号。下表的每个核心训练版本均覆盖 MovieLens-1M、KuaiRand-Pure 与 seeds 2022–2026，完整训练 50 epoch。一个版本对应 10 条轨迹；同轨迹的 Online 与固定 EMA 是两个独立选点读出，不重复计数。
 
-主要骨干为 M3oE fixed1；自然 BCE、Adam、数据流及参数 EMA 见 03/05。除发表模型与原样 A21 对照外，当前配对统一为每个有效 `(domain, task)` 在当前自然批内独立均匀有放回抽取 `M=256` 对。每条轨迹从同 seed 的同一初始化开始。随机投影、数据顺序、当前配对与 Gaussian 的随机流跨适用方法逐项匹配。
+主要骨干为 M3oE fixed1；除发表模型与原样 A21 对照外，当前配对统一为每个有效 `(domain, task)` 在当前自然批内独立均匀有放回抽取 `M=256` 对。每条轨迹从同 seed 的同一初始化开始，随机投影、数据顺序、当前配对与 Gaussian 的随机流跨适用方法逐项匹配。
 
-`θ*=(K,M,β_h,ρ_ridge,α*,λ*)` 是 05 中完整开发训练选出的原始 CCT 配置。主因果对照使用同一 `θ*`；不是每个对照先各自调参再声称只改一个因素。另设 `role=competitive` 给最重要替代方案相同强度集合和至多16个有意义完整配置的开发机会。两种角色分表，身份完全相同的轨迹只训练一次。
+`\theta^*=(K, M, \beta_h, \rho_{\text{ridge}}, \alpha^*, \lambda^*)` 是 05 中分轮开发训练选出的原始 CCT 配置。主对照（`role=matched`）直接继承同一 `\theta^*`。`role=competitive` 为 `C05/C06/M03/M04/M06` 各提供六点单维强度搜索：前四者搜索 `lambda_cct`，`M06` 搜索 `gamma`；五个家族使用相同的 CCT 选定 $(K,M,\beta_h,\rho,\alpha)$ 形状（`C06` 的 `alpha=0`）。完全相同科学身份的物理轨迹只训练一次，但不同 family/method/config 逻辑槽保留独立记录并映射到该物理轨迹。
 
-机器清单见 [experiment_matrix.json](experiment_matrix.json)。核心包括 **42 个必做版本、420 个名义完整训练槽位**；强替代方案调优后另有至多 130 个正式槽位，完全相同配置合并复用。开发训练、条件扩展和数学等价检查另外计数。所有槽位的实际新训/精确复用/技术失败/未触发均在 roster 中展开，不用名义数冒充完成数。
+机器清单见 [experiment_matrix.json](experiment_matrix.json)。核心包括 **31 个版本、310 个名义完整训练槽位**；五个竞争家族开发上限120槽，正式上限50槽。原始CCT开发最多84槽。加总基础训练上限564槽，条件正式扩展140槽和修订开发32槽另计。已移除不服务性能判定的 `H10–H13/H20`、`P01–P05` 和 `S06/S07`。
 
-## 2. 阶段二：完整算法与强参照（10 个版本）
+## 2. 阶段二：完整算法与强参照（10 个版本，100 槽）
 
 | ID | 训练目标或方法 | 参数与读出 | 主要比较与问题 |
 |---|---|---|---|
-| C00 | 自然 BCE + 原生 Adam | α=λ=0；Online、EMA | 原始 M3oE 与 Clean+EMA 来自同一训练；固定 EMA 总收益基准 |
-| C01 | Gaussian D0 + 原生 Adam | ML κ=.05、KR κ=.1，替换比例 .5；Online、EMA | 已确认有价值的强增强参照；沿用 EXP083 G0 的 batch/step-key 实现 |
-| C02 | PAIR_CCT：BCE+α* L_pair | λ=0；Online、EMA | 与 CCT 完全同当前配对、同 α、同有效格等权聚合 |
-| C03 | 原样 A21 | EXP080/083 B1 原 sampler、λ_pair=.05、S_dense collapsed history；Online、EMA | 历史 A21 方法本身的同协议重跑/精确复用 |
-| C04 | 原样 A21 的普通 PAIR Adam 对照 | EXP083 B1-B0 / v3 P00，λ_pair=.05；Online、EMA | `C03−C04` 只衡量原样 A21 的历史优化增量 |
-| C05 | 原始完整 CCT | BCE+α* L_pair+λ* L_CCT；全参数；Online、EMA | PDF 核心算法；分别比较 C00/C01/C02/C03/C07 及发表模型 |
-| C06 | 去掉普通配对项的 CCT | α=0，其余同 C05；Online、EMA | CCT 对普通配对监督的依赖；与 C00、C05 比较 |
-| C07 | A21-CCTPAIR-MATCH 适配版 | C02 的采样/聚合/α，保留 A21 collapsed 更新规则与 S_dense；Online、EMA | 与 C02 的增量、与 C05 的差异支持同配对条件下历史表达的比较；不是 EXP080 原样复现 |
-| B01 | 已发表 HyperGate | 仓库已核验正式架构及训练配置；主表 Online | 与最强发表模型比较，独立 Validation 六格 AUC 选点 |
-| B02 | 已发表 AutoIFS | 仓库已核验正式架构及训练配置；主表 Online | 同上；保留原方法原生正则/优化配置并完整记录 |
+| `C00` | 自然 BCE + 原生 Adam | $\alpha=\lambda=0$；Online、EMA | 原始 M3oE 与 Clean+EMA 基准 |
+| `C01` | Gaussian D0 + 原生 Adam | ML $\kappa=.05$、KR $\kappa=.1$，mix=.5；Online、EMA | 已确认有效的强增强参照（EXP083 G0 噪声键） |
+| `C02` | `PAIR_CCT`：BCE + $\alpha^* L_{\text{pair}}$ | $\lambda=0$；Online、EMA | 与 CCT 完全同配对、同 $\alpha$、同有效格等权聚合 |
+| `C03` | 原样 A21 | EXP080/083 B1 原 sampler、$\lambda_{\text{pair}}=.05$；Online、EMA | 历史 A21 方法同协议对照 |
+| `C04` | 原样 A21 的普通 PAIR Adam 对照 | EXP083 B1-B0 / v3 P00；Online、EMA | `C03-C04` 衡量原样 A21 的历史优化增量 |
+| `C05` | **原始完整 CCT** | BCE + $\alpha^* L_{\text{pair}} + \lambda^* L_{\text{CCT}}$；Online、EMA | PDF 核心算法；对比 C00/C01/C02/C03/C07 及发表模型 |
+| `C06` | 去掉普通配对项的 CCT | $\alpha=0$，其余同 C05；Online、EMA | CCT 是否独立有效（避开 PAIR 可能掉点） |
+| `C07` | `A21-CCTPAIR-MATCH` 适配版 | C02 采样/聚合/$\alpha$ + A21 collapsed 更新；Online、EMA | 同配对条件下比较不同历史表达 |
+| `B01` | 已发表 HyperGate | 仓库核验正式配置；Online | 与最强发表模型比较，独立 Validation 六格 AUC 选点 |
+| `B02` | 已发表 AutoIFS | 仓库核验正式配置；Online | 同上；保留原方法搜索/复用配置 |
 
-`B00=M3oE` 是 `C00/Online` 的别名，不额外训练。自研完整方法与发表模型的比较回答实用竞争力；`C05−C02` 回答历史组件增量；两者均需报告。若 C05 超过 C02 而不超过 C00/EMA，只能接受“改善了这个 PAIR 配置”，不能将完整方法列为最终候选。
+`B00=M3oE` 是 `C00/Online` 别名，不额外训练。若 `C05` 超过 `C02` 而不超过 `C00/EMA`，只能接受“改善了这个 PAIR 配置”，不能将完整方法列为最终候选。S2提供主性能决策锚点；`run --advance` 默认到S2，后续仅按显式 `--through-stage` 推进，不能因为阶段初期AUC自动跳过预注册的对照或候选。
 
-A21 参数组不含 Embedding，而原始 CCT 经当前 margin Jacobian 作用于所有可达参数。这是实际方法差异；`P03` 的 S_dense 限制对照再帮助定位。不能把 C03 与 C05 的直接差全部归于历史数据结构。
+## 3. 阶段三：核心机制对照（11 个版本，110 槽）
 
-## 3. 阶段三：历史信息及使用方式（11 个版本）
-
-默认共同底座为 C02，原始 CCT 的历史衰减、岭系数、投影、当前配对及参数 EMA 不变。所有历史臂第一次有效事件不产生历史损失；CURRENT_FIT/CURRENT_CONF/VAR_MARGIN 的 matched 正式比较也采用 `k_old>0` 的共同首次激活规则，只用旧计数控制激活、拟合或系数完全来自当前批。PAIR从首个有效事件即生效。这样不会把仅相差一次首批辅助更新误归为历史内容收益。
+默认共同底座为 `C02`，原始 CCT 的历史衰减、岭系数、投影、当前配对及参数 EMA 不变。所有历史臂及当前对照均在 `k_old > 0` 时共同激活，避免首个 batch 差引入混杂。
 
 | ID | 对照定义 | 匹配参照 | 决策用途 |
 |---|---|---|---|
-| M00 | SCALAR_HIST：`μ_q,old · mean(m)` | C05、C02 | 只保留历史标量残差是否已足够；不能中心化此常量，否则恒为零 |
-| M01 | CURRENT_FIT：当前配对四矩拟合岭斜率，detach 后同式传输 | C05 | 历史关联相对即时关联的价值；不写入后再伪称历史 |
-| M02 | SHUFFLE：在每个当前有效格内部随机置换 a | C05 | 破坏 a 与当前 pair 身份的对应，保留系数分布/零和/RMS；另测实际参数梯度范数 |
-| M03 | AGE_REPLAY：按原 CCT 完全相同历史事件衰减分布重放旧训练 pair，计算当前 pair loss | C05 | 等龄旧样本是否足够；当前损失仍为 C02；详见第4节 |
-| M04 | SOFT_KD：同历史均值与斜率解码概率，clip 到 [0,1]，对当前 margin 作软目标 BCE | C05 | 相同历史统计用一致性蒸馏是否更好；不把它等同有符号传输 |
-| M05 | CURRENT_CONF：`a=sg(p_current−mean p_current)` | C05、M01 | 简单当前置信度调节能否替代历史关联 |
-| M06 | NONNEG_PAIR：`w=M·softmax(−γ a/(RMS(a)+ε))`，`BCE+α*mean(w·softplus(−m))` | C02、C05 | 保留历史信息、取消有符号传输；mean(w)=1，γ=0精确回 C02，不额外增大配对总质量 |
-| M07 | REVERSE：`−λ* mean(a m)` | C05 | 原始符号方向是否适当；同状态 ± 的辅助梯度范数完全相同，长期真实 Adam 剂量另记录 |
-| M08 | VAR_MARGIN：`λ*·0.5·mean((m−mean m)^2)` | C05、M05 | 当前分数分布收缩是否足以解释主要表现；一个直接相关的简单正则对照 |
-| M09 | CCT_NAT：PAIR 与 CCT 均用 `ω_c=n_c/Σ_valid n_c` 聚合 | C05、M10 | 辅助训练质量由等格改为自然支持；BCE及辅助总质量保持原尺度 |
-| M10 | PAIR_NAT：同 M09 权重，λ=0 | C02、M09 | 将聚合方式变化与历史组件增量分开 |
+| `M00` | `SCALAR_HIST`：$\mu_{q,\text{old}}\cdot\operatorname{mean}(m)$ | C05、C02 | 只保留历史标量残差是否已足够 |
+| `M01` | `CURRENT_FIT`：当前配对四矩拟合岭斜率 | C05 | 历史关联相对即时关联的价值 |
+| `M02` | `SHUFFLE`：当前有效格内随机置换 $a$ | C05 | 破坏 $a$ 与当前 pair 身份的对应（仅跑 matched） |
+| `M03` | `AGE_REPLAY`：按原 CCT 相同事件衰减分布重放旧训练 pair | C05 | 等龄旧样本重放是否足够 |
+| `M04` | `SOFT_KD`：同历史均值与斜率解码概率，clip 到 $[0,1]$ 作软目标 BCE | C05 | 相同历史统计用软目标蒸馏是否更好 |
+| `M05` | `CURRENT_CONF`：$a=\operatorname{sg}(p_{\text{current}}-\bar p_{\text{current}})$ | C05、M01 | 简单当前置信度调节能否替代历史关联 |
+| `M06` | `NONNEG_PAIR`：$w=M\cdot\operatorname{softmax}(-\gamma a/(\text{RMS}(a)+\varepsilon))$ | C02、C05 | 保留历史信息、改用非负配对重加权是否更优 |
+| `M07` | `REVERSE`：$-\lambda^*\operatorname{mean}(a m)$ | C05 | 检验原始正号传输方向是否相反 |
+| `M08` | `VAR_MARGIN`：$\lambda^*\cdot 0.5\cdot\operatorname{mean}((m-\bar m)^2)$ | C05、M05 | 简单分数方差正则是否足以解释收益 |
+| `M09` | `CCT_NAT`：PAIR 与 CCT 均用自然质量 $\omega_c=n_c/\sum n_c$ 聚合 | C05、M10 | 辅助质量由等格改为自然支持的影响 |
+| `M10` | `PAIR_NAT`：同 M09 权重，$\lambda=0$ | C02、M09 | 分离聚合权重变化与历史组件增量 |
 
-M06 的 matched γ=1；competitive γ 网格见05。其完整训练剂量不可强行称为与 signed gradient 相同：均值为1只匹配 pair loss 的标量质量，实际梯度/Adam 更新仍须测量。
+### 3.1 `matched` 与精简 `competitive` 评价线
 
-数学身份测试 `EQ-PQ` 同历史样本、权重、R、ρ，以 p 与 q=p−1 分别计算四矩、β、a、梯度、Adam、EMA、预测。它是实现验收，不列成新方法或新增五 seed 性能证据。
+零强度只表示对应项在数学上关闭，不自动意味着物理run可合并。`C06` 的 $\lambda=0$ 对应无PAIR/无CCT底座，其他竞争项的零强度通常对应普通PAIR底座；只有训练代码、目标、参数、数据顺序、RNG和更新身份均相同才设置轨迹别名。
 
-### 3.1 剂量归因与竞争力两条评价线
+1. **`matched`**：所有 `M00–M10` 直接继承原始 CCT 的 $\theta^*$（`M06` 默认 $\gamma=1$），回答受控单因素差异。M02 梯度探针见 06，不改变更新。
+2. **`competitive`**：`C05` 原始CCT、`C06` 无PAIR CCT、`M03` 历史重放、`M04` Soft KD、`M06` Nonneg Pair 各有六个强度候选。`C05/C06/M03/M04` 扫 $\lambda\in\{0,.01,.05,.2,1,5\}$；`M06` 扫 $\gamma\in\{0,.1,.25,.5,1,2\}$。每家族、每数据集、每个候选均须以开发 seeds 2022/2023 跑完 50 epoch 后，才按两个 seed 的平均 selected EMA AUC 排名并冻结。总开发上限 `5×6×2 datasets×2 seeds=120` 槽，五个选中候选正式上限 `5×2×5=50` 槽。全族零点可作为 C02 alias；竞争组中的C05零点也可与原始HPO的相同物理轨迹复用，但matched与competitive逻辑槽分开。其余控制只保留 matched 结果。
 
-1. `matched`：以上所有可共用参数的臂直接继承 θ*。原/反向使用完全相同 λ；shuffle 保持 a 的分布且记录梯度变化，不承诺参数梯度范数相等。
-2. `competitive`：C06、M00–M08、H01–H03 共13个版本，分别给予和 CCT 相同的强度集合、至多16个有意义配置的完整开发机会、两个开发 seed、50 epoch、同一选点规则。M06 用六点 γ 集合；历史方法同样可选自己的历史衰减/岭系数，具体预算顺序见05。冻参后完整五 seed。若选出 λ=0/γ=0，正确记录退化为匹配底座，保留 matched 非零机制结果；不把退化臂算作成功的新方法。
-3. 每个同状态诊断锚同时计算原始/置乱/反向/正则的梯度方向及实际 shadow Adam 更新。需要排除 norm 混杂时只作规范化局部反事实，明确它不等于新增长期方法。若 raw shuffle 的下降完全随剂量缩小而消失，不能写成“已识别历史身份的因果必要性”。
+数学身份测试 `EQ-PQ` 仅作为 S1 单元测试验收，不作为训练臂。
 
-## 4. 重放、软蒸馏的可执行匹配
+## 4. 重放与软蒸馏的匹配规则
 
-### 4.1 精确历史年龄
+- **`M03` 精确历史年龄**：对当前格 $c$ 过去 $k$ 个有效事件，事件 $e$ 的采样概率为 $(1-\beta_h)\beta_h^{k-e}/(1-\beta_h^k)$（$\beta_h=0$ 时取最近事件）。每步每有效格抽 $M$ 个历史对，保存 `(pos_row_id, neg_row_id)` 并在当前权重下前向计算 pair loss，额外前向开销单独记入 `RESOURCE.csv`。
+- **`M04` 软目标蒸馏**：使用同一历史均值与斜率解码概率并截断至 $[0,1]$，detach 后作为当前 margin 的 BCE 目标，复用当前 clean logits。
 
-对当前格 c，过去有 k 个有效事件，事件 e 的采样概率为 `(1−β_h)β_h^(k−e)/(1−β_h^k)`，e=1…k。β_h=0 时只选最近事件。M03 每步每有效格抽 M 个历史对：每次先依上述权重选历史事件，再从该事件原先抽取的 M 个 pair position 中均匀有放回抽一个。记录实际 global-step、epoch 与 cell-event 三种年龄。**当前事件先不进入可选集合**。
-
-内存 bank 保存每事件 `(positive_row_id, negative_row_id)` 的有序列表和事件时钟，不保存旧预测/标签副本；原训练数据表提供行内容和标签。当前样本虽可能与历史 pair 碰巧同身份，仍按来源事件年龄登记。保存完整50轮 bank 可得到精确截断几何分布，默认不采用环形截断或 reservoir 近似。内存不足时先降低并发或按行身份无损重建，不默默改变年龄分布。
-
-`C05/M04` 同样在每个有效事件使用 M 个观察建历史，每步有 M 个历史关联查询；M03 有 M 个实际旧 pair 重放。它们历史观察预算和当前监督预算相同，但真实 unique rows、前向与反向计算不同，分别报告，不能用“同一步 backward”声称 FLOPs 一致。
-
-### 4.2 训练剂量与计算账本
-
-三者都保留相同 natural BCE、当前 M 对及 α，均有每格 M 次额外历史作用，λ 用同一允许集合，50轮、批量和更新步数不变。M04/C05 可复用当前 clean logits，M03 额外对历史端点前向，统一连接计算图后只调用一次训练 `.backward()`。每步记录当前/历史 pair draw 数、unique pairs/rows、loss 系数、参数梯度norm、额外forward rows、诊断 VJP、峰值显存、CPU bank bytes、wall-time。
-
-主要比较保持相同训练/更新预算并报告真实成本。可在冻结 Train 面板补测等 wall-time 的吞吐/效果曲线；不通过给原 CCT 多跑 epoch、给重放少训练，来取代主科学对照。
-
-M04 的未裁剪预测、裁剪比例、MSE/R²和软目标分布均记录。软目标停止梯度；p/q斜率严格等价不意味着 `p_current−target` 与 a 的梯度等价。
-
-## 5. 阶段四：MDMT 条件化与参数作用（12 个版本）
-
-### 5.1 原生组织方式（H01–H03 与 C05）
+## 5. 阶段四：原生 MDMT 历史粒度对比（3 个版本，30 槽）
 
 | ID | 原生历史分组 | 状态数 | 事件定义 |
 |---|---|---:|---|
-| C05 | CELL：域任务格 | 6 | 该格有正负支持即更新；各格独立有效事件计数 |
-| H01 | GLOBAL | 1 | 将当前所有有效格的四个**原始**事件矩等权混合，一次更新 |
-| H02 | DOMAIN | 3 | 将同域有效任务的原始事件矩等权混合，一次更新 |
-| H03 | TASK | 2 | 将同任务有效域的原始事件矩等权混合，一次更新 |
+| `C05` | `CELL`：域任务格独立 | 6 | 该格有正负支持即更新；各格独立有效事件计数 |
+| `H01` | `GLOBAL` | 1 | 将当前所有有效格的四个原始事件矩等权混合，一次更新 |
+| `H02` | `DOMAIN` | 3 | 将同域有效任务的原始事件矩等权混合，一次更新 |
+| `H03` | `TASK` | 2 | 将同任务有效域的原始事件矩等权混合，一次更新 |
 
-读取时仍在每个目标格内部对当前 ψ 中心化，loss仍等有效格。混合的是 E[ψ]、E[q]、E[ψψᵀ]、E[ψq]，不是预先中心化的 covariance，也不是把6次状态更新串行地当一次，从而改变衰减年龄。四种原生方案的支持量、状态容量和实际时间尺度不完全相同，原生表回答实际算法选择。
+读取时仍在每个目标格内部对当前 $\psi$ 中心化，loss 仍等有效格聚合。直接依据五 seed Validation selected AUC/LogLoss 与成本选择最优且最简单的历史组织方式；若 `GLOBAL/DOMAIN` 更优则直接简化算法，不再运行冗余的 `H10–H13` 路由控制或 `P01–P05` 参数组 mask 训练。
 
-### 5.2 支持/时钟/状态数匹配（H10–H13）
+## 6. 阶段五：Gaussian × CCT × EMA 组合与修订（2 个核心版本，20 槽）
 
-四臂每个目标格均有一个 K 维预测器，共6份状态；使用所有六格都有效的公共事件时钟。每来源格从其当前 M=256 个 pair position 中，按独立固定 RNG 无放回选252个 position（row pair 本身仍可因原采样重复）。这6份来源 bank 在四臂逐项相同。将来源bank的随机排列等分给允许接收的目标格：
+新增核心 `G00=Gaussian D0 + CCT 原始` 与 `G01=Gaussian D0 + PAIR_CCT`，各 10 条，继承 clean 选出的参数。Gaussian 只替换 D0 点式监督；主组合的 pair margin/$q$/$\psi$/history 均来自同一 clean forward。构建两张 $2\times 2\times 2$ 交互表：
+- **完整套件表**：`C00/C01/C05/G00` × Online/EMA；
+- **历史组件表**：`C02/G01/C05/G00` × Online/EMA。
 
-| ID | 来源组织 | 每目标预测器每事件支持 | 每来源输出总数 |
-|---|---|---:|---:|
-| H10 | 本格 | 1×252 | 252 |
-| H11 | 全部六格 | 6×42 | 252 |
-| H12 | 同域两任务 | 2×126 | 252 |
-| H13 | 同任务三域 | 3×84 | 252 |
+条件扩展 `G10/G11`（增强 margin 视图）仅在 `G00-G01` 相对 clean 历史增量变化绝对均值 $\ge .001$ 且 $\ge 4/5$ 同向时触发。修订候选 `F00/F01` 仅从已验证有效的组织、传输与聚合选项中组合（最多 8 结构，基础开发最多 32 槽）。
 
-总历史pair position=1512、每预测器252、状态数6、K、β_h、ρ、更新时钟一致。当前训练pair仍M256且有效格独立生效；公共事件不满足时四臂历史都不更新，照常读取旧历史。GLOBAL的6个复制预测器不共享斜率，所以这组是控制来源池后的方法归因，不冒称原生“一份global状态”与“六份cell状态”容量完全相同。记录重复端点、有效自由度与实际梯度差。
+## 7. 阶段六：核心敏感性、跨骨干与最终验证（5 个核心版本，50 槽）
 
-H20 为有条件补充：保留 H11 的相同来源bank，利用按来源格分解的矩，只合并 within-cell 协方差/交叉协方差，去掉 between-cell 均值项；与H11成对。冻结的最优非格粒度相对CELL的绝对均值差≥.001且至少4/5同向，或论文拟主张MDMT条件化独立价值时启动。额外来源侧矩的存储单列，六个输出斜率不代表总状态容量完全相同。详细分解和状态控制见06。
-
-### 5.3 参数梯度作用（P01–P05）
-
-原始 C05 为全参数传输。下列五臂只限制 **CCT 分量** 的梯度；BCE、PAIR、Adam WD、EMA 都保持原来覆盖范围。参数名及可达性由03导出互斥manifest，先验梯度可达性测试发现空组时记结构N/A，不制造零干预训练。
-
-| ID | 保留的 CCT 梯度参数 | 匹配目的 |
-|---|---|---|
-| P01 | 全部共享组，包含 Embedding 和 shared dense | 与C05定位共享部分的完整训练价值 |
-| P02 | 仅 Embedding | 检查已知参数EMA主要作用组是否也是CCT贡献组 |
-| P03 | 仅 S_dense | 对照A21范围；包含shared_weight/bias、skip_conn、star_mlp、expert，不含Embedding |
-| P04 | 仅 domain-private | 核对域专有路径是否必要/有益 |
-| P05 | 仅 task/cell-private | 真实 task_expert.t.* 加全部DT gate/tower；保留任务专有与格专有的子组读数 |
-
-完整训练终点与同状态shadow Adam诊断共同解读。P02表现好不等于EMA与CCT机制已经相同；两者一个改参数读出、一个改当前训练梯度。
-
-## 6. 阶段五：Gaussian×CCT×EMA 与有依据的改进
-
-新增必做 `G00=Gaussian D0+CCT原始` 与 `G01=Gaussian D0+PAIR_CCT`，各10条。保持 C05 的 α、λ、K、β_h、ρ，不用组合结果回头修改原始主表。
-
-Gaussian只替换D0的点式监督：`L_G = [Σ_nonD0 BCE_clean + Σ_D0(.5 BCE_clean+.5 BCE_gauss)]/(2B)`。主组合中当前pair的m/p/q、ψ和历史均来自同一个clean forward；ψ始终是固定原始输入投影。增强分支只用于该点式目标。这样历史含义与原始CCT一致，也能复用C01的既有增强身份。
-
-需要两张完整2×2×2表：
-
-- 完整套件表：C00/C01/C05/G00 × Online/EMA，比较总算法与Gaussian/EMA互补。
-- 历史组件表：C02/G01/C05/G00 × Online/EMA，控制普通PAIR已存在后再比较CCT增量。
-
-其中EMA是同轨迹的读出因子，未反馈到在线训练；四个训练臂得到八个读出，不是八条独立训练。交互对每个seed先作difference-in-differences再汇总。原始三因子主表使用各自合法选点，另用固定epoch解释时序。
-
-`G10/G11`（增强margin/配对视图扩展）只有G00−G01相对clean条件的历史增量变化绝对均值≥.001且≥4/5同向时启动。G10所有D0 pair margin、p/q与历史目标都取同一增强forward；固定ψ仍取原始输入；其余域clean。G11为严格同视图PAIR控制。该扩展单独维护历史，不交替混存clean与aug目标，不扩展“增强投影空间”。
-
-算法修订 F00/F01 只组合已经完成的组织方式、传输形式和聚合方式。选择规则见08；至多用各维原始/最优两项组成8个开发组合，仍保持2数据、2开发seed、50轮。所有修订版本具有独立name/hash；原始C05结果始终保留。若没有超过强参照的有价值候选，完成规定结果报告即可，不追加无关新机制。
-
-## 7. 阶段六：敏感性、跨骨干与最终验证
-
-以下7个敏感性版本必做，全都相对C05只改一项，其余继承θ*；若相应值与θ*相同则作为别名复用，不伪造新训练。
+以下 5 个核心敏感性版本相对 `C05` 只改一项（若与 $\theta^*$ 相同则直接复用 alias）：
 
 | ID | 修改 | 回答的问题 |
 |---|---|---|
-| S01 | K=32 | 压缩维度较小是否保留足够历史信号 |
-| S02 | K=128 | 提升维度是否带来收益或估计方差/成本 |
-| S03 | M=64 | 少pair支持的稳健性 |
-| S04 | M=1024 | 更大pair支持是否改变效应；全部配对对照预算同步另记，不能只把更多监督的收益归于CCT |
-| S05 | β_h=0 | 仅最近一个有效历史事件，仍非当前批拟合 |
-| S06 | projection salt=1 | 固定投影随机实现敏感性；训练seed仍2022–2026 |
-| S07 | projection salt=2 | 同上，与salt0比较；不把15条相关seed×salt组合当15独立seed |
+| `S01` | $K=32$ | 较小压缩维度是否保留足够历史信号 |
+| `S02` | $K=128$ | 提升维度是否带来性能收益或估计方差 |
+| `S03` | $M=64$ | 较少 pair 支持下的稳健性 |
+| `S04` | $M=1024$ | 更大 pair 支持是否改变性能 |
+| `S05` | $\beta_h=0$ | 仅使用最近一个有效历史事件的效果 |
 
-M敏感性若用于主张“历史支持量带来增益”，必须补同M的PAIR_CCT（S03_PAIR/S04_PAIR，条件最多20条）后判断组件差；单纯稳健性表直接标明监督预算变化。
+条件扩展：
+- `S03_PAIR/S04_PAIR`（最多 20 槽）：仅当需要剥离 $M$ 变化带来的普通 PAIR 监督量变化时触发；
+- 跨骨干 `X00–X05`（MMoE & HyperGate 各 BCE/PAIR/最终方法，60 槽；若最终方法含 Gaussian 则加 `X06/X07` 20 槽）：仅当 CCT 家族至少一数据达到候选门且另一数据无明确系统损害，或两数据对强内部参照均有 $\ge 4/5$ 同向积极增量时触发。
 
-当CCT家族至少一数据达到候选门、另一数据无明确系统损害，或两数据对强内部参照均有≥4/5同向积极增量时，启动跨骨干 `X00–X05`：X00/X01/X02分别为MMoE的BCE/PAIR/最终方法，X03/X04/X05分别为HyperGate的三臂，2骨干×3方法×2数据×5seed=60槽。HyperGate原BCE若等身份即复用B01。仍完整50轮，按03/05的已锁定骨干配置直接迁移，不重新搜网络结构。三臂在该骨干内部共享数据顺序、模型初始化、Dropout流和自然BCE，分别记录Online/EMA。若最终方法含Gaussian，按05额外登记同骨干Gaussian+PAIR组件锚；若raw-logits/数据接口缺陷阻止运行，技术修复后完成，不把适配失败记成方法负结果。
+最终 Test 清单按 Validation 冻结，取得用户明确授权后一次性执行。
 
-最终 Test 清单包含全部主要锚（C00/Online、C00/EMA、C01、C02、C03/C04、C05、C06、C07、B01/B02）、最终方法、支撑最终方法的匹配消融及正式跨骨干端点。按Validation确定并冻结具体run/checkpoint/readout名单，取得Test授权后一次性执行；不得根据Test再改变候选或扩展清单。
+## 8. 各阶段交付概览
 
-## 8. 各阶段完整性交付
-
-| 阶段 | 执行顺序 | 输出 | 阶段决定 |
-|---|---|---|---|
-| S1 | source audit→实现→独立review→正确性/恢复测试 | SOURCE_AUDIT、IMPLEMENTATION_REVIEW、TEST_REPORT | 数学/实现通过后正式训练；只修技术缺陷 |
-| S2 | C00/C02配对验收→开发冻参→10版本五seed | MAIN_SELECTED、MAIN_PAIRED、six_cell、main_report | 核心完整CCT不因单seed/早期曲线停跑 |
-| S3 | matched机制11版本→competitive强替代 | mechanism_selected、dose、history_content_report | 判断历史信息价值与传输形式分别成立否 |
-| S4 | native粒度→matched来源池→P01–P05 | organization、support_age、parameter_effects | 选择更有效且更简单的组织；决定H20 |
-| S5 | G00/G01→原始因子交互→有依据F候选 | factorial、REFINEMENT_FREEZE、F候选表 | 接受互补/冗余/冲突；不预设三机制叠加最好 |
-| S6 | 7敏感性→条件跨骨干→最终冻结→授权Test | VALIDATION_FREEZE、FINAL_ROSTER、TEST_FREEZE/TEST_REPORT | 结论、论文主张、下一步及上下文更新 |
-
-原文、源码与历史依据见01、02、03和10。完整矩阵服务于最终方法选择；没有预先给CCT安排“必须成功”的结论。
+| 阶段 | 执行顺序 | 核心输出 |
+|---|---|---|
+| S1 | 数据/投影审计 → 单元测试与单轮冒烟 | `DATA_AUDIT.json`、`CHECK_RESULTS.json` |
+| S2 | 分轮 PAIR/CCT 开发冻参 → 10 版本五 seed | `MAIN_SELECTED.csv`、`MAIN_PAIRED.csv`、`SIX_CELL.csv` |
+| S3 | `M00–M10` matched + 五个竞争家族轻量强度扫 | `MECHANISM_SELECTED.csv`、`COMPETITIVE_CONFIG_FREEZE.json`、`PAIRED_SUMMARY.csv` |
+| S4 | 原生四粒度 `H01–H03` vs `C05` | `ORGANIZATION.csv` |
+| S5 | `G00/G01` 交互 → 条件修订 `F00/F01` | `FACTORIAL_SUMMARY.csv`、`REFINEMENT_FREEZE.json` |
+| S6 | `S01–S05` → 条件跨骨干 → 冻结与授权 Test | `SENSITIVITY.csv`、`VALIDATION_FREEZE.json`、`TEST_*.csv` |

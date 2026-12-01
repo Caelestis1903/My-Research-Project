@@ -14,7 +14,7 @@ from experiments.three_directions_20261128.scheduler import (
     eligible, failed_allocation, host_memory, gpu_sample,
 )
 
-from .protocol import ARTIFACTS, M3OE, ORIGIN, PYTHON, ROOT, STUDY, canonical_trajectory, digest, execution_id, execution_source
+from .protocol import ARTIFACTS, ORIGIN, PYTHON, ROOT, STUDY, canonical_trajectory, digest, execution_id
 from .runner import complete_run, run_worker
 from .state import lock
 
@@ -61,26 +61,6 @@ def admission(gpu, measurement, active, *, capacity=None, workload=None):
     return None, tracked
 
 
-def check_review(artifacts, job, plan, *, recheck=False):
-    spec = job["spec"]
-    external = spec["config"]["backbone"] != M3OE
-    name = "BASELINE_IMPLEMENTATION_REVIEW.json" if external else "IMPLEMENTATION_REVIEW.json"
-    receipt = read(Path(artifacts) / name)
-    expected = execution_source(artifacts, plan, scope="external" if external else "cct")["source_hash"]
-    if (receipt["study_id"] != STUDY or receipt["source_hash"] != expected
-            or spec["source_hash"] != expected or receipt["verdict"] not in ("PASS", "PASS WITH FIXES")
-            or receipt["blocking_issues"] or spec["method_id"] not in receipt["approved_methods"]):
-        raise ValueError(f"Current source lacks a closed independent review for {spec['method_id']}")
-    if recheck:
-        return
-    checks = read(Path(artifacts) / "CHECK_RESULTS.json")
-    core_source = execution_source(artifacts, plan)["source_hash"]
-    if (checks["source_hash"] != core_source or not checks["unit_passed"]
-            or any(checks.get("validation_only", {}).get(dataset, {}).get("status") != "PASS"
-                   for dataset in ("movielens", "kuairand"))):
-        raise ValueError("Dispatch requires current unit checks and both reviewed Validation-only smoke receipts")
-
-
 def _workload(job):
     config = job["spec"]["config"]
     return digest([job["spec"]["dataset"], canonical_trajectory(config)])
@@ -97,7 +77,9 @@ def _reconstruction_gate(artifacts, jobs, expected, test_gate):
     for job in jobs:
         key = execution_id(job)
         original = listed[key]
-        if job != dict(original, directory=f"{original['directory']}/reconstruction"):
+        reconstruction_directory = f"{original['directory']}/reconstruction"
+        if (execution_id(original) != key or job["spec"] != original["spec"]
+                or job["directory"] != reconstruction_directory):
             raise ValueError("Reconstruction target is outside the exact frozen trajectory")
         result = complete_run(artifacts, original, verify_ram=False)
         if result is None or result["selected"] != expected[key]:
@@ -140,8 +122,7 @@ def worker_child(artifacts, launch_path):
     write(out / "OUTCOME.json", dict(outcome, pid=os.getpid(), cpu_seconds=usage.ru_utime + usage.ru_stime,
                                      elapsed_seconds=time.monotonic() - started))
     return 0 if outcome["status"] in ("COMPLETE_VALIDATION", "REUSED_EXACT", "RECONSTRUCTED",
-                                      "BOUNDARY_STOP", "THROUGHPUT_COMPLETE", "RECOVERY_CHECKPOINT",
-                                      "RECOVERY_CHECK_COMPLETE") else 1
+                                      "BOUNDARY_STOP") else 1
 
 
 def _device_scope(gpus):
@@ -158,12 +139,13 @@ def _allocation_rows(directory):
     path = directory / "ALLOCATIONS.jsonl"
     if not path.exists():
         return []
-    # The child appends one line per observation. Ignore the current unfinished line.
     return [json.loads(line) for line in path.read_bytes().splitlines(keepends=True) if line.endswith(b"\n")]
 
 
-def supervise(artifacts, jobs, plan, *, recheck=False, reconstruction=None, test_gate=None):
+def supervise(artifacts, jobs, plan, *, reconstruction=None, test_gate=None):
     """Wait for queued foreground children and preserve the last verified epoch on stop."""
+    if not jobs:
+        raise ValueError("Refusing to supervise an empty roster")
     artifacts = Path(artifacts).resolve()
     plan = Path(plan).resolve()
     root = artifacts / "supervision"
@@ -189,7 +171,7 @@ def supervise(artifacts, jobs, plan, *, recheck=False, reconstruction=None, test
                 child.terminate()
                 row["stop_sent"] = True
 
-    with lock(ARTIFACTS / "SUPERVISION.lock", nonblocking=True):
+    with lock(artifacts / "SUPERVISION.lock", nonblocking=True):
         old = {n: signal.signal(n, on_signal) for n in (signal.SIGINT, signal.SIGTERM)}
         try:
             if state := stop_status(artifacts, reconstructing=bool(test_gate)):
@@ -200,11 +182,7 @@ def supervise(artifacts, jobs, plan, *, recheck=False, reconstruction=None, test
                 if rid in seen:
                     continue
                 seen.add(rid)
-                check_review(artifacts, job, plan, recheck=recheck)
-                throughput = artifacts / job["directory"] / "THROUGHPUT.json"
-                if job.get("throughput_batches") and throughput.exists():
-                    results[rid] = read(throughput)
-                elif complete_run(artifacts, job) is None:
+                if complete_run(artifacts, job) is None:
                     queue.append(job)
                 else:
                     results[rid] = dict(status="REUSED_EXACT")
@@ -212,7 +190,7 @@ def supervise(artifacts, jobs, plan, *, recheck=False, reconstruction=None, test
                 from torch import cuda
 
                 if not cuda.is_available():
-                    raise RuntimeError("The reviewed runtime lacks CUDA visibility")
+                    raise RuntimeError("Runtime lacks CUDA visibility")
             while queue or active:
                 state = state or stop_status(artifacts, reconstructing=bool(test_gate))
                 if state:

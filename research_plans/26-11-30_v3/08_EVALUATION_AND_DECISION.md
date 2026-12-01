@@ -30,13 +30,15 @@ LogLoss精确复用现行GA31 `vendor_ga31/metrics.py`：先将原始预测转�
 
 ## 3. 配对统计单位与区间
 
-同seed的两算法各自选点后作 `d_s=AUC_method,s−AUC_reference,s`，s∈{2022,…,2026}。主报告含五个差值、均值、样本标准差(ddof=1)、改善方向数及描述性配对t区间：
+同seed的两算法各自选点后作 `d_s=AUC_method,s−AUC_reference,s`，s∈{2022,…,2026}。每个冻结比较组必须在两数据集的五个seed上齐全配对；缺任一端点或 seed 时，该组不标记为完成。主报告含五个差值、均值、样本标准差(ddof=1)、改善方向数及描述性配对t区间：
 
 `CI95 = mean(d) ± 2.776445 × sd(d)/sqrt(5)`。
 
 LogLoss独立作同点差，负值代表改善，给相同统计。六格差分别计算五seed均值与区间。epochs、六格、pair、readout、投影salt均不作为额外独立重复；分析salt时每seed先汇总或明确相关层，不以15个seed×salt记录冒充n=15。
 
 主要预注册比较是C05对C02、C00/EMA、C01/EMA、C07，以及发表三模型。无需为了5个seed强求p<.05才允许接受稳定经验信号。若报告显著性，预先按数据集与问题家族定义Holm校正，保留原p与校正p；5对seed双侧精确符号翻转最小p为.0625，不能用不可能达到的双侧.05门机械否决全部候选。CI跨零说明精度，不能直接改写成“已无效”。
+
+HPO seeds 2022/2023参与正式五seed结果时，保留五seed完整统计；同时单列未参加调参的 seeds 2024/2025/2026 三个逐seed差值、均值和方向。此三seed子集是针对选择复用影响的描述性敏感性结果，不替代预注册五seed主结果或伪称新的正式样本数。
 
 ## 4. 对照对象与研究门槛
 
@@ -62,7 +64,7 @@ LogLoss独立作同点差，负值代表改善，给相同统计。六格差分�
 | M05/M08与C05接近且更简单，同λ机会后仍成立 | 当前置信度/分数调节足以达到主要收益，历史必要性不强 | 优先简单方法；若无历史方法仍胜强底座，保留性能价值并收缩历史主张 |
 | M03与C05接近，资源或状态更便宜/更贵 | 等龄重放可以解释相关收益，CCT可按压缩历史与成本作判断 | 比较selected性能、RAM与wall-time；不凭“不保存原样本”自动判优 |
 | 反向M07稳定更好 | 原始符号使用不是当前最优，历史排序保持方向更有价值 | 独立REVERSE版本继续；不得回写原算法符号 |
-| 原生CELL优于GLOBAL等，匹配H10–H13也支持本格历史 | 有证据支持条件化来源的独立价值 | 可形成MDMT贡献；结合H20排查跨格均值混合解释 |
+| 原生CELL优于GLOBAL/DOMAIN/TASK且通过六格保护 | 域任务条件化历史组织在当前协议下更有实用价值 | 保留格独立历史作为最终构成 |
 | GLOBAL/DOMAIN最好，细格不占优 | 共享历史统计更适合当前支持/条件 | 简化为有效粒度；仍以MDMT联合推荐终点验证 |
 | 仅早期/E50改善、selected未提高 | 改变学习过程或末期退化，但未提升现行最佳模型 | 终止该版本作为主方法的晋级，不重新更换选点规则 |
 | 历史预测更准/梯度更稳，selected无增量 | 中间统计确已改善，尚未提供方法收益 | 完成规定分析后停该改进；不无上限加诊断 |
@@ -90,7 +92,10 @@ Gaussian+CCT即使互补，最终是否采用仍看相对最强内部/发表模�
 
 ## 8. Test与最终主张
 
-冻结内容包括：全部候选结构、每数据超参数、预处理/代码hash、每seed Online/EMA选点epoch与state hash、最终比较家族、LL口径、缺失处理和资源统计。授权仅打开该冻结清单的Test评价，不重新训练选择模型。
+接口字段固定为 `FINAL_CANDIDATE.final_method={method_id,role,readout}`，`FINAL_CANDIDATE.comparison_families` 是顶层列表，结构为 `{family_id,method:{method_id,role,readout},references:[{method_id,role,readout}]}`。
+`FINAL_METHOD` 从冻结候选派生参照端点，并剔除与最终method/role/readout完全相同的self-reference；其余注册强参照保留。
+
+冻结内容包括：全部候选结构、每数据超参数、预处理/代码内容hash、每seed Online/EMA选点epoch与state hash、最终比较家族、LL口径、缺失处理和资源统计。`FINAL_CANDIDATE.comparison_families` 每组明确给出 `{family_id, method:{method_id,role,readout}, references:[{method_id,role,readout}]}`。Test默认冻结 `C05_MAIN`（C05 matched/fixed_ema 对 C00/C01/C02/C03/C07 matched/fixed_ema 与 B00/B01/B02 published/online）、`C05_ONLINE`（同端点使用online读出）和 `FINAL_METHOD`（由冻结的最终方法、角色、读出生成，并配对 C05/C00/C01/C02/C07 matched 与 B00/B01/B02 published 的冻结对应读出）。`B00` 必须标为 `C00/online` 物理别名。`COMPETITIVE_FIXED_SHAPE`（C05 competitive/fixed_ema 对 M03、M04 competitive/fixed_ema）及 `COMPETITIVE_M03_M04`（M03 competitive/fixed_ema 对 M04 competitive/fixed_ema）是Validation的竞争比较输出；仅当冻结前明确将其声明为Test扩展时才加入 `comparison_families`，不默认要求这些额外Test评估。S2止损时仍可冻结主比较和FINAL_METHOD。每个纳入Test的家族必须覆盖 MovieLens、KuaiRand 和五个正式seed，使用冻结端点真实独立选点状态；只有整组所有端点完成后才写配对完成记录。Test只评价冻结家族，不重新训练或从Test结果改候选/家族。
 
 历史Test人口已在旧研究中多次报告，本轮仍保持封存式最终评价，但不能称为全项目从未见过的新测试集。该事实只需在最终实验方法节说明一次，不据此取消本次完整算法比较。
 

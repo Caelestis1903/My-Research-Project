@@ -82,17 +82,12 @@ class CCTHistory:
         self.event_age2 = [0.] * groups
 
     @torch.no_grad()
-    def read(self, group, rho_ridge, *, solve=True, within=None):
+    def read(self, group, rho_ridge, *, solve=True):
         count = self.counts[group]
         den = bias_den(self.beta, count)
         moments = Moments(*(t[group] / den if count else t[group].clone() for t in self.raw.tensors()))
         C, b = moments.covariance()
         status = dict(solve_status="EMPTY" if not count else "NOT_REQUIRED")
-        if within is not None and count and solve:
-            C, b = within
-            pooled_C, pooled_b = moments.covariance()
-            status.update(within_trace=float(C.trace()), between_trace=float((pooled_C - C).trace()),
-                          within_cross_norm=float(b.norm()), between_cross_norm=float((pooled_b - b).norm()))
         if solve and count:
             slope, details = ridge_solve(C, b, rho_ridge)
             status.update(details)

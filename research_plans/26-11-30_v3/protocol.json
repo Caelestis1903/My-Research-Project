@@ -21,6 +21,50 @@
   ],
   "implementation_package": "experiments.cct_20261130_v3",
   "project_python": "/home_new/xzf/envs/miniconda3/envs/phase0-3-env/bin/python",
+  "execution_identity": {
+    "source_hash_scope": "runtime_imports_content_sha256_plus_git_head_provenance",
+    "git_head_role": "provenance_only_not_a_substitute_for_worktree_content_hash",
+    "runtime_dependency_roots": [
+      "experiments/conditional_history_shared_update_20261122",
+      "experiments/conditional_information_momentum_20261102_v3",
+      "experiments/three_directions_20261128"
+    ],
+    "runtime_dependency_extensions": [
+      ".py",
+      ".json",
+      ".yaml",
+      ".yml"
+    ],
+    "each_root_must_exist_and_contain_supported_file": false,
+    "hash_existing_dependency_roots_only": true,
+    "hash_paths_relative_to_project_root": true,
+    "hash_new_package_core_and_baselines": true,
+    "selection_hash_scope": {
+      "protocol_json_paths": [
+        "hpo",
+        "cct",
+        "datasets",
+        "training",
+        "gaussian",
+        "seeds"
+      ],
+      "experiment_matrix_json_paths": [
+        "core",
+        "competitive",
+        "conditional"
+      ]
+    },
+    "selection_hash_role": "plan_parameter_provenance_only_no_code_byte_stale_lock",
+    "selection_hash_binds": [
+      "HPO_SELECTION.json",
+      "MATCHED_CONFIG_FREEZE.json",
+      "COMPETITIVE_CONFIG_FREEZE.json",
+      "REFINEMENT_FREEZE.json",
+      "FINAL_TRANSFER_FREEZE.json",
+      "development_and_formal_rosters"
+    ],
+    "selection_hash_change_invalidates_freezes_but_does_not_change_training_source_hash": false
+  },
   "cli_subcommands": [
     "audit",
     "check",
@@ -30,6 +74,19 @@
     "analyze",
     "evaluate-test"
   ],
+  "stage_execution": {
+    "command": "run --advance --through-stage N --supervised",
+    "stage_min": 2,
+    "stage_max": 6,
+    "default_through_stage": 2,
+    "starts_at_stage": 2,
+    "requires_sequential_prerequisites": true,
+    "requires_supervised": true,
+    "locator_flags": [
+      "--plan",
+      "--artifacts"
+    ]
+  },
   "datasets": {
     "movielens": {
       "display_name": "MovieLens-1M",
@@ -217,8 +274,7 @@
         1e-11,
         1e-10
       ],
-      "failure": "TECHNICAL_PAUSE",
-      "full_spectrum": "L1_L2_only"
+      "failure": "TECHNICAL_PAUSE"
     },
     "nonnegative": {
       "gamma_canonical": 1,
@@ -235,22 +291,6 @@
       "detach_weights": true,
       "off": "w=1",
       "mechanism_gradient": "alpha*grad(mean((w-1)*softplus(-margin)))"
-    },
-    "balanced_history": {
-      "ids": [
-        "H10",
-        "H11",
-        "H12",
-        "H13"
-      ],
-      "target_predictors": 6,
-      "source_positions_per_cell": 252,
-      "positions_per_predictor": 252,
-      "total_positions": 1512,
-      "clock": "all_six_cells_valid_common_event",
-      "zero_before_first_common_event": true,
-      "invalid_common_event": "read_old_without_write",
-      "current_training_M": 256
     },
     "natural_aggregation": {
       "weight": "n_c/sum_valid(n_c)",
@@ -307,10 +347,10 @@
     "original_search": "05 section 4, 6 intensity + 3 decay + 3 ridge + up to 4 adjacent-intensity confirmations",
     "original_max_configs_per_dataset": 21,
     "original_max_trajectory_slots": 84,
-    "competitive_max_configs_per_family_dataset": 16,
-    "competitive_total_configs_per_dataset": 188,
-    "competitive_max_trajectory_slots": 752,
-    "competitive_formal_max_slots": 130,
+    "competitive_max_configs_per_family_dataset": 6,
+    "competitive_total_configs_per_dataset": 30,
+    "competitive_max_trajectory_slots": 120,
+    "competitive_formal_max_slots": 50,
     "simple_one_parameter_max_configs": 6,
     "refinement_max_structures": 8,
     "refinement_base_max_trajectory_slots": 32,
@@ -322,7 +362,23 @@
     ],
     "test_used": false,
     "developer_seed_reuse_allowed_with_exact_identity": true,
-    "published_selection_readout": "online"
+    "selection_round_policy": "complete_all_candidates_for_both_development_seeds_and_50_epochs_before_ranking_and_freezing_each_round",
+    "competitive_family_ids": [
+      "C05",
+      "C06",
+      "M03",
+      "M04",
+      "M06"
+    ],
+    "competitive_search_selection": "complete_six_strengths_x_two_development_seeds_before_ranking_each_family",
+    "published_selection_readout": "online",
+    "competitive_candidates": [
+      "C05",
+      "C06",
+      "M03",
+      "M04",
+      "M06"
+    ]
   },
   "evaluation": {
     "readouts": [
@@ -413,25 +469,110 @@
         "actual_selected_RAM_readback",
         "explicit_user_authorization"
       ],
-      "train_or_hpo_access": false
+      "train_or_hpo_access": false,
+      "paired_readouts_required": true,
+      "paired_datasets": [
+        "movielens",
+        "kuairand"
+      ],
+      "paired_formal_seeds": [
+        2022,
+        2023,
+        2024,
+        2025,
+        2026
+      ],
+      "comparison_family_schema": "family_id+method(method_id,role,readout)+references(method_id,role,readout)",
+      "default_comparison_families": [
+        "C05_MAIN",
+        "C05_ONLINE",
+        "FINAL_METHOD"
+      ],
+      "competitive_test_families_require_predeclaration": true,
+      "alias": {
+        "B00": "C00/online",
+        "creates_training_trajectory": false
+      },
+      "family_completion_requires_all_endpoints_and_five_paired_seeds": true,
+      "incomplete_family_completion_status": "INCOMPLETE"
     }
   },
   "diagnostics": {
-    "L0": "each_valid_step_streaming_epoch_aggregation",
-    "L1": "last_real_update_each_epoch",
-    "L2_epochs": [
-      1,
-      5,
-      10,
-      20,
-      35,
-      50
+    "mode": "lightweight_streaming_scalars_plus_sparse_M02_history_gradient_probe",
+    "step_scalars": [
+      "loss",
+      "bce_loss",
+      "pair_loss",
+      "cct_loss",
+      "total_gradient_norm",
+      "rms_a",
+      "mean_a",
+      "history_events"
     ],
-    "L2_add_selected_presteps": true,
-    "L2_complete_before_journal_complete_or_keep_diagnostic_packet": true,
-    "component_gradient": "grad(method_loss)-grad(matched_base_loss)",
-    "training_J_and_forward_J_separate": true,
-    "read_only_probe": true
+    "l2_adam_shadow": false,
+    "history_gradient_probe": {
+      "method_id": "M02",
+      "comparison": "same_state_C05_unshuffled_signed_history_term_vs_M02_coefficient_shuffled_signed_history_term",
+      "implementation": "autograd.grad_only_no_optimizer_step",
+      "lambda_weighted_channels": true,
+      "lambda_zero_probe": false,
+      "anchors": [
+        {
+          "anchor_kind": "global_step",
+          "value": 2
+        },
+        {
+          "anchor_kind": "epoch_last_batch",
+          "value": 1
+        },
+        {
+          "anchor_kind": "epoch_last_batch",
+          "value": 10
+        },
+        {
+          "anchor_kind": "epoch_last_batch",
+          "value": 25
+        },
+        {
+          "anchor_kind": "epoch_last_batch",
+          "value": 50
+        }
+      ],
+      "max_anchors_per_trajectory": 5,
+      "same_state_batch_pairs_and_cell_weights": true,
+      "shuffle_rng_separate_from_probe": true,
+      "no_parameter_grad_optimizer_rng_or_training_state_mutation": true,
+      "record_fields": [
+        "status",
+        "anchor_kind",
+        "actual_loss",
+        "reference_loss",
+        "actual_l2",
+        "reference_l2",
+        "actual_over_reference_l2",
+        "cosine",
+        "active_cells",
+        "pair_hashes"
+      ],
+      "status_values": [
+        "ACTUAL_ONLY",
+        "COMPLETE",
+        "NO_ACTIVE_HISTORY",
+        "NO_GRADIENT_GRAPH",
+        "REFERENCE_NO_GRADIENT_GRAPH"
+      ],
+      "actual": "M02_shuffled_coefficient_or_C05_actual_signed",
+      "reference": "C05_unshuffled_coefficient_same_state_on_M02",
+      "missing_numerical_values": null,
+      "actual_zero_norm_logged_as": 0,
+      "reference_zero_norm_logged_as": 0,
+      "reference_norm_zero_ratio": null,
+      "zero_gradient_cosine": null
+    },
+    "selected_prestep_replay": false,
+    "relationship_probe": false,
+    "even_odd_half_moments": false,
+    "parquet_mechanism_tables": false
   },
   "storage": {
     "model_checkpoint_disk": false,
@@ -441,8 +582,7 @@
     "metadata_and_metrics_disk": true,
     "completed_keeps": [
       "online_selected_compact",
-      "fixed_ema_selected_compact",
-      "required_diagnostic_packets_until_complete"
+      "fixed_ema_selected_compact"
     ],
     "test_requires_actual_readback": true
   },
@@ -482,7 +622,9 @@
       "dropout": 0.3,
       "preserve_native_auxiliary_objective": true,
       "main_readout": "online",
-      "hparam_provenance": "UNVERIFIED_PROPOSAL",
+      "hparam_provenance": "LOCKED_RECONSTRUCTION_NOT_EXACT",
+      "configuration_policy": "fixed_complete_fallback_no_technical_hpo",
+      "technical_hpo": false,
       "fallback": {
         "identity": "RECONSTRUCTION_NOT_EXACT",
         "hypergate_yaml_present_at_pinned_upstream": false,
@@ -529,25 +671,6 @@
         "native_task_weights": [
           1,
           1
-        ],
-        "requires_baseline_16config_hpo": true,
-        "hpo_last_four_aux_pairs": [
-          [
-            0.01,
-            0.1
-          ],
-          [
-            1,
-            0.1
-          ],
-          [
-            0.1,
-            0.01
-          ],
-          [
-            0.1,
-            1
-          ]
         ]
       }
     },
@@ -660,7 +783,9 @@
       "source": "COMPETITIVE_CONFIG_FREEZE.json",
       "lookup": [
         "dataset",
-        "method_id"
+        "method_id",
+        "role",
+        "family_id"
       ]
     },
     "final_clean": {

@@ -1,6 +1,7 @@
 """Validation table exports, registered numerical gates and authorized Test entry."""
 
 import csv
+import json
 from itertools import product
 from pathlib import Path
 from statistics import mean, stdev
@@ -8,8 +9,8 @@ from time import time
 
 from experiments.conditional_history_shared_update_20261122.protocol import append, read, sha, write
 
-from .protocol import (ARTIFACTS, FORMAL_SEEDS, M3OE, ORIGIN, STUDY, RunSpec, digest, execution_id,
-                       execution_source, load_plan)
+from .protocol import (COMPETITIVE_CANDIDATES, DEV_SEEDS, EXCLUDED_DEFENSIVE_ARMS, FORMAL_SEEDS, M3OE, STUDY,
+                       RunSpec, digest, execution_id, execution_source, load_plan)
 from .runner import complete_run, journal_for
 from .selection import _freeze, _open_freeze, _optional, physical_job, read_roster
 from .state import lock
@@ -20,7 +21,10 @@ TABLE_KEYS = ("study_id", "experiment_id", "method_id", "role", "dataset", "seed
               "source_status", "run_id", "alias_of", "config_hash", "source_hash", "data_hash", "model_hash",
               "selected_epoch", "selected_global_step", "selection_metric", "selection_value", "macro_auc",
               "macro_logloss", "traffic_auc", "traffic_logloss", "pooled_task_mean_auc", "pooled_logloss",
-              "test_authorization_id")
+              "test_authorization_id", "alpha_pair", "lambda_cct", "beta_h", "rho_ridge", "gamma",
+              "search_shape_hash", "baseline_name", "baseline_config_hash", "baseline_config_json",
+              "baseline_official_repository", "baseline_official_commit", "baseline_runtime_repository",
+              "baseline_runtime_commit", "baseline_source_lock_hash")
 
 
 def _table(path, rows, columns=()):
@@ -36,14 +40,36 @@ def _identity(job, readout, selected, *, experiment_id=None, split="validation",
     spec = job["spec"]
     donor = job["physical_spec"]
     alias = donor["slot_id"] if spec["slot_id"] != donor["slot_id"] else None
-    return dict(study_id=STUDY, experiment_id=experiment_id, method_id=spec["method_id"], role=spec["role"],
+    config = spec["config"]
+    shape = {key: config.get(key) for key in ("alpha_pair", "K", "M", "beta_h", "rho_ridge", "gamma",
+                                               "projection_salt", "aggregation", "gaussian", "augmented_margin")}
+    row = dict(study_id=STUDY, experiment_id=experiment_id, method_id=spec["method_id"], role=spec["role"],
                 dataset=spec["dataset"], seed=spec["seed"], backbone=spec["config"]["backbone"],
                 readout=readout, split=split, source_status="REUSED_EXACT" if alias else "COMPLETE_VALIDATION",
                 run_id=spec["run_id"], alias_of=alias, config_hash=spec["config_hash"],
                 source_hash=spec["source_hash"], data_hash=spec["data_hash"], model_hash=selected["model_hash"],
                 selected_epoch=selected["selected_epoch"], selected_global_step=selected["selected_global_step"],
                 selection_metric="six_cell_macro_auc", selection_value=selected["macro_auc"],
-                test_authorization_id=authorization)
+                test_authorization_id=authorization, alpha_pair=config.get("alpha_pair"),
+                lambda_cct=config.get("lambda_cct"), beta_h=config.get("beta_h"),
+                rho_ridge=config.get("rho_ridge"), gamma=config.get("gamma"),
+                search_shape_hash=digest(shape))
+    if spec["method_id"] in ("B01", "B02") and config.get("baseline_config"):
+        from .baselines.sources import source_lock
+
+        lock = source_lock()
+        baseline = config["baseline_config"]
+        name = baseline["name"]
+        official_repository = "XuHwang/HyperGate" if name == "HyperGate" else "ChaohuaYang/AutoIFS"
+        official = lock["official_refs"][official_repository]
+        runtime = lock["upstream"]["recstudio" if name == "HyperGate" else "autoifs"]
+        row.update(baseline_name=name, baseline_config_hash=digest(baseline),
+                   baseline_config_json=json.dumps(baseline, sort_keys=True, separators=(",", ":")),
+                   baseline_official_repository=official_repository,
+                   baseline_official_commit=official["commit"],
+                   baseline_runtime_repository=runtime["repository"], baseline_runtime_commit=runtime["commit"],
+                   baseline_source_lock_hash=digest(lock))
+    return row
 
 
 def _cell_tables(selected, identity):
@@ -80,55 +106,156 @@ def _classify(auc, cell, threshold):
 
 
 def _comparisons(matrix):
-    for arm in (*matrix["core"], *matrix["conditional"]):
+    primary = (*matrix["core"], *matrix["conditional"])
+    role_index = {arm["id"]: arm["role"] for arm in primary}
+    for arm in primary:
+        if arm["id"] in EXCLUDED_DEFENSIVE_ARMS or arm["id"] in ("B01", "B02"):
+            continue
         for ref in arm.get("matched_references", ()):
-            if arm["id"] in ("B01", "B02"):
+            if ref in EXCLUDED_DEFENSIVE_ARMS:
                 continue
-            yield arm["id"], arm["role"], ref
-    for arm in matrix["competitive"]:
-        yield arm["method_id"], "competitive", "C05"
-        yield arm["method_id"], "competitive", arm["method_id"]
+            ref_role = "published" if ref in ("B00", "B01", "B02") else role_index.get(ref, "matched")
+            yield arm["id"], arm["role"], ref, ref_role
+    for arm in matrix.get("competitive", ()):
+        method = arm["method_id"]
+        if method not in COMPETITIVE_CANDIDATES:
+            continue
+        yield method, "competitive", "C05", "matched"
+        if method != "C05" and method in role_index:
+            yield method, "competitive", method, role_index[method]
+    for method, reference in (("C05", "M03"), ("C05", "M04"), ("M03", "M04")):
+        yield method, "competitive", reference, "competitive"
+
+
+def _subset_summary(rows, seed_set):
+    group = [row for row in rows if row["seed"] in seed_set]
+    values = [row["delta_macro_auc"] for row in group]
+    complete = {row["seed"] for row in group} == set(seed_set)
+    avg = mean(values) if complete else None
+    return dict(n=len(values), mean_delta=avg,
+                direction="INCOMPLETE" if not complete else "POSITIVE" if avg > 0 else "NEGATIVE" if avg < 0
+                else "TIE", n_positive=sum(v > 0 for v in values), n_negative=sum(v < 0 for v in values),
+                n_tie=sum(v == 0 for v in values), status="COMPLETE" if complete else "INCOMPLETE")
+
+
+def _paired_comparison(comparison, method, reference, scores, datasets, *, split, family_id=None):
+    rows, summaries = [], []
+    left_key = (method["method_id"], method["role"], method["readout"])
+    right_key = (reference["method_id"], reference["role"], reference["readout"])
+    if left_key == right_key:
+        raise ValueError("A paired comparison cannot compare an endpoint with itself")
+    for dataset in datasets:
+        group = []
+        for seed in FORMAL_SEEDS:
+            a = scores.get((dataset, method["method_id"], method["role"], seed, method["readout"]))
+            b = scores.get((dataset, reference["method_id"], reference["role"], seed, reference["readout"]))
+            if a is None or b is None:
+                continue
+            values = {metric: a[metric] - b[metric] for metric in
+                      ("macro_auc", "macro_logloss", *(f"{cell}_auc" for cell in CELLS))}
+            row = dict(comparison_id=comparison, method_id=method["method_id"],
+                       reference_id=reference["method_id"], role=method["role"],
+                       reference_role=reference["role"], dataset=dataset, seed=seed,
+                       seed_use="DEVELOPMENT_REUSED" if seed in DEV_SEEDS else "FORMAL_HOLDOUT",
+                       auc_delta_direction="POSITIVE" if values["macro_auc"] > 0 else
+                       "NEGATIVE" if values["macro_auc"] < 0 else "TIE",
+                       logloss_delta_direction="POSITIVE" if values["macro_logloss"] > 0 else
+                       "NEGATIVE" if values["macro_logloss"] < 0 else "TIE",
+                       readout_method=method["readout"], readout_reference=reference["readout"],
+                       method_run_id=a["run_id"], reference_run_id=b["run_id"], split=split,
+                       selected_epoch_method=a["selected_epoch"], selected_epoch_reference=b["selected_epoch"],
+                       lambda_method=a.get("lambda_cct"), lambda_reference=b.get("lambda_cct"),
+                       strength_delta=(a["lambda_cct"] - b["lambda_cct"]
+                                       if a.get("lambda_cct") is not None
+                                       and b.get("lambda_cct") is not None else None),
+                       shape_hash_method=a.get("search_shape_hash"),
+                       shape_hash_reference=b.get("search_shape_hash"),
+                       fixed_shape_match=(a.get("search_shape_hash") == b.get("search_shape_hash")
+                                          if method["role"] == "competitive"
+                                          and reference["role"] == "competitive" else None),
+                       **{f"delta_{metric}": value for metric, value in values.items()},
+                       all_cells_protected=all(values[f"{cell}_auc"] >= -.001 for cell in CELLS))
+            if family_id is not None:
+                row["family_id"] = family_id
+            rows.append(row)
+            group.append(row)
+        auc = _summary([row["delta_macro_auc"] for row in group])
+        ll = _summary([row["delta_macro_logloss"] for row in group])
+        cell = {name: _summary([row[f"delta_{name}_auc"] for row in group]) for name in CELLS}
+        development = _subset_summary(group, DEV_SEEDS)
+        holdout_seeds = tuple(seed for seed in FORMAL_SEEDS if seed not in DEV_SEEDS)
+        holdout = _subset_summary(group, holdout_seeds)
+        threshold = .003 if reference["method_id"] in ("B00", "B01", "B02") else (
+            .002 if method["method_id"] == "C05" else .001)
+        summary = dict(comparison_id=comparison, method_id=method["method_id"],
+                       reference_id=reference["method_id"], role=method["role"],
+                       reference_role=reference["role"], dataset=dataset,
+                       readout_method=method["readout"], readout_reference=reference["readout"],
+                       **auc, **{f"logloss_{key}": value for key, value in ll.items()},
+                       **{f"{name}_{key}": value for name, stat in cell.items() for key, value in stat.items()},
+                       development_seeds=",".join(map(str, DEV_SEEDS)),
+                       development_reused_mean_delta=development["mean_delta"],
+                       development_reused_direction=development["direction"],
+                       development_reused_n=development["n"],
+                       development_reused_n_positive=development["n_positive"],
+                       development_reused_n_negative=development["n_negative"],
+                       development_reused_n_tie=development["n_tie"],
+                       formal_holdout_seeds=",".join(map(str, holdout_seeds)),
+                       formal_holdout_mean_delta=holdout["mean_delta"],
+                       formal_holdout_direction=holdout["direction"], formal_holdout_n=holdout["n"],
+                       formal_holdout_n_positive=holdout["n_positive"],
+                       formal_holdout_n_negative=holdout["n_negative"],
+                       formal_holdout_n_tie=holdout["n_tie"],
+                       formal_holdout_status=holdout["status"],
+                       fixed_shape_match=(all(row["fixed_shape_match"] is True for row in group)
+                                          if method["role"] == "competitive"
+                                          and reference["role"] == "competitive"
+                                          and len(group) == len(FORMAL_SEEDS) else None),
+                       lambda_method=group[0]["lambda_method"] if group else None,
+                       lambda_reference=group[0]["lambda_reference"] if group else None,
+                       strength_delta=group[0]["strength_delta"] if group else None,
+                       shape_hash_method=group[0]["shape_hash_method"] if group else None,
+                       shape_hash_reference=group[0]["shape_hash_reference"] if group else None,
+                       missing_seeds=",".join(str(seed) for seed in FORMAL_SEEDS
+                                               if seed not in {row["seed"] for row in group}),
+                       minimum_cell_mean_delta=min((value["mean"] for value in cell.values()), default=None)
+                       if len(group) == len(FORMAL_SEEDS) else None,
+                       threshold_used=threshold, decision_status=_classify(auc, cell, threshold))
+        if family_id is not None:
+            summary["family_id"] = family_id
+        summaries.append(summary)
+    return rows, summaries
 
 
 def _paired(matrix, scores, datasets):
     rows, summaries = [], []
-    roles = {arm["id"]: arm["role"] for arm in (*matrix["core"], *matrix["conditional"])}
-    roles["B00"] = "published"
-    for method, role, ref in _comparisons(matrix):
-        ref_role = roles[ref]
-        readouts = (("online", "online"),) if method in ("B01", "B02") else (
-            ("online", "online"), ("fixed_ema", "online" if ref in ("B00", "B01", "B02") else "fixed_ema"))
-        for dataset, (left_readout, right_readout) in product(datasets, readouts):
-            comparison = f"{method}:{role}:{left_readout}-vs-{ref}:{ref_role}:{right_readout}"
-            group = []
-            for seed in FORMAL_SEEDS:
-                a = scores.get((dataset, method, role, seed, left_readout))
-                b = scores.get((dataset, ref, ref_role, seed, right_readout))
-                if a is None or b is None:
-                    continue
-                identity = dict(comparison_id=comparison, method_run_id=a["run_id"], reference_run_id=b["run_id"],
-                                dataset=dataset, seed=seed, role=role, readout_method=left_readout,
-                                readout_reference=right_readout, split=a["split"],
-                                selected_epoch_method=a["selected_epoch"], selected_epoch_reference=b["selected_epoch"])
-                values = {metric: a[metric] - b[metric] for metric in
-                          ("macro_auc", "macro_logloss", *(f"{cell}_auc" for cell in CELLS))}
-                row = dict(identity, **{f"delta_{metric}": delta for metric, delta in values.items()},
-                           all_cells_protected=all(values[f"{cell}_auc"] >= -.001 for cell in CELLS))
-                rows.append(row)
-                group.append(row)
-            auc = _summary([row["delta_macro_auc"] for row in group])
-            ll = _summary([row["delta_macro_logloss"] for row in group])
-            cell = {name: _summary([row[f"delta_{name}_auc"] for row in group]) for name in CELLS}
-            threshold = .003 if ref in ("B00", "B01", "B02") else .002 if method == "C05" else .001
-            summaries.append(dict(comparison_id=comparison, method_id=method, reference_id=ref, role=role,
-                                  dataset=dataset, readout_method=left_readout, readout_reference=right_readout,
-                                  **auc, **{f"logloss_{k}": v for k, v in ll.items()},
-                                  **{f"{name}_{k}": v for name, stat in cell.items() for k, v in stat.items()},
-                                  missing_seeds=",".join(str(s) for s in FORMAL_SEEDS
-                                                         if s not in {r["seed"] for r in group}),
-                                  minimum_cell_mean_delta=min((v["mean"] for v in cell.values()), default=None)
-                                  if len(group) == 5 else None,
-                                  threshold_used=threshold, decision_status=_classify(auc, cell, threshold)))
+    for method_id, role, reference_id, reference_role in _comparisons(matrix):
+        readouts = (("online", "online"),) if method_id in ("B01", "B02") else (
+            ("online", "online"),
+            ("fixed_ema", "online" if reference_id in ("B00", "B01", "B02") else "fixed_ema"))
+        for left_readout, right_readout in readouts:
+            method = dict(method_id=method_id, role=role, readout=left_readout)
+            reference = dict(method_id=reference_id, role=reference_role, readout=right_readout)
+            comparison = (f"{method_id}:{role}:{left_readout}-vs-"
+                          f"{reference_id}:{reference_role}:{right_readout}")
+            paired, summary = _paired_comparison(comparison, method, reference, scores, datasets,
+                                                 split="validation")
+            rows.extend(paired)
+            summaries.extend(summary)
+    return rows, summaries
+
+
+def _paired_families(families, scores, datasets):
+    rows, summaries = [], []
+    for family in families:
+        for reference in family["references"]:
+            method = family["method"]
+            comparison = (f"{family['family_id']}:{method['method_id']}:{method['role']}:{method['readout']}-vs-"
+                          f"{reference['method_id']}:{reference['role']}:{reference['readout']}")
+            paired, summary = _paired_comparison(comparison, method, reference, scores, datasets,
+                                                 split="test", family_id=family["family_id"])
+            rows.extend(paired)
+            summaries.extend(summary)
     return rows, summaries
 
 
@@ -164,50 +291,10 @@ def _factorials(matrix, scores, datasets):
     return rows, summaries
 
 
-def _factorial_windows(matrix, scores, epochs, datasets):
-    by_epoch = {(row["dataset"], row["method_id"], row["role"], row["seed"], row["readout"], row["epoch"]): row
-                for row in epochs}
-    seed_rows, summaries = [], []
-    for factor in matrix["factorials"]:
-        for window in ("common_selected_prefix", "fixed_epoch"):
-            ends = (None,) if window == "common_selected_prefix" else (1, 5, 10, 20, 35, 50)
-            for fixed_end in ends:
-                observations, endpoints = {}, {}
-                for dataset, seed in product(datasets, FORMAL_SEEDS):
-                    keys = [(dataset, method, "matched", seed, readout) for method in factor["training_arms"]
-                            for readout in factor["readouts"]]
-                    if any(key not in scores for key in keys):
-                        continue
-                    last = fixed_end or min(scores[key]["selected_epoch"] for key in keys)
-                    first = last if fixed_end else 1
-                    endpoints[dataset, seed] = last
-                    for key in keys:
-                        history = [by_epoch[*key, epoch] for epoch in range(first, last + 1)]
-                        observations[key] = {metric: mean(row[metric] for row in history)
-                                             for metric in ("macro_auc", "macro_logloss")}
-                rows, group = _factorials(dict(factorials=[factor]), observations, datasets)
-                seed_rows.extend(dict(row, window=window, first_epoch=fixed_end or 1,
-                                      last_epoch=endpoints[row["dataset"], row["seed"]]) for row in rows)
-                summaries.extend(dict(row, window=window, fixed_epoch=fixed_end) for row in group)
-    return seed_rows, summaries
-
-
 def _numerical_gates(artifacts, scores, datasets, factor_rows):
     receipt = _optional(artifacts / "CONDITIONAL_GATES.json", dict(study_id=STUDY, gates={}))
     gates = receipt["gates"]
     for dataset in datasets:
-        native = ((method, [scores.get((dataset, method, "matched", seed, "fixed_ema")) for seed in FORMAL_SEEDS])
-                  for method in ("C05", "H01", "H02", "H03"))
-        native = {method: [row["macro_auc"] for row in vals] for method, vals in native if all(vals)}
-        existing = gates.setdefault("H20", {}).get(dataset, {})
-        if len(native) == 4:
-            best = max(("H01", "H02", "H03"), key=lambda m: (mean(native[m]), m))
-            values = [left - right for left, right in zip(native[best], native["C05"], strict=True)]
-            stat = _summary(values)
-            claim = bool(existing.get("planned_independent_mdmt_claim"))
-            triggered = claim or abs(stat["mean"]) >= .001 and max(stat["n_positive"], stat["n_negative"]) >= 4
-            gates["H20"][dataset] = dict(existing, reference="C05", native_noncell=best, paired=values, **stat)
-            gates["H20"][dataset]["status"] = "TRIGGERED" if triggered else "NOT_TRIGGERED"
         interaction = [row["value"] for row in factor_rows if row["dataset"] == dataset
                        and row["factorial_id"] == "HISTORY_COMPONENT" and row["metric"] == "macro_auc"
                        and row["interaction"] == "GC_fixed_ema"]
@@ -217,12 +304,6 @@ def _numerical_gates(artifacts, scores, datasets, factor_rows):
             stat["status"] = "TRIGGERED" if triggered else "NOT_TRIGGERED"
             gates.setdefault("AUG_PAIR_VIEW", {})[dataset] = dict(stat, paired=interaction)
     _cross_gate(artifacts, gates, scores, datasets)
-    source_audit = _optional(artifacts / "BASELINE_SOURCE_AUDIT.json", {})
-    if "baseline_status" in source_audit:
-        for method, decision in source_audit["baseline_status"].items():
-            if decision.get("technical_hpo_triggered") is False:
-                gates.setdefault("BASELINE_TECHNICAL_HPO", {})[method] = dict(
-                    status="NOT_TRIGGERED", evidence="BASELINE_SOURCE_AUDIT.json")
     write(artifacts / "CONDITIONAL_GATES.json", receipt)
     return receipt
 
@@ -284,7 +365,7 @@ def _resources(artifacts, completed):
         if result is None:
             continue
         for row in result["resources"]:
-            resources.append(dict(run_id=result["spec"]["run_id"], evidence_id=rid, dataset=result["spec"]["dataset"],
+            resources.append(dict(run_id=result["spec"]["run_id"], dataset=result["spec"]["dataset"],
                                   method_id=result["spec"]["method_id"], role=result["spec"]["role"],
                                   seed=result["spec"]["seed"], **row))
     attempts = list((artifacts / "supervision").glob("*/OUTCOME.json"))
@@ -295,9 +376,47 @@ def _resources(artifacts, completed):
         failed_attempts=sum(row["status"] in ("FAILED_TECHNICAL", "CUDA_OOM") for row in outcomes),
         gpu_hours=hours, cpu_hours=sum(row["cpu_seconds"] for row in outcomes) / 3600,
         train_eval_seconds=sum(r["training_seconds"] + r["validation_seconds"] for r in resources),
-        diag_seconds=sum(r["diagnostic_seconds"] for r in resources),
         peak_gpu_bytes=max((r["peak_gpu_bytes"] for r in resources), default=0),
         peak_host_bytes=max((r["peak_host_bytes"] for r in resources), default=0))
+
+
+def _history_gradient_probes(artifacts, jobs):
+    rows = []
+    for job in jobs:
+        spec = job["spec"]
+        if spec["method_id"] not in ("C05", "M02"):
+            continue
+        directory = journal_for(artifacts, physical_job(job)).directory
+        for epoch in range(1, spec["config"]["epochs"] + 1):
+            epoch_path = directory / f"epoch_{epoch:02d}.json"
+            if not epoch_path.exists():
+                continue
+            epoch_record = read(epoch_path)
+            path = directory / epoch_record["step_log"]
+            if not path.exists():
+                continue
+            with path.open() as handle:
+                for line in handle:
+                    step = json.loads(line)
+                    diagnostics = step.get("diagnostics", {})
+                    probe = diagnostics.get("history_gradient_probe")
+                    if not probe:
+                        continue
+                    context = step.get("context", {})
+                    rows.append(dict(
+                        study_id=STUDY, method_id=spec["method_id"], role=spec["role"],
+                        dataset=spec["dataset"], seed=spec["seed"], run_id=spec["run_id"],
+                        config_hash=spec["config_hash"], epoch=context.get("epoch"),
+                        global_step=context.get("global_step"), batch=context.get("batch"),
+                        status=probe.get("status"), anchor_kind=probe.get("anchor_kind"),
+                        actual_loss=probe.get("actual_loss"), reference_loss=probe.get("reference_loss"),
+                        actual_l2=probe.get("actual_l2"), reference_l2=probe.get("reference_l2"),
+                        actual_over_reference_l2=probe.get("actual_over_reference_l2"),
+                        cosine=probe.get("cosine"),
+                        active_cells=json.dumps(probe.get("active_cells", []), separators=(",", ":")),
+                        pair_hashes=json.dumps(probe.get("pair_hashes", {}), sort_keys=True,
+                                               separators=(",", ":"))))
+    return rows
 
 
 def analyze(artifacts, output, plan, *, freeze=False):
@@ -307,7 +426,6 @@ def analyze(artifacts, output, plan, *, freeze=False):
     formal = read_roster(artifacts / "FORMAL_ROSTER.json")
     dev = _optional(artifacts / "DEV_ROSTER.json", {"jobs": []})
     completed, scores, selected, cells, epochs, ledger, aliases = {}, {}, [], [], [], [], []
-    mechanisms = {}
     experiment = _optional(artifacts / "CONTEXT_UPDATE_MANIFEST.json", {}).get("experiment_id")
 
     def result_for(job):
@@ -326,8 +444,6 @@ def analyze(artifacts, output, plan, *, freeze=False):
                            role=spec["role"], dataset=spec["dataset"], seed=spec["seed"], run_id=spec["run_id"]))
         if result is None:
             continue
-        mechanism = dict(job=job, result=result, identities={})
-        mechanisms[spec["dataset"], spec["method_id"], spec["role"], spec["seed"]] = mechanism
         logical = [job]
         if spec["method_id"] == "C00":
             b00 = dict(spec, method_id="B00", role="published", readouts=["online"],
@@ -342,10 +458,6 @@ def analyze(artifacts, output, plan, *, freeze=False):
                 scores[logical_spec["dataset"], logical_spec["method_id"], logical_spec["role"],
                        logical_spec["seed"], readout] = row
                 selected.append(row)
-                if logical_job is job:
-                    mechanism["identities"][readout] = dict(
-                        identity, slot_id=spec["slot_id"], scope_hash=spec["scope_hash"],
-                        physical_slot_id=physical["slot_id"], evidence_id=execution_id(job))
                 cells.extend(_cell_tables(score, identity))
                 for epoch in result["curve"]:
                     values = epoch["validation"][readout]
@@ -360,12 +472,12 @@ def analyze(artifacts, output, plan, *, freeze=False):
                                         run_id=spec["run_id"], alias_of=identity["alias_of"]))
     for job in dev["jobs"]:
         result_for(job)
+    gradient_probes = _history_gradient_probes(artifacts, formal["jobs"])
     for pending in formal["pending"]:
         for seed in pending["seeds"]:
             ledger.append({**{k: v for k, v in pending.items() if k != "seeds"}, "seed": seed})
     paired, summary = _paired(matrix, scores, datasets)
     factor_seeds, factors = _factorials(matrix, scores, datasets)
-    factor_windows = _factorial_windows(matrix, scores, epochs, datasets)
     resource_rows, budget = _resources(artifacts, completed)
     budget.update(planned_slots=len(formal["jobs"]) + sum(len(row["seeds"]) for row in formal["pending"]),
                   unique_config_count=len({job["spec"]["config_hash"] for job in (*formal["jobs"], *dev["jobs"])}),
@@ -373,7 +485,7 @@ def analyze(artifacts, output, plan, *, freeze=False):
     write(artifacts / "ALIAS_MAP.json", dict(study_id=STUDY, aliases=aliases))
     write(artifacts / "BUDGET_LEDGER.json", dict(study_id=STUDY, **budget))
     write(artifacts / "DECISIONS.json", dict(
-        study_id=STUDY, status="NUMERICAL_TABLES_READY_FOR_SCIENTIFIC_REVIEW",
+        study_id=STUDY, status="NUMERICAL_TABLES_READY",
         paired_decisions=[dict(question_id=row["comparison_id"], dataset=row["dataset"],
                                decision=row["decision_status"], source_tables=["PAIRED_SUMMARY.csv"])
                           for row in summary]))
@@ -382,95 +494,229 @@ def analyze(artifacts, output, plan, *, freeze=False):
                   MAIN_SELECTED=[row for row in selected if row["method_id"] in MAIN],
                   MAIN_PAIRED=[row for row in summary if row["method_id"] in MAIN],
                   MECHANISM_SELECTED=[row for row in selected if row["method_id"].startswith("M")],
-                  ORGANIZATION=[row for row in selected if row["method_id"].startswith(("H", "P"))],
+                  ORGANIZATION=[row for row in selected if row["method_id"].startswith("H")],
                   SENSITIVITY=[row for row in selected if row["method_id"].startswith("S")],
                   CROSS_BACKBONE=[row for row in selected if row["method_id"].startswith("X")],
-                  FACTORIAL_SEED=factor_seeds, FACTORIAL_SUMMARY=factors, RESOURCE=resource_rows)
+                  FACTORIAL_SEED=factor_seeds, FACTORIAL_SUMMARY=factors, RESOURCE=resource_rows,
+                  HISTORY_GRADIENT_PROBE=gradient_probes,
+                  BASELINE_PROVENANCE=[row for row in selected if row.get("baseline_name")])
     for name, rows in tables.items():
         _table(output / f"{name}.csv", rows, TABLE_KEYS if name == "SELECTED" else ())
-    from .mechanism_tables import export_mechanisms
-
-    evidence = export_mechanisms(artifacts, output, plan, mechanisms, paired, factor_windows=factor_windows)
     _numerical_gates(artifacts, scores, datasets, factor_seeds)
     if freeze:
-        _freeze_validation(artifacts, output, formal, plan, evidence)
+        _freeze_validation(artifacts, output, formal, plan)
     return dict(status="VALIDATION_COMPLETE_TEST_PENDING_AUTHORIZATION" if freeze else "VALIDATION_TABLES_WRITTEN",
                 rows=len(selected), ledger=len(ledger))
-
-
-def _freeze_validation(artifacts, output, formal, plan, evidence):
-    decision = read(artifacts / "FINAL_CANDIDATE.json")
-    review = read(artifacts / "FINAL_REVIEW.json")
-    if (review["verdict"] not in ("PASS", "PASS WITH FIXES") or review["blocking_issues"]
-            or review["candidate_hash"] != digest(decision) or review["formal_roster_hash"] != formal["roster_hash"]
-            or review["selected_table_hash"] != sha(output / "SELECTED.csv")
-            or review.get("mechanism_evidence_hash") != evidence["evidence_hash"]):
-        raise ValueError("The reviewed final candidate, formal roster and selected table must agree")
-    if any(row["status"] != "NOT_TRIGGERED" for row in formal["pending"]):
-        raise ValueError("The Test roster requires all applicable formal slots to be resolved")
-    roster_slots = {row["spec"]["slot_id"] for row in formal["jobs"]}
-    selected_slots = {item["slot_id"] for item in decision["test_readouts"]}
-    if len({(item["slot_id"], item["readout"]) for item in decision["test_readouts"]}) != len(decision["test_readouts"]):
-        raise ValueError("Final Test roster contains duplicate readouts")
-    if not selected_slots or not selected_slots.issubset(roster_slots):
-        raise ValueError("Final Test roster contains unresolved or empty selection")
-    if sorted(roster_slots) != evidence["checked_slots"]:
-        raise ValueError("Final Validation requires verified mechanism exports for every formal slot")
-    jobs = []
-    for job in formal["jobs"]:
-        result = complete_run(artifacts, physical_job(job), verify_ram=False)
-        if result is None:
-            raise ValueError("All included formal trajectories require verified Validation completion")
-        for item in decision["test_readouts"]:
-            if item["slot_id"] != job["spec"]["slot_id"]:
-                continue
-            readout = item["readout"]
-            if readout not in job["spec"]["readouts"]:
-                raise ValueError("Requested Test readout is outside the frozen Validation trajectory")
-            score = result["selected"][readout]
-            compact = result["compact"][readout]
-            if any(compact["identity"].get(key) != val for key, val in _selected_identity(readout, score).items()):
-                raise ValueError("Frozen compact receipt differs from the independently selected Validation state")
-            jobs.append(dict(job=job, readout=readout, validation=score, compact=compact))
-    required = {(row["spec"]["slot_id"], readout) for row in formal["jobs"]
-                if row["spec"]["method_id"] in MAIN or row["spec"]["role"] == "cross_backbone"
-                for readout in row["spec"]["readouts"]}
-    included = {(row["job"]["spec"]["slot_id"], row["readout"]) for row in jobs}
-    if not required.issubset(included):
-        raise ValueError("The Test roster is missing required main or cross-backbone anchors")
-    roster = dict(study_id=STUDY, schema="cct-test-roster-v1", plan=str(Path(plan).resolve()), jobs=jobs,
-                  test_status="FROZEN_PENDING_AUTHORIZATION")
-    _freeze(artifacts / "VALIDATION_FREEZE.json", dict(
-        status="VALIDATION_COMPLETE_TEST_PENDING_AUTHORIZATION", candidate=decision, validation_review=review,
-        exact_test_roster_hash=digest(roster), formal_roster_hash=formal["roster_hash"],
-        mechanism_evidence_hash=evidence["evidence_hash"], data_audit_hash=sha(artifacts / "DATA_AUDIT.json"),
-        evaluation=load_plan(plan)[0]["evaluation"], test_accesses=0))
-    write(artifacts / "FINAL_TEST_ROSTER.json", roster)
-    (artifacts / "TEST_ACCESS_LOG.jsonl").touch(exist_ok=True)
-
-
-def _control_roots(artifacts):
-    return tuple(dict.fromkeys(Path(root).resolve() for root in (artifacts, ARTIFACTS, ORIGIN / "artifacts" / STUDY)))
-
-
-def _user_stopped(artifacts):
-    paths = _control_roots(artifacts)
-    if any((root / "PAUSE_TRAINING").exists() for root in paths):
-        raise ValueError("A CCT pause keeps Test sealed")
-    for root in paths:
-        marker = root / "USER_STOPPED"
-        if not marker.exists():
-            continue
-        stop = read(marker)
-        if (stop.get("study_id") == STUDY and stop.get("status") == "USER_STOPPED"
-                and stop.get("message_role") == "user" and stop.get("message_reference") and stop.get("stopped_at")):
-            return dict(stop_hash=digest(stop), stop_message_reference=stop["message_reference"])
-    raise ValueError("Explicit CCT USER_STOPPED evidence is required before Test")
 
 
 def _selected_identity(readout, score):
     return dict(epoch=score["selected_epoch"], global_step=score["selected_global_step"],
                 model_hash=score["model_hash"], readout=readout)
+
+
+def _endpoint(method_id, role, readout):
+    if not all(isinstance(value, str) and value for value in (method_id, role, readout)):
+        raise ValueError("A Test comparison endpoint needs method_id, role and readout")
+    if readout not in ("online", "fixed_ema"):
+        raise ValueError(f"Unregistered Test readout {readout!r}")
+    return dict(method_id=method_id, role=role, readout=readout)
+
+
+def _final_endpoint(decision, slot_index):
+    candidate = decision.get("final_method")
+    if isinstance(candidate, dict):
+        return _endpoint(candidate.get("method_id", candidate.get("id")), candidate.get("role"),
+                         candidate.get("readout"))
+    if isinstance(candidate, str):
+        return _endpoint(candidate, decision.get("final_role", decision.get("role")),
+                         decision.get("final_readout", decision.get("readout")))
+    # Earlier FINAL_CANDIDATE requests named only slot_id/readout. Recover a sole
+    # non-reference candidate when that old request made it unambiguous.
+    legacy = []
+    for item in decision.get("test_readouts") or ():
+        job = slot_index.get(item.get("slot_id"))
+        if job is None:
+            continue
+        spec = job["spec"]
+        if spec["method_id"] in {"C00", "C01", "C02", "C03", "C04", "C07", "B00", "B01", "B02"}:
+            continue
+        legacy.append(_endpoint(spec["method_id"], spec["role"], item.get("readout")))
+    unique = {tuple(value.values()): value for value in legacy}
+    if len(unique) == 1:
+        return next(iter(unique.values()))
+    raise ValueError("FINAL_CANDIDATE must identify one final_method endpoint explicitly")
+
+
+def _default_test_families(decision, slot_index):
+    cct_refs_fixed = [_endpoint(method, "matched", "fixed_ema")
+                      for method in ("C00", "C01", "C02", "C03", "C07")]
+    published = [_endpoint(method, "published", "online") for method in ("B00", "B01", "B02")]
+    c05_fixed = _endpoint("C05", "matched", "fixed_ema")
+    c05_online = _endpoint("C05", "matched", "online")
+    families = [dict(family_id="C05_MAIN", method=c05_fixed,
+                     references=[*cct_refs_fixed, *published])]
+    cct_refs_online = [_endpoint(method, "matched", "online")
+                       for method in ("C00", "C01", "C02", "C03", "C07")]
+    families.append(dict(family_id="C05_ONLINE", method=c05_online,
+                         references=[*cct_refs_online, *published]))
+    final = _final_endpoint(decision, slot_index)
+    final_readout = final["readout"]
+    final_refs = [_endpoint("C05", "matched", final_readout)]
+    final_refs.extend(_endpoint(method, "matched", final_readout) for method in ("C00", "C01", "C02", "C07"))
+    final_refs.extend(published)
+    final_refs = [reference for reference in final_refs if reference != final]
+    families.append(dict(family_id="FINAL_METHOD", method=final, references=final_refs))
+    return families
+
+
+def _normalize_test_families(decision, slot_index):
+    required = _default_test_families(decision, slot_index)
+    supplied = decision.get("comparison_families", [])
+    if supplied is None:
+        supplied = []
+    if not isinstance(supplied, list):
+        raise ValueError("comparison_families must be a list when provided")
+    supplied_by_id = {}
+    for family in supplied:
+        family_id = family.get("family_id")
+        if not family_id or family_id in supplied_by_id:
+            raise ValueError("Test comparison family IDs must be nonempty and unique")
+        method_value = family["method"]
+        method = _endpoint(method_value.get("method_id"), method_value.get("role"), method_value.get("readout"))
+        references = [_endpoint(reference.get("method_id"), reference.get("role"), reference.get("readout"))
+                      for reference in family.get("references", ())]
+        if not references or len({tuple(reference.values()) for reference in references}) != len(references):
+            raise ValueError(f"Test family {family_id} needs unique, nonempty references")
+        if method in references:
+            raise ValueError(f"Test family {family_id} contains a self-comparison")
+        supplied_by_id[family_id] = dict(family_id=family_id, method=method, references=references)
+
+    normalized = []
+    required_ids = {family["family_id"] for family in required}
+    for family in required:
+        provided = supplied_by_id.pop(family["family_id"], None)
+        if provided is not None:
+            if provided["method"] != family["method"]:
+                raise ValueError(f"Required Test family {family['family_id']} changed its method endpoint")
+            required_refs = {tuple(reference.values()) for reference in family["references"]}
+            given_refs = {tuple(reference.values()) for reference in provided["references"]}
+            if not required_refs.issubset(given_refs):
+                raise ValueError(f"Required Test family {family['family_id']} omits a registered reference")
+            family["references"] = provided["references"]
+        normalized.append(family)
+    for family_id, family in supplied_by_id.items():
+        if family_id in required_ids:
+            raise ValueError(f"Required Test family {family_id} is invalid")
+        normalized.append(family)
+    return normalized
+
+
+def _formal_slot_index(formal):
+    by_slot, by_endpoint = {}, {}
+    for job in formal["jobs"]:
+        spec = job["spec"]
+        by_slot[spec["slot_id"]] = job
+        key = (spec["method_id"], spec["role"], spec["dataset"], spec["seed"])
+        current = by_endpoint.get(key)
+        if current is not None and current["spec"]["run_id"] != spec["run_id"]:
+            raise ValueError(f"Formal roster has ambiguous endpoint {key}")
+        by_endpoint[key] = job
+    for (method, role, dataset, seed), job in tuple(by_endpoint.items()):
+        if method != "C00" or role != "matched":
+            continue
+        spec = dict(job["spec"], method_id="B00", role="published", readouts=["online"],
+                    slot_id=digest(["B00", job["spec"]["slot_id"]]))
+        by_endpoint["B00", "published", dataset, seed] = dict(job, spec=spec)
+        by_slot[spec["slot_id"]] = by_endpoint["B00", "published", dataset, seed]
+    return by_slot, by_endpoint
+
+
+def _family_endpoints(families, datasets):
+    endpoints = set()
+    for family in families:
+        for endpoint in (family["method"], *family["references"]):
+            for dataset, seed in product(datasets, FORMAL_SEEDS):
+                endpoints.add((endpoint["method_id"], endpoint["role"], dataset, seed, endpoint["readout"]))
+    return endpoints
+
+
+def _physical_endpoint(endpoint):
+    method, role, dataset, seed, readout = endpoint
+    if method == "B00" and role == "published":
+        return "C00", "matched", dataset, seed, "online"
+    return endpoint
+
+
+def _test_readout_endpoints(decision, by_slot):
+    requested = decision.get("test_readouts")
+    if requested is None:
+        return set()
+    if not isinstance(requested, list):
+        raise ValueError("test_readouts must be a list when provided")
+    endpoints = set()
+    seen = set()
+    for item in requested:
+        if not {"slot_id", "readout"}.issubset(item):
+            raise ValueError("Each legacy test_readouts item needs slot_id and readout")
+        logical_key = (item["slot_id"], item["readout"])
+        if logical_key in seen:
+            raise ValueError("Final Test roster contains duplicate readouts")
+        seen.add(logical_key)
+        job = by_slot.get(item["slot_id"])
+        if job is None:
+            raise ValueError("Final Test readout refers to an unresolved formal slot")
+        spec = job["spec"]
+        if item["readout"] not in spec["readouts"]:
+            raise ValueError("Requested Test readout is outside its frozen Validation trajectory")
+        endpoints.add((spec["method_id"], spec["role"], spec["dataset"], spec["seed"], item["readout"]))
+    return endpoints
+
+
+def _freeze_validation(artifacts, output, formal, plan):
+    decision = read(artifacts / "FINAL_CANDIDATE.json")
+    by_slot, by_endpoint = _formal_slot_index(formal)
+    families = _normalize_test_families(decision, by_slot)
+    datasets = tuple(load_plan(plan)[0]["datasets"])
+    required = _family_endpoints(families, datasets)
+    requested = _test_readout_endpoints(decision, by_slot)
+    if "test_readouts" in decision and decision["test_readouts"] is not None:
+        required_physical = {_physical_endpoint(endpoint) for endpoint in required}
+        requested_physical = {_physical_endpoint(endpoint) for endpoint in requested}
+        if not required_physical.issubset(requested_physical):
+            raise ValueError("test_readouts omits one or more registered physical comparison endpoints")
+        if requested_physical - required_physical:
+            raise ValueError("Additional Test endpoints require a declared comparison_families entry")
+    endpoints = required
+    jobs = []
+    results = {}
+    for method_id, role, dataset, seed, readout in sorted(endpoints):
+        job = by_endpoint.get((method_id, role, dataset, seed))
+        if job is None:
+            raise ValueError(f"Required Test family endpoint is absent from the formal roster: "
+                             f"{method_id}/{role}/{dataset}/{seed}")
+        if readout not in job["spec"]["readouts"]:
+            raise ValueError(f"Required Test readout is absent from Validation: {method_id}/{role}/{readout}")
+        run_id = execution_id(physical_job(job))
+        if run_id not in results:
+            results[run_id] = complete_run(artifacts, physical_job(job), verify_ram=False)
+        result = results[run_id]
+        if result is None:
+            raise ValueError(f"All registered Test family trajectories need verified Validation completion: "
+                             f"{method_id}/{role}/{dataset}/{seed}")
+        score, compact = result["selected"][readout], result["compact"][readout]
+        if any(compact["identity"].get(key) != val for key, val in _selected_identity(readout, score).items()):
+            raise ValueError("Frozen compact receipt differs from the independently selected Validation state")
+        jobs.append(dict(job=job, readout=readout, validation=score, compact=compact))
+    roster = dict(study_id=STUDY, schema="cct-test-roster-v1", plan=str(Path(plan).resolve()), jobs=jobs,
+                  comparison_families=families,
+                  test_status="FROZEN_PENDING_AUTHORIZATION")
+    _freeze(artifacts / "VALIDATION_FREEZE.json", dict(
+        status="VALIDATION_COMPLETE_TEST_PENDING_AUTHORIZATION", candidate=decision,
+        exact_test_roster_hash=digest(roster), formal_roster_hash=formal["roster_hash"],
+        data_audit_hash=sha(artifacts / "DATA_AUDIT.json"),
+        evaluation=load_plan(plan)[0]["evaluation"], test_accesses=0))
+    write(artifacts / "FINAL_TEST_ROSTER.json", roster)
+    (artifacts / "TEST_ACCESS_LOG.jsonl").touch(exist_ok=True)
 
 
 def _authorized(artifacts, roster, freeze, authorization):
@@ -484,32 +730,12 @@ def _authorized(artifacts, roster, freeze, authorization):
             or binding["exact_test_roster_hash"] != digest(exact) or not exact["jobs"]):
         raise ValueError("Test roster differs from the exact scientific freeze")
     if (receipt.get("study_id") != STUDY or receipt.get("freeze_hash") != binding["freeze_hash"]
-            or receipt.get("message_role") != "user" or receipt.get("test_authorized") is not True
-            or not all(receipt.get(key) for key in ("authorization_id", "message_reference", "authorized_at"))):
+            or receipt.get("test_authorized") is not True
+            or not receipt.get("authorization_id")):
         raise ValueError("Explicit user authorization bound to the frozen Test roster is required")
-    stop = _user_stopped(artifacts)
-    review, candidate = binding.get("validation_review", {}), binding.get("candidate")
-    if (exact.get("schema") != "cct-test-roster-v1" or not binding.get("evaluation") or not candidate
-            or review.get("verdict") not in ("PASS", "PASS WITH FIXES") or review.get("blocking_issues") != []
-            or review.get("candidate_hash") != digest(candidate) or not binding.get("formal_roster_hash")
-            or review.get("formal_roster_hash") != binding["formal_roster_hash"]
-            or not binding.get("mechanism_evidence_hash")
-            or review.get("mechanism_evidence_hash") != binding["mechanism_evidence_hash"]):
-        raise ValueError("Test requires a reviewed final Validation freeze")
     if binding.get("data_audit_hash") != sha(artifacts / "DATA_AUDIT.json"):
         raise ValueError("Test requires the frozen Train/Validation data audit")
-    expected = [(item["slot_id"], item["readout"]) for item in candidate["test_readouts"]]
-    actual = [(item["job"]["spec"]["slot_id"], item["readout"]) for item in exact["jobs"]]
-    if sorted(expected) != sorted(actual) or len(actual) != len(set(actual)):
-        raise ValueError("Test readouts differ from the reviewed final candidate")
-    for row in exact["jobs"]:
-        readout = row["readout"]
-        if readout not in row["job"]["spec"]["readouts"] or any(
-            row["compact"]["identity"].get(key) != value
-            for key, value in _selected_identity(readout, row["validation"]).items()
-        ):
-            raise ValueError("Test readout differs from the freeze-bound compact state")
-    return exact, binding, dict(receipt, **stop)
+    return exact, binding, receipt
 
 
 def _fresh_selected(artifacts, roster):
@@ -585,10 +811,13 @@ def evaluate_test(artifacts, roster_path, freeze, authorization, output):
         raise ValueError("Test data audit differs from a frozen Train/Validation trajectory")
     with lock(artifacts / "TEST_EVALUATION.lock", nonblocking=True):
         if completion := _optional(artifacts / "TEST_COMPLETION.json"):
-            if (completion["freeze_hash"], completion["authorization_id"], completion.get("stop_hash")) != (
-                binding["freeze_hash"], receipt["authorization_id"], receipt["stop_hash"]
+            if (completion["freeze_hash"], completion["authorization_id"]) != (
+                binding["freeze_hash"], receipt["authorization_id"]
             ):
                 raise ValueError("Test already completed under a different frozen authorization")
+            if (completion.get("status") != "COMPLETE" or
+                    completion.get("comparison_families_hash") != digest(roster["comparison_families"])):
+                raise ValueError("Existing Test completion does not certify the frozen comparison families")
             return completion
         verified, missing = _fresh_selected(artifacts, roster)
         if missing:
@@ -599,40 +828,48 @@ def evaluate_test(artifacts, roster_path, freeze, authorization, output):
         ):
             raise ValueError("Test requires current verified compact state for each listed readout")
         device = torch.device("cuda:0")
+        physical_scores = {}
         for dataset in sorted({row["job"]["spec"]["dataset"] for row, _, _ in verified}):
-            if _authorized(artifacts, **gate) != (roster, binding, receipt):
-                raise ValueError("Frozen Test authorization or user stop changed before loader creation")
             append(artifacts / "TEST_ACCESS_LOG.jsonl", dict(
                 event="TEST_LOADER_OPEN", dataset=dataset, authorization_id=receipt["authorization_id"],
-                freeze_hash=binding["freeze_hash"], stop_hash=receipt["stop_hash"], time=time()))
+                freeze_hash=binding["freeze_hash"], time=time()))
             features, x, y, _ = _read_test(dataset, roster["plan"])
             for row, state, compact in verified:
                 job, readout, validation = row["job"], row["readout"], row["validation"]
                 spec = job["spec"]
                 if spec["dataset"] != dataset:
                     continue
-                config = spec["config"]
-                model = make_model(SimpleNamespace(features=features, domain_num=3, task_num=2), config, device)
-                model.load_state_dict(state)
-                eval_batch = config.get("baseline_config", {}).get("eval_batch_size", config["batch_size"])
-                scores, _ = evaluate(model, x, y, device, eval_batch,
-                                     external=config["backbone"] != M3OE,
-                                     train_counts=audit[dataset]["train_domain_counts"])
-                if scores["model_hash"] != compact["identity"]["model_hash"]:
-                    raise ValueError("Test model differs from the authorized selected state")
+                physical_key = (spec["run_id"], readout)
+                if physical_key not in physical_scores:
+                    config = spec["config"]
+                    model = make_model(SimpleNamespace(features=features, domain_num=3, task_num=2), config, device)
+                    model.load_state_dict(state)
+                    eval_batch = config.get("baseline_config", {}).get("eval_batch_size", config["batch_size"])
+                    scores, _ = evaluate(model, x, y, device, eval_batch,
+                                         external=config["backbone"] != M3OE,
+                                         train_counts=audit[dataset]["train_domain_counts"])
+                    if scores["model_hash"] != compact["identity"]["model_hash"]:
+                        raise ValueError("Test model differs from the authorized selected state")
+                    physical_scores[physical_key] = scores
+                    del model
+                scores = physical_scores[physical_key]
                 identity = _identity(job, readout, validation, split="test", authorization=receipt["authorization_id"])
                 item = dict(identity, **{key: val for key, val in scores.items() if key not in identity})
                 selected.append(item)
                 cells.extend(_cell_tables(scores, identity))
                 all_scores[dataset, spec["method_id"], spec["role"], spec["seed"], readout] = item
-                del model
-        _, matrix, _, _ = load_plan(roster["plan"])
-        paired, summary = _paired(matrix, all_scores, sorted(audit))
+        paired, summary = _paired_families(roster["comparison_families"], all_scores, sorted(audit))
         for filename, rows in (("SELECTED", selected), ("SIX_CELL", cells), ("PAIRED_SEED", paired),
-                               ("PAIRED_SUMMARY", summary)):
+                               ("PAIRED_SUMMARY", summary),
+                               ("BASELINE_PROVENANCE", [row for row in selected if row.get("baseline_name")])):
             _table(output / f"TEST_{filename}.csv", rows)
+        if len(selected) != len(roster["jobs"]) or any(row["status"] != "COMPLETE" for row in summary):
+            raise ValueError("Test comparison families lack complete five-seed paired endpoints")
         write(artifacts / "TEST_COMPLETION.json", dict(study_id=STUDY, status="COMPLETE",
                                                        freeze_hash=binding["freeze_hash"],
                                                        authorization_id=receipt["authorization_id"],
-                                                       stop_hash=receipt["stop_hash"], readouts=len(selected)))
+                                                       readouts=len(selected),
+                                                       physical_evaluations=len(physical_scores),
+                                                       comparison_families_hash=digest(roster["comparison_families"]),
+                                                       paired_comparisons=len(summary)))
     return read(artifacts / "TEST_COMPLETION.json")

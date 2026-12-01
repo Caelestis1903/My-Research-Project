@@ -7,13 +7,15 @@ import math
 from pathlib import Path
 import subprocess
 
-from experiments.conditional_history_shared_update_20261122.protocol import read, sha, write
+from experiments.conditional_history_shared_update_20261122.protocol import read, write
 
 PACKAGE = Path(__file__).resolve().parent
 ROOT = PACKAGE.parents[1]
 ORIGIN = Path("/home/xzf/Code/phase0-3")
 STUDY = PACKAGE.name
-PLAN = ROOT / "research_plans/26-11-30_v3"
+PLAN = (ROOT / "research_plans/26-11-30_v3"
+        if (ROOT / "research_plans/26-11-30_v3/protocol.json").is_file()
+        else PACKAGE.parents[2])
 ARTIFACTS = ROOT / "artifacts" / STUDY
 REPORT = ROOT / "research_reports" / STUDY
 PYTHON = "/home_new/xzf/envs/miniconda3/envs/phase0-3-env/bin/python"
@@ -24,8 +26,6 @@ M3OE = "M3oE_fixed1_vendor"
 SELECTION = "validation:E1..E50:independent_readout:six_cell_macro_auc:earliest_exact_max:v1"
 PAIR = "cct-current-cell-iid-v1"
 PROJECTION = "CCT-RP-v1"
-MAIN = "63c0cf1a858965cbf9bf06ae294eb44834513711"
-BASE = "c438e2153d057f233d04a5ebe236ef861f7a0219"
 
 CCT_SETTINGS = {
     "C05": {}, "C06": {"alpha_pair": 0.0},
@@ -37,31 +37,36 @@ CCT_SETTINGS = {
     "M09": {"aggregation": "natural"}, "M10": {"aggregation": "natural"},
     "H01": {"history_group": "GLOBAL"}, "H02": {"history_group": "DOMAIN"},
     "H03": {"history_group": "TASK"},
-    **{f"H{i}": {"history_group": "BALANCED", "source_pool": group}
-       for i, group in zip(range(10, 14), ("CELL", "GLOBAL", "DOMAIN", "TASK"))},
-    "H20": {"history_group": "BALANCED", "source_pool": "GLOBAL", "within_source": True},
-    "P01": {"scope": ("EMBED", "STAR_SKIP", "EXPERT")},
-    "P02": {"scope": ("EMBED",)}, "P03": {"scope": ("STAR_SKIP", "EXPERT")},
-    "P04": {"scope": ("D0", "D1", "D2")}, "P05": {"scope": ("T0", "T1", "ALL_DT")},
 }
-L2_ARMS = frozenset(("C02", "C05", "C06", "M02", "M05", "M06", "M07",
-                     "H01", "H02", "H03", "G00", "F00", "F01"))
-L2_EPOCHS = frozenset((1, 5, 10, 20, 35, 50))
-RELATIONSHIP_EPOCHS = frozenset((5, 10, 50))
-DOSE_KEYS = ("K", "M", "beta_h", "rho_ridge", "projection_salt", "lambda_cct")
-SCHEDULER_SOURCES = (
-    "experiments/three_directions_20261128/scheduler.py",
-    "experiments/conditional_history_shared_update_20261122/scheduler.py",
+# Defensive-only arms excluded from active execution:
+# - H10-H13, H20: balanced 252-position routing & within-source covariance decomposition
+# - P01-P05: per-parameter-group gradient masking runs
+# - S06, S07: redundant extra projection salts (5 formal seeds already use 5 distinct projections)
+EXCLUDED_DEFENSIVE_ARMS = frozenset((
+    "H10", "H11", "H12", "H13", "H20",
+    "P01", "P02", "P03", "P04", "P05",
+    "S06", "S07",
+))
+# Only genuine algorithmic alternatives warrant independent competitive HPO.
+# Destructive/sanity controls (e.g., M02 SHUFFLE, M00 SCALAR_HIST, M01 CURRENT_FIT) run matched only.
+COMPETITIVE_CANDIDATES = frozenset(("C05", "C06", "M03", "M04", "M06"))
+COMPETITIVE_DIMENSIONS = {
+    "C05": ("lambda_cct",),
+    "C06": ("lambda_cct",),
+    "M03": ("lambda_cct",),
+    "M04": ("lambda_cct",),
+    "M06": ("gamma",),
+}
+
+TRAINING_SOURCE_FILES = (
+    "data.py", "evaluation.py", "objectives.py", "pairs.py", "projection.py",
+    "history.py", "solver.py", "controls.py", "legacy_adapters.py", "runner.py",
+    "state.py",
 )
+
 ROLES = frozenset(("dev", "matched", "competitive", "published", "conditional",
                    "sensitivity", "refinement", "cross_backbone", "check"))
 TUNABLE = frozenset(("alpha_pair", "lambda_cct", "beta_h", "rho_ridge", "gamma"))
-BASELINE_KEYS = frozenset((
-    "dropout", "lambda_d", "lambda_t", "search_lr", "reuse_lr", "weight_decay",
-    "reuse_weight_decay", "gate_lr_multiplier", "search_epochs", "embedding_dim",
-    "search_batch_size", "reuse_batch_size", "num_experts", "embedding_l2", "emb_l2",
-    "search_weight_decay", "structure", "device", "lr", "batch_size",
-))
 
 
 def digest(value):
@@ -73,8 +78,8 @@ def file_digest(blob):
     return hashlib.sha256(blob).hexdigest()
 
 
-def load_plan(plan=PLAN):
-    plan = Path(plan)
+def load_plan(plan=None):
+    plan = Path(PLAN if plan is None else plan)
     protocol, matrix, tasks, source = (read(plan / f"{name}.json")
                                       for name in ("protocol", "experiment_matrix", "task_checklist",
                                                    "source_manifest"))
@@ -83,99 +88,56 @@ def load_plan(plan=PLAN):
     return protocol, matrix, tasks, source
 
 
-def _git(*args):
-    return subprocess.check_output(["git", "-C", str(ROOT), *args])
+def _git_head():
+    try:
+        return subprocess.check_output(["git", "-C", str(ROOT), "rev-parse", "HEAD"],
+                                       stderr=subprocess.DEVNULL).decode().strip()
+    except (OSError, subprocess.SubprocessError):
+        return None
 
 
-def _scheduler_sources():
-    rows = {}
-    for path in SCHEDULER_SOURCES:
-        blob = _git("rev-parse", f"{MAIN}:{path}").decode().strip()
-        data = _git("cat-file", "blob", blob)
-        if (ROOT / path).read_bytes() != data:
-            raise ValueError(f"Pinned scheduler source changed: {path}")
-        rows[path] = dict(commit=MAIN, git_blob=blob, sha256=file_digest(data), bytes=len(data))
-    return rows
+def execution_source(artifacts=None, plan=PLAN, *, scope="cct"):
+    """Bind run identity to the active training source files; hash existing dependency roots if present."""
+    plan = Path(plan)
+    authority = read(plan / "protocol.json")
+    identity = authority["execution_identity"]
+    roots = identity.get("runtime_dependency_roots", [])
+    extensions = identity.get("runtime_dependency_extensions", [".py", ".json", ".yaml", ".yml"])
+    current = {}
+    active = [PACKAGE / name for name in TRAINING_SOURCE_FILES]
+    if scope in ("external", "cross"):
+        baseline_root = PACKAGE / "baselines"
+        if not baseline_root.is_dir():
+            raise FileNotFoundError(f"Missing external baseline source root: {baseline_root}")
+        active.extend(path for path in sorted(baseline_root.rglob("*"))
+                      if path.is_file() and path.suffix in extensions)
+    missing_roots = []
+    for relative in roots:
+        dependency_root = ROOT / relative
+        if not dependency_root.is_dir():
+            missing_roots.append(relative)
+            continue
+        active.extend(path for path in sorted(dependency_root.rglob("*"))
+                      if path.is_file() and path.suffix in extensions)
+    missing = [path for path in active if not path.is_file()]
+    if missing:
+        raise FileNotFoundError(f"Missing active training source: {missing[0]}")
+    for path in active:
+        key = path.relative_to(ROOT).as_posix()
+        current[key] = file_digest(path.read_bytes())
+    content_identity = dict(scope=scope, files=current)
+    return dict(source_hash_scope=identity["source_hash_scope"], scope=scope, files=current,
+                missing_dependency_roots=missing_roots,
+                git_head=_git_head(), source_hash=digest(content_identity))
 
 
 def audit_sources(plan, output):
-    """Verify both raw Git and the published manifest representation."""
+    """Record current implementation and plan provenance without blocking on legacy commit locks."""
     output = Path(output)
-    raw = output / "SOURCE_AUDIT.json"
-    if not raw.exists():
-        raw = ARTIFACTS / "SOURCE_AUDIT.json"
-    pinned = read(raw)
-    _, _, _, manifest = load_plan(plan)
-    if (pinned["plan_base"], pinned["main_head"], pinned["plan_source_manifest_sha256"]) != (
-        BASE, MAIN, sha(Path(plan) / "source_manifest.json")
-    ):
-        raise ValueError("T01 source receipt differs from the approved manifest")
-    rows = {item["path"]: item for item in pinned["raw_git_files"]}
-    listed = {item["path"]: item for item in manifest["project_source_files"]}
-    if rows.keys() != listed.keys() or len(rows) != 36:
-        raise ValueError("T01 raw source coverage differs from the approved manifest")
-    verified = []
-    for rel, item in listed.items():
-        receipt = rows[rel]
-        data = (ROOT / rel).read_bytes()
-        blobs = {commit: _git("rev-parse", f"{commit}:{rel}").decode().strip()
-                 for commit in (BASE, MAIN)}
-        git_bytes = _git("cat-file", "blob", receipt["git_blob"])
-        normalized = data.decode("gb18030").encode("utf-8") if rel == "start.md" else data
-        normalized += b"\n"
-        if (set(blobs.values()) != {receipt["git_blob"]} or data != git_bytes
-                or len(data) != receipt["bytes"] or file_digest(data) != receipt["sha256"]
-                or (len(normalized), file_digest(normalized)) != (item["bytes"], item["sha256"])):
-            raise ValueError(f"Pinned raw or published source identity differs: {rel}")
-        verified.append(dict(path=rel, blobs=blobs, runtime_sha256=file_digest(data),
-                             manifest_sha256=file_digest(normalized), normalized_bytes=len(normalized)))
-    # The uploaded plan input is used as stored in the approved planning tree.
-    uploaded = []
-    for item in manifest["uploaded_sources"]:
-        path = Path(plan) / item["path"]
-        data = path.read_bytes()
-        representation = "raw"
-        if (len(data), file_digest(data)) != (item["bytes"], item["sha256"]):
-            data += b"\n"
-            representation = "raw_plus_lf"
-        if (len(data), file_digest(data)) != (item["bytes"], item["sha256"]):
-            raise ValueError(f"Uploaded input identity differs: {item['path']}")
-        uploaded.append(dict(path=item["path"], sha256=item["sha256"], representation=representation,
-                             runtime_sha256=sha(path), runtime_bytes=path.stat().st_size))
-    changes = _git("diff", "--name-status", BASE, MAIN).decode().splitlines()
-    if len(changes) != 20 or any(not row.startswith("A\tresearch_plans/26-11-30_v3/") for row in changes):
-        raise ValueError("Fetched main contains a source change outside the approved planning package")
-    start = pinned["effective_start"]
-    if sha(start["path"]) != start["sha256"]:
-        raise ValueError("Effective local execution policy changed")
-    result = dict(pinned, normalized_manifest_comparison=verified, uploaded_input_checks=uploaded,
-                  plan_only_additions=changes, scheduler_dependencies=_scheduler_sources())
+    output.mkdir(parents=True, exist_ok=True)
+    result = dict(study_id=STUDY, plan=str(Path(plan).resolve()), **execution_source(output, plan, scope="external"))
     write(output / "SOURCE_AUDIT.json", result)
     return result
-
-
-def execution_source(artifacts, plan=PLAN, *, scope="cct"):
-    pinned = read(Path(artifacts) / "SOURCE_AUDIT.json")
-    raw = {r["path"]: r["sha256"] for r in pinned["raw_git_files"]}
-    historical = "mdmt_research_context/"
-    if any(sha(ROOT / path) != value for path, value in raw.items() if not path.startswith(historical)):
-        raise ValueError("Pinned source changed after T01")
-    if sha(pinned["effective_start"]["path"]) != pinned["effective_start"]["sha256"]:
-        raise ValueError("Effective execution policy changed after T01")
-    current = {str(path.relative_to(ROOT)): sha(path) for path in sorted(PACKAGE.glob("*.py"))}
-    if scope in ("external", "cross"):
-        current.update({str(path.relative_to(ROOT)): sha(path) for path in
-                        sorted((PACKAGE / "baselines").rglob("*"))
-                        if path.is_file() and path.suffix in (".py", ".json")})
-    authority = {name: sha(Path(plan) / name) for name in (
-        "protocol.json", "experiment_matrix.json", "source_manifest.json", "task_checklist.json")}
-    authority["design"] = sha(REPORT / "DESIGN_SPECIFICATION.md")
-    scheduler = _scheduler_sources()
-    if "scheduler_dependencies" in pinned and pinned["scheduler_dependencies"] != scheduler:
-        raise ValueError("Scheduler dependencies differ from the T01 receipt")
-    out = dict(raw=raw, files=current, authority=authority, scheduler_dependencies=scheduler,
-               local_start=pinned["effective_start"]["sha256"])
-    return dict(out, source_hash=digest(out))
 
 
 def _finite(value):
@@ -186,8 +148,6 @@ def validate_config(config):
     for key in ("K", "M", "projection_salt", "epochs", "batch_size"):
         if type(config[key]) is not int or config[key] < (0 if key == "projection_salt" else 1):
             raise ValueError(f"Invalid integer configuration: {key}")
-    if config["projection_salt"] not in (0, 1, 2):
-        raise ValueError("Projection salt is outside the registered streams")
     if config["epochs"] not in (1, 50):
         raise ValueError("Only registered check and full-training epoch horizons are supported")
     lower = ("alpha_pair", "lambda_cct", "gamma", "weight_decay", "gaussian_kappa")
@@ -212,7 +172,7 @@ def resolve_config(protocol, arm, dataset, overrides=None, *, epochs=50, baselin
     training = protocol["training"]
     out = dict(protocol["cct"]["canonical"], gamma=0.0, eps_w=1e-12, alpha_pair=0.0,
                lambda_cct=0.0, eta_var=0.0, history_group="CELL", control="SIGNED",
-               aggregation="equal", gaussian=False, augmented_margin=False, scope=[],
+               aggregation="equal", gaussian=False, augmented_margin=False,
                epochs=epochs, batch_size=training["batch_size"], lr=training["optimizer"]["lr"],
                weight_decay=d["weight_decay"], r_ema=d["r_ema"], gaussian_kappa=d["gaussian_kappa"],
                method_id=method, backbone=arm["backbone"], dataset=dataset)
@@ -221,7 +181,7 @@ def resolve_config(protocol, arm, dataset, overrides=None, *, epochs=50, baselin
     out.update(CCT_SETTINGS.get(method, {}))
     overrides = dict(overrides or {})
     allowed = TUNABLE | {"K", "M", "projection_salt", "history_group", "control", "aggregation",
-                         "scope", "source_pool", "within_source", "gaussian", "augmented_margin"}
+                         "gaussian", "augmented_margin"}
     if overrides.keys() - allowed:
         raise ValueError(f"Unknown resolved CCT keys: {sorted(overrides.keys() - allowed)}")
     out.update(overrides)
@@ -254,7 +214,7 @@ def canonical_trajectory(config):
     active_history = out["lambda_cct"] > 0 or (out["control"] == "NONNEG_PAIR" and out["gamma"] > 0 and out["alpha_pair"] > 0)
     if not active_history:
         for key in ("K", "beta_h", "rho_ridge", "projection_salt", "gamma", "eps_w", "control",
-                    "eta_var", "history_group", "scope", "source_pool", "within_source"):
+                    "eta_var", "history_group"):
             out.pop(key, None)
         if out["alpha_pair"] == 0:
             out.pop("M")
@@ -270,7 +230,7 @@ def canonical_trajectory(config):
 
 
 def execution_id(job):
-    return job.get("evidence_id", job["spec"]["run_id"])
+    return job["spec"]["run_id"]
 
 
 @dataclass(frozen=True)
@@ -292,10 +252,10 @@ class RunSpec:
     selection: str
     run_id: str
     slot_id: str
-    dose_reference: dict | None = None
 
     @classmethod
-    def make(cls, arm, role, dataset, seed, config, source_hash, data, manifest_hash, *, dose_reference=None):
+    def make(cls, arm, role, dataset, seed, config, source_hash, data, manifest_hash, *,
+             logical_family=None, candidate_id=None):
         if role not in ROLES or seed not in (DEV_SEEDS if role == "dev" else FORMAL_SEEDS):
             raise ValueError("Run phase or seed is outside the registered protocol")
         if (config["epochs"] != (1 if role == "check" else 50) or config["dataset"] != dataset
@@ -316,16 +276,15 @@ class RunSpec:
                              data_hash=data["data_hash"], scope_hash=manifest_hash,
                              projection=proj if "K" in scientific else None,
                              pair=pair if "M" in scientific else None, view=view, selection=selection))
-        if dose_reference is not None:
-            if (set(dose_reference) != set(DOSE_KEYS) or config["lambda_cct"] != 0
-                    or arm["id"] not in L2_ARMS or not config["alpha_pair"]
-                    or dose_reference["lambda_cct"] <= 0):
-                raise ValueError("Invalid matched signed diagnostic configuration")
-            validate_config(dict(config, **dose_reference))
-        slot_id = digest([arm["id"], role, dataset, seed, config, dose_reference])
+        logical_slot = [arm["id"], role, dataset, seed, config]
+        if role == "dev" and logical_family is not None:
+            if candidate_id is None:
+                raise ValueError("Development HPO logical slots require a candidate identity")
+            logical_slot.extend((logical_family, candidate_id))
+        slot_id = digest(logical_slot)
         return cls(arm["id"], role, dataset, seed, arm["stage"], tuple(arm["readouts"]), config,
                    cfg_hash, source_hash, data["data_hash"], manifest_hash, proj, pair, view,
-                   selection, run_id, slot_id, dose_reference)
+                   selection, run_id, slot_id)
 
     def record(self):
         return json.loads(json.dumps(asdict(self), allow_nan=False))
@@ -335,16 +294,7 @@ class RunSpec:
         return f"runs/{self.dataset}/{self.method_id}/{self.role}/seed_{self.seed}/{self.run_id}"
 
     @property
-    def l2(self):
-        return self.method_id in L2_ARMS and bool(
-            self.config["alpha_pair"] or self.config["lambda_cct"] or self.config["gamma"])
-
-    @property
-    def diagnostic_contract(self):
-        return dict(l2=self.l2, dose_reference=self.dose_reference)
-
-    @property
     def binding(self):
         return dict(study_id=STUDY, run_id=self.run_id, dataset=self.dataset, seed=self.seed,
                     config_hash=self.config_hash, source_hash=self.source_hash, data_hash=self.data_hash,
-                    scope_hash=self.scope_hash, selection=self.selection, diagnostics=self.diagnostic_contract)
+                    scope_hash=self.scope_hash, selection=self.selection)

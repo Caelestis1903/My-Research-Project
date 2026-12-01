@@ -840,373 +840,6 @@
       ]
     },
     {
-      "id": "H10",
-      "stage": 4,
-      "name": "MATCHED_SOURCE_POOL_CELL",
-      "mandatory": true,
-      "datasets": [
-        "movielens",
-        "kuairand"
-      ],
-      "seeds": [
-        2022,
-        2023,
-        2024,
-        2025,
-        2026
-      ],
-      "epochs": 50,
-      "backbone": "M3oE_fixed1_vendor",
-      "role": "matched",
-      "readouts": [
-        "online",
-        "fixed_ema"
-      ],
-      "config_selector": "cct_selected_nonzero",
-      "settings": {
-        "history": "BALANCED_SOURCE_POOL",
-        "source_pool": "CELL",
-        "state_count": 6,
-        "predictor_support": 252,
-        "sources_per_predictor": 1,
-        "positions_per_source": 252,
-        "source_bank_each": 252,
-        "source_bank_sampling": "without_replacement_from_current_M_positions",
-        "routing": "fixed_source_permutation_partition",
-        "clock": "all_six_valid_common_event",
-        "initial_history_loss": 0,
-        "current_M": 256
-      },
-      "matched_references": [
-        "C05",
-        "H11",
-        "H12",
-        "H13"
-      ]
-    },
-    {
-      "id": "H11",
-      "stage": 4,
-      "name": "MATCHED_SOURCE_POOL_GLOBAL",
-      "mandatory": true,
-      "datasets": [
-        "movielens",
-        "kuairand"
-      ],
-      "seeds": [
-        2022,
-        2023,
-        2024,
-        2025,
-        2026
-      ],
-      "epochs": 50,
-      "backbone": "M3oE_fixed1_vendor",
-      "role": "matched",
-      "readouts": [
-        "online",
-        "fixed_ema"
-      ],
-      "config_selector": "cct_selected_nonzero",
-      "settings": {
-        "history": "BALANCED_SOURCE_POOL",
-        "source_pool": "GLOBAL",
-        "state_count": 6,
-        "predictor_support": 252,
-        "sources_per_predictor": 6,
-        "positions_per_source": 42,
-        "source_bank_each": 252,
-        "source_bank_sampling": "without_replacement_from_current_M_positions",
-        "routing": "fixed_source_permutation_partition",
-        "clock": "all_six_valid_common_event",
-        "initial_history_loss": 0,
-        "current_M": 256
-      },
-      "matched_references": [
-        "C05",
-        "H10",
-        "H12",
-        "H13"
-      ]
-    },
-    {
-      "id": "H12",
-      "stage": 4,
-      "name": "MATCHED_SOURCE_POOL_DOMAIN",
-      "mandatory": true,
-      "datasets": [
-        "movielens",
-        "kuairand"
-      ],
-      "seeds": [
-        2022,
-        2023,
-        2024,
-        2025,
-        2026
-      ],
-      "epochs": 50,
-      "backbone": "M3oE_fixed1_vendor",
-      "role": "matched",
-      "readouts": [
-        "online",
-        "fixed_ema"
-      ],
-      "config_selector": "cct_selected_nonzero",
-      "settings": {
-        "history": "BALANCED_SOURCE_POOL",
-        "source_pool": "DOMAIN",
-        "state_count": 6,
-        "predictor_support": 252,
-        "sources_per_predictor": 2,
-        "positions_per_source": 126,
-        "source_bank_each": 252,
-        "source_bank_sampling": "without_replacement_from_current_M_positions",
-        "routing": "fixed_source_permutation_partition",
-        "clock": "all_six_valid_common_event",
-        "initial_history_loss": 0,
-        "current_M": 256
-      },
-      "matched_references": [
-        "C05",
-        "H10",
-        "H11",
-        "H13"
-      ]
-    },
-    {
-      "id": "H13",
-      "stage": 4,
-      "name": "MATCHED_SOURCE_POOL_TASK",
-      "mandatory": true,
-      "datasets": [
-        "movielens",
-        "kuairand"
-      ],
-      "seeds": [
-        2022,
-        2023,
-        2024,
-        2025,
-        2026
-      ],
-      "epochs": 50,
-      "backbone": "M3oE_fixed1_vendor",
-      "role": "matched",
-      "readouts": [
-        "online",
-        "fixed_ema"
-      ],
-      "config_selector": "cct_selected_nonzero",
-      "settings": {
-        "history": "BALANCED_SOURCE_POOL",
-        "source_pool": "TASK",
-        "state_count": 6,
-        "predictor_support": 252,
-        "sources_per_predictor": 3,
-        "positions_per_source": 84,
-        "source_bank_each": 252,
-        "source_bank_sampling": "without_replacement_from_current_M_positions",
-        "routing": "fixed_source_permutation_partition",
-        "clock": "all_six_valid_common_event",
-        "initial_history_loss": 0,
-        "current_M": 256
-      },
-      "matched_references": [
-        "C05",
-        "H10",
-        "H11",
-        "H12"
-      ]
-    },
-    {
-      "id": "P01",
-      "stage": 4,
-      "name": "CCT_PARAMETER_SCOPE_P01",
-      "mandatory": true,
-      "datasets": [
-        "movielens",
-        "kuairand"
-      ],
-      "seeds": [
-        2022,
-        2023,
-        2024,
-        2025,
-        2026
-      ],
-      "epochs": 50,
-      "backbone": "M3oE_fixed1_vendor",
-      "role": "matched",
-      "readouts": [
-        "online",
-        "fixed_ema"
-      ],
-      "config_selector": "cct_selected_nonzero",
-      "settings": {
-        "transfer": "signed_original",
-        "cct_gradient_scope": [
-          "EMBED",
-          "STAR_SKIP",
-          "EXPERT"
-        ],
-        "base_pair_wd_masked": false
-      },
-      "matched_references": [
-        "C05",
-        "C02"
-      ]
-    },
-    {
-      "id": "P02",
-      "stage": 4,
-      "name": "CCT_PARAMETER_SCOPE_P02",
-      "mandatory": true,
-      "datasets": [
-        "movielens",
-        "kuairand"
-      ],
-      "seeds": [
-        2022,
-        2023,
-        2024,
-        2025,
-        2026
-      ],
-      "epochs": 50,
-      "backbone": "M3oE_fixed1_vendor",
-      "role": "matched",
-      "readouts": [
-        "online",
-        "fixed_ema"
-      ],
-      "config_selector": "cct_selected_nonzero",
-      "settings": {
-        "transfer": "signed_original",
-        "cct_gradient_scope": [
-          "EMBED"
-        ],
-        "base_pair_wd_masked": false
-      },
-      "matched_references": [
-        "C05",
-        "C02"
-      ]
-    },
-    {
-      "id": "P03",
-      "stage": 4,
-      "name": "CCT_PARAMETER_SCOPE_P03",
-      "mandatory": true,
-      "datasets": [
-        "movielens",
-        "kuairand"
-      ],
-      "seeds": [
-        2022,
-        2023,
-        2024,
-        2025,
-        2026
-      ],
-      "epochs": 50,
-      "backbone": "M3oE_fixed1_vendor",
-      "role": "matched",
-      "readouts": [
-        "online",
-        "fixed_ema"
-      ],
-      "config_selector": "cct_selected_nonzero",
-      "settings": {
-        "transfer": "signed_original",
-        "cct_gradient_scope": [
-          "STAR_SKIP",
-          "EXPERT"
-        ],
-        "base_pair_wd_masked": false
-      },
-      "matched_references": [
-        "C05",
-        "C02"
-      ]
-    },
-    {
-      "id": "P04",
-      "stage": 4,
-      "name": "CCT_PARAMETER_SCOPE_P04",
-      "mandatory": true,
-      "datasets": [
-        "movielens",
-        "kuairand"
-      ],
-      "seeds": [
-        2022,
-        2023,
-        2024,
-        2025,
-        2026
-      ],
-      "epochs": 50,
-      "backbone": "M3oE_fixed1_vendor",
-      "role": "matched",
-      "readouts": [
-        "online",
-        "fixed_ema"
-      ],
-      "config_selector": "cct_selected_nonzero",
-      "settings": {
-        "transfer": "signed_original",
-        "cct_gradient_scope": [
-          "D0",
-          "D1",
-          "D2"
-        ],
-        "base_pair_wd_masked": false
-      },
-      "matched_references": [
-        "C05",
-        "C02"
-      ]
-    },
-    {
-      "id": "P05",
-      "stage": 4,
-      "name": "CCT_PARAMETER_SCOPE_P05",
-      "mandatory": true,
-      "datasets": [
-        "movielens",
-        "kuairand"
-      ],
-      "seeds": [
-        2022,
-        2023,
-        2024,
-        2025,
-        2026
-      ],
-      "epochs": 50,
-      "backbone": "M3oE_fixed1_vendor",
-      "role": "matched",
-      "readouts": [
-        "online",
-        "fixed_ema"
-      ],
-      "config_selector": "cct_selected_nonzero",
-      "settings": {
-        "transfer": "signed_original",
-        "cct_gradient_scope": [
-          "T0",
-          "T1",
-          "ALL_DT"
-        ],
-        "base_pair_wd_masked": false
-      },
-      "matched_references": [
-        "C05",
-        "C02"
-      ]
-    },
-    {
       "id": "G00",
       "stage": 5,
       "name": "GAUSSIAN_PLUS_ORIGINAL_CCT",
@@ -1434,75 +1067,73 @@
       "matched_references": [
         "C05"
       ]
-    },
-    {
-      "id": "S06",
-      "stage": 6,
-      "name": "PROJECTION_SALT1",
-      "mandatory": true,
-      "datasets": [
-        "movielens",
-        "kuairand"
-      ],
-      "seeds": [
-        2022,
-        2023,
-        2024,
-        2025,
-        2026
-      ],
-      "epochs": 50,
-      "backbone": "M3oE_fixed1_vendor",
-      "role": "sensitivity",
-      "readouts": [
-        "online",
-        "fixed_ema"
-      ],
-      "config_selector": "cct_selected_nonzero",
-      "settings": {
-        "projection_salt": 1
-      },
-      "matched_references": [
-        "C05"
-      ]
-    },
-    {
-      "id": "S07",
-      "stage": 6,
-      "name": "PROJECTION_SALT2",
-      "mandatory": true,
-      "datasets": [
-        "movielens",
-        "kuairand"
-      ],
-      "seeds": [
-        2022,
-        2023,
-        2024,
-        2025,
-        2026
-      ],
-      "epochs": 50,
-      "backbone": "M3oE_fixed1_vendor",
-      "role": "sensitivity",
-      "readouts": [
-        "online",
-        "fixed_ema"
-      ],
-      "config_selector": "cct_selected_nonzero",
-      "settings": {
-        "projection_salt": 2
-      },
-      "matched_references": [
-        "C05"
-      ]
     }
   ],
   "competitive": [
     {
+      "family_id": "C05",
+      "stage": 3,
+      "method_id": "C05",
+      "role": "competitive",
+      "config_selector": "competitive_selected",
+      "fixed_shape": "HPO_SELECTION.original_cct_nonzero",
+      "alpha_rule": "inherit_positive",
+      "search_dimensions": [
+        "lambda_cct"
+      ],
+      "grid": {
+        "lambda_cct": [
+          0,
+          0.01,
+          0.05,
+          0.2,
+          1,
+          5
+        ]
+      },
+      "datasets": [
+        "movielens",
+        "kuairand"
+      ],
+      "seeds": [
+        2022,
+        2023,
+        2024,
+        2025,
+        2026
+      ],
+      "epochs": 50,
+      "max_dev_configs_per_dataset": 6,
+      "development_seeds": [
+        2022,
+        2023
+      ],
+      "max_formal_slots": 10,
+      "same_activation_as_matched": true,
+      "allow_zero_optimum_alias": true,
+      "scientific_comparison": "separate_from_matched"
+    },
+    {
+      "family_id": "C06",
+      "stage": 3,
       "method_id": "C06",
       "role": "competitive",
       "config_selector": "competitive_selected",
+      "fixed_shape": "HPO_SELECTION.original_cct_nonzero",
+      "alpha_rule": "zero",
+      "search_dimensions": [
+        "lambda_cct"
+      ],
+      "grid": {
+        "lambda_cct": [
+          0,
+          0.01,
+          0.05,
+          0.2,
+          1,
+          5
+        ]
+      },
       "datasets": [
         "movielens",
         "kuairand"
@@ -1515,112 +1146,37 @@
         2026
       ],
       "epochs": 50,
-      "search_dimensions": [
-        "lambda_cct",
-        "beta_h",
-        "rho_ridge"
-      ],
-      "max_dev_configs_per_dataset": 16,
+      "max_dev_configs_per_dataset": 6,
       "development_seeds": [
         2022,
         2023
       ],
+      "max_formal_slots": 10,
       "same_activation_as_matched": true,
       "allow_zero_optimum_alias": true,
       "scientific_comparison": "separate_from_matched"
     },
     {
-      "method_id": "M00",
-      "role": "competitive",
-      "config_selector": "competitive_selected",
-      "datasets": [
-        "movielens",
-        "kuairand"
-      ],
-      "seeds": [
-        2022,
-        2023,
-        2024,
-        2025,
-        2026
-      ],
-      "epochs": 50,
-      "search_dimensions": [
-        "lambda_cct",
-        "beta_h"
-      ],
-      "max_dev_configs_per_dataset": 16,
-      "development_seeds": [
-        2022,
-        2023
-      ],
-      "same_activation_as_matched": true,
-      "allow_zero_optimum_alias": true,
-      "scientific_comparison": "separate_from_matched"
-    },
-    {
-      "method_id": "M01",
-      "role": "competitive",
-      "config_selector": "competitive_selected",
-      "datasets": [
-        "movielens",
-        "kuairand"
-      ],
-      "seeds": [
-        2022,
-        2023,
-        2024,
-        2025,
-        2026
-      ],
-      "epochs": 50,
-      "search_dimensions": [
-        "lambda_cct",
-        "rho_ridge"
-      ],
-      "max_dev_configs_per_dataset": 16,
-      "development_seeds": [
-        2022,
-        2023
-      ],
-      "same_activation_as_matched": true,
-      "allow_zero_optimum_alias": true,
-      "scientific_comparison": "separate_from_matched"
-    },
-    {
-      "method_id": "M02",
-      "role": "competitive",
-      "config_selector": "competitive_selected",
-      "datasets": [
-        "movielens",
-        "kuairand"
-      ],
-      "seeds": [
-        2022,
-        2023,
-        2024,
-        2025,
-        2026
-      ],
-      "epochs": 50,
-      "search_dimensions": [
-        "lambda_cct",
-        "beta_h",
-        "rho_ridge"
-      ],
-      "max_dev_configs_per_dataset": 16,
-      "development_seeds": [
-        2022,
-        2023
-      ],
-      "same_activation_as_matched": true,
-      "allow_zero_optimum_alias": true,
-      "scientific_comparison": "separate_from_matched"
-    },
-    {
+      "family_id": "M03",
+      "stage": 3,
       "method_id": "M03",
       "role": "competitive",
       "config_selector": "competitive_selected",
+      "fixed_shape": "HPO_SELECTION.original_cct_nonzero",
+      "alpha_rule": "inherit_positive",
+      "search_dimensions": [
+        "lambda_cct"
+      ],
+      "grid": {
+        "lambda_cct": [
+          0,
+          0.01,
+          0.05,
+          0.2,
+          1,
+          5
+        ]
+      },
       "datasets": [
         "movielens",
         "kuairand"
@@ -1633,53 +1189,24 @@
         2026
       ],
       "epochs": 50,
-      "search_dimensions": [
-        "lambda_cct",
-        "beta_h"
-      ],
-      "max_dev_configs_per_dataset": 16,
+      "max_dev_configs_per_dataset": 6,
       "development_seeds": [
         2022,
         2023
       ],
+      "max_formal_slots": 10,
       "same_activation_as_matched": true,
       "allow_zero_optimum_alias": true,
       "scientific_comparison": "separate_from_matched"
     },
     {
+      "family_id": "M04",
+      "stage": 3,
       "method_id": "M04",
       "role": "competitive",
       "config_selector": "competitive_selected",
-      "datasets": [
-        "movielens",
-        "kuairand"
-      ],
-      "seeds": [
-        2022,
-        2023,
-        2024,
-        2025,
-        2026
-      ],
-      "epochs": 50,
-      "search_dimensions": [
-        "lambda_cct",
-        "beta_h",
-        "rho_ridge"
-      ],
-      "max_dev_configs_per_dataset": 16,
-      "development_seeds": [
-        2022,
-        2023
-      ],
-      "same_activation_as_matched": true,
-      "allow_zero_optimum_alias": true,
-      "scientific_comparison": "separate_from_matched"
-    },
-    {
-      "method_id": "M05",
-      "role": "competitive",
-      "config_selector": "competitive_selected",
+      "fixed_shape": "HPO_SELECTION.original_cct_nonzero",
+      "alpha_rule": "inherit_positive",
       "datasets": [
         "movielens",
         "kuairand"
@@ -1695,19 +1222,34 @@
       "search_dimensions": [
         "lambda_cct"
       ],
+      "grid": {
+        "lambda_cct": [
+          0,
+          0.01,
+          0.05,
+          0.2,
+          1,
+          5
+        ]
+      },
       "max_dev_configs_per_dataset": 6,
       "development_seeds": [
         2022,
         2023
       ],
+      "max_formal_slots": 10,
       "same_activation_as_matched": true,
       "allow_zero_optimum_alias": true,
       "scientific_comparison": "separate_from_matched"
     },
     {
+      "family_id": "M06",
+      "stage": 3,
       "method_id": "M06",
       "role": "competitive",
       "config_selector": "competitive_selected",
+      "fixed_shape": "HPO_SELECTION.original_cct_nonzero",
+      "alpha_rule": "inherit_positive",
       "datasets": [
         "movielens",
         "kuairand"
@@ -1721,205 +1263,30 @@
       ],
       "epochs": 50,
       "search_dimensions": [
-        "gamma",
-        "beta_h",
-        "rho_ridge"
+        "gamma"
       ],
-      "max_dev_configs_per_dataset": 16,
-      "development_seeds": [
-        2022,
-        2023
-      ],
-      "same_activation_as_matched": true,
-      "allow_zero_optimum_alias": true,
-      "scientific_comparison": "separate_from_matched"
-    },
-    {
-      "method_id": "M07",
-      "role": "competitive",
-      "config_selector": "competitive_selected",
-      "datasets": [
-        "movielens",
-        "kuairand"
-      ],
-      "seeds": [
-        2022,
-        2023,
-        2024,
-        2025,
-        2026
-      ],
-      "epochs": 50,
-      "search_dimensions": [
-        "lambda_cct",
-        "beta_h",
-        "rho_ridge"
-      ],
-      "max_dev_configs_per_dataset": 16,
-      "development_seeds": [
-        2022,
-        2023
-      ],
-      "same_activation_as_matched": true,
-      "allow_zero_optimum_alias": true,
-      "scientific_comparison": "separate_from_matched"
-    },
-    {
-      "method_id": "M08",
-      "role": "competitive",
-      "config_selector": "competitive_selected",
-      "datasets": [
-        "movielens",
-        "kuairand"
-      ],
-      "seeds": [
-        2022,
-        2023,
-        2024,
-        2025,
-        2026
-      ],
-      "epochs": 50,
-      "search_dimensions": [
-        "lambda_cct"
-      ],
+      "grid": {
+        "gamma": [
+          0,
+          0.1,
+          0.25,
+          0.5,
+          1,
+          2
+        ]
+      },
       "max_dev_configs_per_dataset": 6,
       "development_seeds": [
         2022,
         2023
       ],
-      "same_activation_as_matched": true,
-      "allow_zero_optimum_alias": true,
-      "scientific_comparison": "separate_from_matched"
-    },
-    {
-      "method_id": "H01",
-      "role": "competitive",
-      "config_selector": "competitive_selected",
-      "datasets": [
-        "movielens",
-        "kuairand"
-      ],
-      "seeds": [
-        2022,
-        2023,
-        2024,
-        2025,
-        2026
-      ],
-      "epochs": 50,
-      "search_dimensions": [
-        "lambda_cct",
-        "beta_h",
-        "rho_ridge"
-      ],
-      "max_dev_configs_per_dataset": 16,
-      "development_seeds": [
-        2022,
-        2023
-      ],
-      "same_activation_as_matched": true,
-      "allow_zero_optimum_alias": true,
-      "scientific_comparison": "separate_from_matched"
-    },
-    {
-      "method_id": "H02",
-      "role": "competitive",
-      "config_selector": "competitive_selected",
-      "datasets": [
-        "movielens",
-        "kuairand"
-      ],
-      "seeds": [
-        2022,
-        2023,
-        2024,
-        2025,
-        2026
-      ],
-      "epochs": 50,
-      "search_dimensions": [
-        "lambda_cct",
-        "beta_h",
-        "rho_ridge"
-      ],
-      "max_dev_configs_per_dataset": 16,
-      "development_seeds": [
-        2022,
-        2023
-      ],
-      "same_activation_as_matched": true,
-      "allow_zero_optimum_alias": true,
-      "scientific_comparison": "separate_from_matched"
-    },
-    {
-      "method_id": "H03",
-      "role": "competitive",
-      "config_selector": "competitive_selected",
-      "datasets": [
-        "movielens",
-        "kuairand"
-      ],
-      "seeds": [
-        2022,
-        2023,
-        2024,
-        2025,
-        2026
-      ],
-      "epochs": 50,
-      "search_dimensions": [
-        "lambda_cct",
-        "beta_h",
-        "rho_ridge"
-      ],
-      "max_dev_configs_per_dataset": 16,
-      "development_seeds": [
-        2022,
-        2023
-      ],
+      "max_formal_slots": 10,
       "same_activation_as_matched": true,
       "allow_zero_optimum_alias": true,
       "scientific_comparison": "separate_from_matched"
     }
   ],
   "conditional": [
-    {
-      "id": "H20",
-      "stage": 4,
-      "name": "GLOBAL_POOL_WITHIN_CELL_COVARIANCE",
-      "mandatory": false,
-      "trigger_gate": "H20",
-      "datasets": [
-        "movielens",
-        "kuairand"
-      ],
-      "seeds": [
-        2022,
-        2023,
-        2024,
-        2025,
-        2026
-      ],
-      "epochs": 50,
-      "role": "conditional",
-      "backbone": "M3oE_fixed1_vendor",
-      "readouts": [
-        "online",
-        "fixed_ema"
-      ],
-      "config_selector": "cct_selected_nonzero",
-      "settings": {
-        "inherit_arm": "H11",
-        "remove_between_source_mean_terms": true,
-        "extra_source_moment_storage": true
-      },
-      "matched_references": [
-        "H11",
-        "H10"
-      ],
-      "max_formal_slots": 10
-    },
     {
       "id": "G10",
       "stage": 5,
@@ -2467,12 +1834,6 @@
     }
   ],
   "gates": {
-    "H20": {
-      "scope": "per_dataset",
-      "source": "native_selected_5seed_and_claim_plan",
-      "rule": "abs(mean(best_frozen_noncell-C05))>=0.001 and same_direction_seeds>=4, OR intended_independent_MDMT_conditioning_claim",
-      "false_status": "NOT_TRIGGERED"
-    },
     "AUG_PAIR_VIEW": {
       "scope": "per_dataset",
       "source": "paired_factorial_5seed",
@@ -2501,14 +1862,6 @@
       "scope": "both_datasets",
       "source": "final_method_freeze",
       "rule": "CROSS_BACKBONE_triggered AND frozen_final_method.gaussian=true",
-      "false_status": "NOT_TRIGGERED"
-    },
-    "BASELINE_TECHNICAL_HPO": {
-      "scope": "per_baseline_dataset",
-      "source": "baseline_source_and_adapter_audit",
-      "rule": "documented_technical_incompatibility_of_archived_config_with_current_interface_or_numerics OR HyperGate_complete_local_manifest_missing_and_required_upstream_gate_config_absent",
-      "max_configs": 16,
-      "source_protocol": "05 section 8",
       "false_status": "NOT_TRIGGERED"
     }
   },
@@ -2553,25 +1906,30 @@
     }
   ],
   "accounting": {
-    "mandatory_variants": 42,
-    "mandatory_formal_slots": 420,
+    "mandatory_variants": 31,
+    "mandatory_formal_slots": 310,
     "mandatory_stages": {
       "S2": 100,
       "S3": 110,
-      "S4": 120,
+      "S4": 30,
       "S5": 20,
-      "S6": 70
+      "S6": 50
     },
-    "m3oe_variants": 40,
-    "m3oe_total_updates": 690000,
-    "competitive_variants": 13,
-    "competitive_formal_max_slots": 130,
-    "conditional_formal_max_slots": 150,
-    "core_plus_competitive_plus_conditional_max_slots_before_alias": 700,
+    "competitive_stages": {
+      "S3": 50
+    },
+    "stage3_formal_slots_total": 160,
+    "m3oe_variants": 29,
+    "m3oe_total_updates": 500250,
+    "competitive_variants": 5,
+    "competitive_formal_max_slots": 50,
+    "conditional_formal_max_slots": 140,
+    "core_plus_competitive_plus_conditional_max_slots_before_alias": 500,
+    "base_total_max_slots_including_development": 564,
     "development_original_max_slots": 84,
-    "development_competitive_max_slots": 752,
+    "development_competitive_max_slots": 120,
     "development_refinement_base_max_slots": 32,
-    "baseline_optional_hpo_max_slots": 128,
+    "baseline_technical_hpo_max_slots": 0,
     "refinement_additional_intensity_search": "must_predeclare_same_budget_before_execution",
     "online_ema_double_count": false,
     "all_counts_are_planned_not_completed": true

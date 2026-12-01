@@ -1,17 +1,12 @@
 """Preserve original PAIR/A21 identities and isolate the strict-pair adaptation."""
 import copy
-import time
 
 import torch
-from torch.nn import functional as F
 
 from experiments.conditional_history_shared_update_20261122.history_controls import history_config, make_history_optimizer
 from experiments.conditional_information_momentum_20261102_v3 import objectives as legacy_objectives
 from experiments.conditional_information_momentum_20261102_v3 import protocol as legacy
-from experiments.conditional_information_momentum_20261102_v3.boundary_sampler import forward_logits, sample
 from experiments.conditional_information_momentum_20261102_v3.optimizers import shared_name
-
-from .diagnostics import _component_statistics, _group_values, _norm, _scale, gradients, parameter_registry
 
 
 class LegacyPAIRAdapter:
@@ -31,43 +26,12 @@ class LegacyPAIRAdapter:
         if state != self.state_dict():
             raise ValueError("Legacy adapter identity mismatch")
 
-    def step(self, model, optimizer, ema, x, y, row_ids, config, context, *, diagnostics_level=0):
+    def step(self, model, optimizer, ema, x, y, row_ids, config, context):
         legacy_context = dict(context, study="EMA02V2")
-        diagnostic = bool(diagnostics_level and self.features is not None)
-        if diagnostic:
-            started = time.perf_counter()
-            manifest = parameter_registry(model, self.features)
-            named = tuple((n, p) for n, p in model.named_parameters() if p.requires_grad)
-            original = tuple(p.detach().clone() for _, p in named)
-            clone = copy.deepcopy(model)
-            reference = tuple(p for p in clone.parameters() if p.requires_grad)
-            prob, logits = forward_logits(clone, x)
-            bce = F.binary_cross_entropy(prob, y, reduction="mean")
-            counterpart = sample(x[-1].cpu().numpy(), y.cpu().numpy(), optimizer.demand,
-                                 self.config["dynamic"], legacy_context, row_ids)
-            pair_grad = (None,) * len(reference)
-            if counterpart is not None:
-                pos = torch.as_tensor(counterpart["pos"], device=x.device)
-                neg = torch.as_tensor(counterpart["neg"], device=x.device)
-                task, i = counterpart["task"], counterpart["index"]
-                ratio = float(counterpart["w"][i] / counterpart["q"][i])
-                pair_loss = F.softplus(-(logits[pos, task] - logits[neg, task])).mean()
-                pair_grad = _scale(gradients(pair_loss, reference), self.config["lambda_pair"] * ratio)
-            grads = {"BCE": gradients(bce, reference), "PAIR": pair_grad}
-            l1 = _component_statistics(manifest, named, grads)
-            l1["component_absent"] = [name for name, gs in grads.items() if all(g is None for g in gs)]
-            observer_seconds = time.perf_counter() - started
         result = legacy_objectives.train_step(model, optimizer, ema, x, y, row_ids,
-                                              self.config, legacy_context, diagnostic=bool(diagnostics_level))
+                                              self.config, legacy_context, diagnostic=False)
         channel = "OPTIMIZER_HISTORY" if self.method == "C03" else "LEGACY_PAIR"
         result["diagnostics"].update(context=legacy_context, method=self.method, mechanism_channel=channel)
-        if diagnostic:
-            started = time.perf_counter()
-            delta = tuple(p.detach() - before for (_, p), before in zip(named, original, strict=True))
-            l1["actual_update_norm"] = _norm(delta)
-            l1["actual_update_by_group"] = {g: _norm(d) for g, d in _group_values(manifest, named, delta).items()}
-            result["diagnostics"].update(L1=l1, diagnostic_forwards=1,
-                                         observer_seconds=observer_seconds + time.perf_counter() - started)
         return result
 
 

@@ -12,8 +12,7 @@ from experiments.conditional_information_momentum_20261102_v3.vendor.ema02.objec
 from experiments.conditional_information_momentum_20261102_v3.vendor.ema02.protocol import make_optimizer, update_ema
 from experiments.conditional_information_momentum_20261102_v3.vendor.ema02.vendor.gradient_aug_20261031_v2 import objectives as ga31
 from experiments.conditional_information_momentum_20261102_v3.vendor.ema02.vendor.gradient_aug_20261031_v2.vendor_ga31.audited_data import FeatureSchema
-from experiments.cct_20261130_v3 import diagnostics
-from experiments.cct_20261130_v3.controls import ReplayBank, balanced_events, build_history_term, pooled_positions
+from experiments.cct_20261130_v3.controls import ReplayBank, build_history_term
 from experiments.cct_20261130_v3.history import CCTHistory, bias_den, make_event
 from experiments.cct_20261130_v3.legacy_adapters import CollapsedMatchedOptimizer
 from experiments.cct_20261130_v3.objectives import cell_losses, forward_with_logits, make_training_parts
@@ -67,7 +66,7 @@ def config(method, **kwargs):
     values = dict(dataset="movielens", method_id=method, seed=2022, r_ema=.9828205985452511,
                   gaussian_kappa=.05, lr=.01, weight_decay=.0001, projection_salt=0,
                   alpha_pair=.05, lambda_cct=.2, K=8, M=16, beta_h=.99, rho_ridge=.01,
-                  control="SIGNED", gamma=0., eps_w=1e-12, eta_var=0., history_group="CELL", scope=[],
+                  control="SIGNED", gamma=0., eps_w=1e-12, eta_var=0., history_group="CELL",
                   gaussian=False, augmented_margin=False, aggregation="equal")
     return dict(values, **kwargs)
 
@@ -91,15 +90,12 @@ def test_projection_and_pair_reference(fixture):
     x, y, rows, bundle = fixture
     schema = ProjectionSchema.from_features(bundle.features)
     p = FixedSignProjector(schema, bundle.dataset, 2022, 32)
-    salt = FixedSignProjector(schema, bundle.dataset, 2022, 32, 1)
     longer = FixedSignProjector(schema, bundle.dataset, 2022, 64)
     sign = p.sign_columns(torch.arange(schema.width))
     torch.testing.assert_close(sign, longer.sign_columns(torch.arange(schema.width))[:, :32], atol=0, rtol=0)
-    for projector in (p, salt):
-        digest = hashlib.sha256(f"CCT-RP-v1|movielens|{schema.schema_hash}|2022|{projector.salt}|0|0".encode())
-        expected = [1 if ((digest.digest()[k // 8] >> (k % 8)) & 1) else -1 for k in range(32)]
-        assert projector.sign_columns(torch.tensor(0)).tolist() == expected
-    assert not torch.equal(sign, salt.sign_columns(torch.arange(schema.width)))
+    digest = hashlib.sha256(f"CCT-RP-v1|movielens|{schema.schema_hash}|2022|0|0|0".encode())
+    expected = [1 if ((digest.digest()[k // 8] >> (k % 8)) & 1) else -1 for k in range(32)]
+    assert p.sign_columns(torch.tensor(0)).tolist() == expected
     onehot = torch.cat((F.one_hot(x[0].long(), 8), x[1, :, None], F.one_hot(x[-1].long(), 3)), 1)
     reference = onehot.double() @ (sign.double() / np.sqrt(32))
     torch.testing.assert_close(p.project_rows(x.T), reference, **D64)
@@ -215,24 +211,9 @@ def test_control_sign_stop_gradient_and_loss_oracles():
         assert not bool(term.a.any())
 
 
-def test_balanced_clock_support_and_replay(fixture):
+def test_replay_bank_ages(fixture):
     x, y, rows, bundle = fixture
     pairs = sample_cell_pairs(x, y, rows, CTX, 256)
-    by_method = {}
-    psi = {cell: torch.zeros((256, 3), dtype=torch.float64) + cell for cell in pairs}
-    q = {cell: torch.arange(256, dtype=torch.float64) / 256 for cell in pairs}
-    for mode, size in (("CELL", 252), ("GLOBAL", 42), ("DOMAIN", 126), ("TASK", 84)):
-        inc = pooled_positions(mode, pairs, CTX)
-        assert all(sum(map(len, values.values())) == 252 for values in inc.values())
-        for row in inc.values():
-            assert all(len(positions) == size for positions in row.values())
-        by_method[mode] = [sorted(j for row in inc.values() for j in row.get(c, [])) for c in pairs]
-        pending, side, support = balanced_events(mode, pairs, psi, q, CTX, within=(mode == "GLOBAL"))
-        assert len(side) == (36 if mode == "GLOBAL" else 0)
-        assert len(pending) == 6 and sum(s["pair_count"] for s in support.values()) == 1512
-    assert by_method["CELL"] == by_method["GLOBAL"] == by_method["DOMAIN"] == by_method["TASK"]
-    invalid = {c: p for c, p in pairs.items() if c < 5}
-    assert pooled_positions("GLOBAL", invalid, CTX) == {}
     bank = ReplayBank(bundle, 0.)
     assert bank.sample(pairs, CTX, torch.device("cpu")) == ({}, {})
     bank.write(pairs, CTX)
@@ -244,7 +225,7 @@ def test_balanced_clock_support_and_replay(fixture):
 @pytest.mark.parametrize("method,gaussian,alpha", [("C00", False, 0.), ("C01", True, 0.), ("C02", False, .05)])
 def test_exact_clean_gaussian_and_strict_pair_paths(fixture, method, gaussian, alpha):
     x, y, rows, bundle = fixture
-    reference, model = SmallModel(), None
+    reference = SmallModel()
     model = copy.deepcopy(reference)
     ref_ema, ema = (copy.deepcopy(v).requires_grad_(False) for v in (reference, model))
     cfg = config(method, gaussian=gaussian, alpha_pair=alpha, lambda_cct=0.)
@@ -276,17 +257,12 @@ def test_exact_clean_gaussian_and_strict_pair_paths(fixture, method, gaussian, a
         assert_tree(ref_ema.state_dict(), ema.state_dict())
 
 
-def test_cct_update_old_before_new_and_observer_parity(fixture, monkeypatch):
+def test_cct_update_old_before_new(fixture):
     x, y, rows, bundle = fixture
-    monkeypatch.setattr(diagnostics, "parameter_registry", lambda model, features: dict(
-        records=[dict(name=n, group="OTHER", start=0, stop=p.numel()) for n, p in model.named_parameters()],
-        counts={"OTHER": sum(p.numel() for p in model.parameters())}))
     cfg = config("C05")
-    original, traced = SmallModel(), None
-    traced = copy.deepcopy(original)
-    original_ema, traced_ema = (copy.deepcopy(m).requires_grad_(False) for m in (original, traced))
+    original = SmallModel()
+    original_ema = copy.deepcopy(original).requires_grad_(False)
     opt_a, adapter_a = make_training_parts(original, cfg, bundle)
-    opt_b, adapter_b = make_training_parts(traced, cfg, bundle)
     for step in (1, 2):
         context = dict(CTX, global_step=step)
         pairs = sample_cell_pairs(x, y, rows, context, cfg["M"])
@@ -295,20 +271,12 @@ def test_cct_update_old_before_new_and_observer_parity(fixture, monkeypatch):
             pre_margin = cell_losses(pre_logits, pairs)
         before = adapter_a.state_dict()["history"]
         obs_a = adapter_a.step(original, opt_a, original_ema, x, y, rows, cfg, context)
-        obs_b = adapter_b.step(traced, opt_b, traced_ema, x, y, rows, cfg, context, diagnostics_level=2 if step == 2 else 0)
-        assert obs_a["loss"] == obs_b["loss"]
         state = adapter_a.state_dict()["history"]
         for c in pairs:
             expected_q = 0.99 * before["raw"][1][c] + .01 * (pre_margin[c].double().sigmoid() - 1).mean()
             torch.testing.assert_close(state["raw"][1][c], expected_q, **D64)
             assert obs_a["diagnostics"]["history_events"][c]["old_clock"] == step - 1
-        assert_tree(original.state_dict(), traced.state_dict())
-        assert_tree(opt_a.state_dict(), opt_b.state_dict())
-        assert_tree(original_ema.state_dict(), traced_ema.state_dict())
-        assert_tree(adapter_a.state_dict(), adapter_b.state_dict())
     assert obs_a["diagnostics"]["cells"][0]["rms_a"] > 0
-    assert obs_b["diagnostics"]["L2"]["on_matches_actual"]
-    assert obs_b["diagnostics"]["L2"]["marginal_update_norm"] > 0
 
 
 def test_p_q_equal_over_32_successful_updates(fixture, monkeypatch):
@@ -321,7 +289,6 @@ def test_p_q_equal_over_32_successful_updates(fixture, monkeypatch):
     ema_q, ema_p = (copy.deepcopy(m).requires_grad_(False) for m in (model_q, model_p))
     opt_q, adapter_q = make_training_parts(model_q, cfg, bundle)
     opt_p, adapter_p = make_training_parts(model_p, cfg, bundle)
-    max_errors = dict(raw_shift=0., slopes=0., coefficient=0., gradient=0., parameter=0., prediction=0.)
     for step in range(1, 33):
         labels = y if step % 7 else torch.ones_like(y)
         context = dict(CTX, global_step=step)
@@ -332,19 +299,12 @@ def test_p_q_equal_over_32_successful_updates(fixture, monkeypatch):
         for c in range(6):
             history_q, history_p = adapter_q.history, adapter_p.history
             delta = torch.tensor(bias_den(cfg["beta_h"], history_q.counts[c]), dtype=torch.float64)
-            raw_shift = history_p.raw.q[c] - history_q.raw.q[c]
-            torch.testing.assert_close(raw_shift, delta, **D64)
+            torch.testing.assert_close(history_p.raw.q[c] - history_q.raw.q[c], delta, **D64)
             torch.testing.assert_close(history_p.raw.psiq[c] - history_q.raw.psiq[c], history_q.raw.psi[c], **D64)
             qfit, pfit = history_q.read(c, .01), history_p.read(c, .01)
             torch.testing.assert_close(qfit.slope, pfit.slope, **D64)
-            max_errors["raw_shift"] = max(max_errors["raw_shift"], float((raw_shift - delta).abs()))
-            max_errors["slopes"] = max(max_errors["slopes"], float((qfit.slope - pfit.slope).abs().max()))
-            if c in a["diagnostics"]["cells"]:
-                max_errors["coefficient"] = max(max_errors["coefficient"],
-                    abs(a["diagnostics"]["cells"][c]["rms_a"] - b["diagnostics"]["cells"][c]["rms_a"]))
         assert a["loss"] == pytest.approx(b["loss"], abs=1e-6)
         torch.testing.assert_close(a["pred"], b["pred"], **D32)
-        max_errors["prediction"] = max(max_errors["prediction"], float((a["pred"] - b["pred"]).abs().max()))
         assert_tree(model_q.state_dict(), model_p.state_dict(), exact=False)
         assert_tree(opt_q.state_dict(), opt_p.state_dict(), exact=False)
         assert_tree(ema_q.state_dict(), ema_p.state_dict(), exact=False)
@@ -352,9 +312,6 @@ def test_p_q_equal_over_32_successful_updates(fixture, monkeypatch):
             torch.testing.assert_close(ema_q(x), ema_p(x), **D32)
             for pq, pp in zip(model_q.parameters(), model_p.parameters(), strict=True):
                 torch.testing.assert_close(pq.grad, pp.grad, **D32)
-                max_errors["gradient"] = max(max_errors["gradient"], float((pq.grad - pp.grad).abs().max()))
-                max_errors["parameter"] = max(max_errors["parameter"], float((pq - pp).abs().max()))
-    print(f"p/q 32-step maximum absolute errors {max_errors}")
 
 
 def test_c07_ratio_one_and_strict_pair(fixture):
@@ -413,7 +370,7 @@ def test_legacy_original_step_parity(fixture, method):
         assert adapter.state_dict() == before
 
 
-def test_fixed1_raw_route_scope_and_parameter_updates(fixture):
+def test_fixed1_raw_route(fixture):
     from experiments.conditional_information_momentum_20261102_v3.vendor.ema02.vendor.gradient_aug_20261031_v2.views import make_model
 
     x, y, rows, bundle = fixture
@@ -421,29 +378,6 @@ def test_fixed1_raw_route_scope_and_parameter_updates(fixture):
     pred, logits = forward_with_logits(model, x)
     torch.testing.assert_close(pred, logits.sigmoid(), **D32)
     assert all(not tower._forward_hooks for tower in model.tower)
-    registry = diagnostics.parameter_registry(model, bundle.features)
-    assert sum(registry["counts"].values()) == sum(p.numel() for p in model.parameters())
-    for groups, allowed in ((["EMBED", "STAR_SKIP", "EXPERT"], {"EMBED", "STAR_SKIP", "EXPERT"}),
-                            (["EMBED"], {"EMBED"}), (["STAR_SKIP", "EXPERT"], {"STAR_SKIP", "EXPERT"}),
-                            (["D0", "D1", "D2"], {"D0", "D1", "D2"}),
-                            (["ALL_DT", "T0", "T1"], {"T0", "T1", *(f"DT{d}{t}" for d in range(3) for t in range(2))})):
-        mask = diagnostics.parameter_masks(model, bundle.features, groups)
-        count = sum(part.stop - part.start for v in mask for part in v)
-        assert count == sum(registry["counts"][group] for group in allowed)
-    cfg = config("P05", scope=["T0", "T1", "ALL_DT"])
-    opt, adapter = make_training_parts(model, cfg, bundle)
-    ema = copy.deepcopy(model).requires_grad_(False)
-    pairs = sample_cell_pairs(x, y, rows, CTX, 4)
-    direction = tuple(torch.ones_like(p) * 1e-3 for p in model.parameters())
-    assert all(torch.isfinite(v).all() for v in diagnostics._training_jvp(model, x, pairs, direction).values())
-    adapter.step(model, opt, ema, x, y, rows, cfg, CTX)
-    value = adapter.step(model, opt, ema, x, y, rows, cfg, dict(CTX, global_step=2), diagnostics_level=1)
-    observed = value["diagnostics"]["L1"]["parameter_groups"]
-    for group, entry in observed.items():
-        if group.startswith(("T", "DT")):
-            assert entry["norms"]["HISTORY"] > 0
-        else:
-            assert entry["norms"]["HISTORY"] == 0
     with pytest.raises(IndexError):
         forward_with_logits(model, x[:1])
     assert all(not tower._forward_hooks for tower in model.tower)
@@ -472,7 +406,6 @@ def test_restored_history_state_and_pair_identity(fixture):
         value_b = adapter_b.step(model_b, opt_b, ema_b, x, y, rows, cfg, context)
         assert value["loss"] == value_b["loss"]
         assert value["diagnostics"]["cells"] == value_b["diagnostics"]["cells"]
-        assert "lagged_prequential" in value["diagnostics"]["cells"][0]
     assert_tree(model.state_dict(), model_b.state_dict())
     assert_tree(optimizer.state_dict(), opt_b.state_dict())
     assert_tree(ema.state_dict(), ema_b.state_dict())

@@ -469,7 +469,7 @@ g_{\mathrm{CCT},c}=\frac1{M_c}\sum_j a_jJ_j
 \tag{9.4}
 \]
 
-（跨格参数共享还会增加其他格的项）。在普通完整可微图中二者相同，单对自身项为 `−eta*lambda*a_j*||J_j||²/(G_t M_c)`，交叉项仍可改变实际 margin 变化。当前 fixed1 的 gate 输入保留 `embedding.detach()`；重新前向时 gate 的数值输入仍会随参数改变，因此 `J_fwd` 与 `J_train` 可以不同。正式机制分析同时报告标量导数、训练图梯度及同状态真实 Adam 后的 shadow-forward，分别回答三个不同问题。`J_train·Delta theta` 与真实 margin 变化的差可包含 stop-gradient 路径响应，不能全部归为二阶非线性余项。
+（跨格参数共享还会增加其他格的项）。在普通完整可微图中二者相同，单对自身项为 `−eta*lambda*a_j*||J_j||²/(G_t M_c)`，交叉项仍可改变实际 margin 变化。当前 fixed1 的 gate 输入保留 `embedding.detach()`；重新前向时 gate 的数值输入仍会随参数改变，因此 `J_fwd` 与 `J_train` 可以不同。此性质用于解释训练图局部方向与重前向margin响应的差异；本方案不执行同状态Adam shadow-forward。除M02在 [06](06_MECHANISM_ANALYSIS.md) 规定的最多五个锚点外，不测量完整轨迹梯度剂量。`J_train·Delta theta` 与真实 margin 变化的差可包含 stop-gradient 路径响应，不能全部归为二阶非线性余项。
 
 ### 9.3 普通 pair 与 CCT 的辅助反转阈值
 
@@ -649,7 +649,7 @@ L_{\mathrm{CONF},c}=\frac1{M_c}\sum_j a_j^{\mathrm{conf}}m_j.
 \tag{12.5}
 \]
 
-保持系数多重集合、均值和 RMS，打破系数与具体 pair 的对应。固定当前 `J,a` 时，`E_pi[g_shuffle]=0`；但某次 shuffle 的梯度范数可与原始梯度不同，Adam 的期望更新也不能由该零均值直接推出。必须记录实际梯度剂量，不能只用系数 RMS 代替。
+保持系数多重集合、均值和 RMS，打破系数与具体 pair 的对应。固定当前 `J,a` 时，`E_pi[g_shuffle]=0`；但某次 shuffle 的梯度范数可与原始梯度不同，Adam 的期望更新也不能由该零均值直接推出。因此M02不能仅以系数RMS解释实际作用。按 [06](06_MECHANISM_ANALYSIS.md) 在最多五个固定锚点，对同状态且含相同 $\lambda$ 的C05原系数项与M02置换项梯度作有限比较；$\lambda=0$ 不探针。本方案不记录逐步梯度剂量，也不构造Adam shadow反事实。
 
 ### 12.6 等年龄历史 pair 重放 REPLAY
 
@@ -710,7 +710,7 @@ L_{\mathrm{NONNEG}}=L_{\mathrm{BCE}}+
 \tag{12.9}
 \]
 
-此臂 `lambda=0`，由 `gamma` 调节历史使用强度。总名义 pair 质量保持 `alpha`，`gamma=0` 精确回到 `PAIR_CCT`；任何 pair 的辅助导数都为 `alpha*w_j*(p_j−1)≤0`。这样直接比较历史关联的非负使用与原始 signed 使用，避免额外增加一份统一 pair 质量。`w` 的 RMS 归一化只属于本控制，不反馈到原始 CCT。跨使用方式的实际梯度剂量及等预算调参按 04/05/06 记录。
+此臂 `lambda=0`，由 `gamma` 调节历史使用强度。总名义 pair 质量保持 `alpha`，`gamma=0` 精确回到 `PAIR_CCT`；任何 pair 的辅助导数都为 `alpha*w_j*(p_j−1)≤0`。这样直接比较历史关联的非负使用与原始 signed 使用，避免额外增加一份统一 pair 质量。`w` 的 RMS 归一化只属于本控制，不反馈到原始 CCT。`M06` 的 matched 配置固定 `gamma=1`；competitive family按05在六个gamma候选中开发选参，不做逐步梯度剂量匹配。
 
 ### 12.9 反向传输 REVERSE
 
@@ -719,7 +719,7 @@ L_{\mathrm{REVERSE}}=L_{\mathrm{BCE}}+\alpha L_{\mathrm{PAIR}}-\lambda L_{\mathr
 \tag{12.10}
 \]
 
-同状态、同历史、同 pair、同 `lambda` 时，历史辅助梯度恰为原梯度的相反数，范数严格相同。完整训练后两臂历史和 Adam 状态会因轨迹不同而分化；这些分化是长期处理效应的一部分。记录同状态诊断和完整训练各自的梯度剂量，不能把参数更新范数也宣称为自动相同。
+同状态、同历史、同 pair、同 `lambda` 时，历史辅助梯度恰为原梯度的相反数，范数严格相同。完整训练后两臂历史和 Adam 状态会因轨迹不同而分化；这些分化是长期处理效应的一部分。该恒等式是解析结论；本方案不为M07增加独立梯度探针，也不从参数更新范数推断局部梯度范数。
 
 ### 12.10 自然格质量聚合 NATURAL_MASS
 
@@ -745,7 +745,7 @@ L_{\mathrm{VAR},c}=\frac1{2M_c}\sum_j(m_j-\bar m_c)^2,
 \tag{12.12}
 \]
 
-完整目标为 `L_BCE + alpha L_PAIR + eta_var mean_c L_VAR,c`。M08 的 matched 配置使用 `eta_var=lambda*`；competitive 配置从 05 的同一允许强度集合选择并冻结。方差项按普通 autograd 求导；均值导数自动抵消，不需要把中心化 margin detach。该控制压缩当前 margin 分布，而 CCT 沿旧历史输入关联方向调节当前协方差。通过开发阶段冻结的强度候选和同状态梯度剂量对照，判断简单分数压缩能否解释主要收益；不在原始 CCT 内按步强制改写 lambda。
+完整目标为 `L_BCE + alpha L_PAIR + eta_var mean_c L_VAR,c`。M08 的 matched 配置使用 `eta_var=lambda*`，不单独开展competitive超参数搜索。方差项按普通 autograd 求导；均值导数自动抵消，不需要把中心化 margin detach。该控制压缩当前 margin 分布，而 CCT 沿旧历史输入关联方向调节当前协方差。按 matched 结果与M08已注册目标解释，不新增逐步梯度剂量对照。
 
 ## 13. 历史组织方式与 MDMT 条件化
 
@@ -768,7 +768,7 @@ g_{\mathrm{task}}(d,u)=u.
 
 只推进一次 `k_g`，之后按同样的 raw EMA、偏差修正和岭回归读取 `beta_g`。当前仍在每个原域任务对内中心化并聚合：`a_(c,j)=(psi_(c,j)−bar(psi_c))^T beta_(g(c))`。这使历史组织变化与当前 pair 定义、当前格质量变化分开。
 
-原生 pooling 的统计支持和容量随粒度变化：全局/域/任务/域任务分别有 1/3/2/6 份四矩状态，单份事件中的 pair 支持也不同。04/06 的 `H10–H13` 使用共同 bank、共同 clock、相同总支持和相同 predictor 容量来检查这些差异：每个源格在当前 256 个位置中固定取 252 个，共享给六个目标 predictor；全局/域/任务/域任务分别采用 `6×42`、`2×126`、`3×84`、`1×252` 的来源分配。它们是明确登记的支持匹配对照，其缺格处理、bank 规则和时钟见 04/06；原始 CCT 仍按本格有效事件时钟和 256 个 pair 的四矩定义执行。将全部格按某个固定循环顺序逐个写入同一全局 EMA 会使后写格更年轻，形成顺序偏置，不能实现式 (13.2)。
+原生 pooling 的统计支持和容量随粒度变化：全局/域/任务/域任务分别有 1/3/2/6 份四矩状态，单份事件中的 pair 支持也不同。将全部格按某个固定循环顺序逐个写入同一全局 EMA 会使后写格更年轻，形成顺序偏置，因此必须按式 (13.2) 在当前步先混合事件矩再单次写入。本精简方案直接以原生四粒度（`GLOBAL/DOMAIN/TASK/CELL`）的五 seed Validation selected AUC/LogLoss 与成本作为算法粒度选择依据，不运行冗余的 252 位置分块路由对照。
 
 跨格斜率比较共用同一个 `R`，同时记录各格 `C`、`b`、ridge 强度和支持量；斜率差异兼有真实关联差异与有限样本拟合差异。若较粗历史在选点收益、保护和成本上更好，最终方法采用较粗历史；域任务粒度不享有预设优先资格。
 

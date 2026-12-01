@@ -32,12 +32,11 @@
 | 原PAIR不是CCT每步六格当前配对 | `V3/boundary_sampler.py`、`THREE/macro_pair_sampler.py` | 建独立PAIR_CCT；C03/C04原样与C07适配明确分开 |
 | Clean自然BCE的reduction运算顺序与旧非零PAIR不同 | `GA31/objectives.py`、`V3/objectives.py` | 零机制快路保持原Clean，旧A21保留源语义 |
 | Gaussian存在row-key和batch/step-key不同来源 | `GA31/views.py`、EXP083 `a_step.py` | 本轮固定EXP083 G0，不跨噪声身份复用旧指标 |
-| A21主要在S_DENSE使用collapsed历史梯度，自定义Adam分子 | `HISTORY/history_controls.py`、`V3/optimizers.py` | CCT保持原生Adam；C07适配同PAIR，P03定位作用范围 |
-| 任务专有参数实际存在 | fixed1 `task_expert.t.*`及参数registry | P05包含T0/T1和全部DT，而非仅六格tower |
-| fixed1存在stop-gradient路径 | `reference.py` gate输入detach | 分开训练图Jacobian和真实前向变化，不把差都解释成高阶误差 |
+| A21主要在S_DENSE使用collapsed历史梯度，自定义Adam分子 | `HISTORY/history_controls.py`、`V3/optimizers.py` | CCT保持原生Adam；C07适配同PAIR用于同采样条件比较 |
+| fixed1存在stop-gradient路径 | `reference.py` gate输入detach | 保留原始训练计算图与gate detach行为 |
 | EXP080 A21与EXP083 B1是同身份Validation精确复现 | 02/03中的对应实验和复用记录 | KR Validation负与旧Test正分别成立，不能虚构不同PAIR解释，也不能算十seed |
 | 当前LL不是epsilon概率裁剪 | `BACKBONE/metrics.py` | FP64的log/log1p各以−100截底；08已逐式固定 |
-| named RAM不依赖writer寿命 | `THREE/ram_state.py` | track=False，实际读回判断；complete保留selected compact，无需新guardian |
+| named RAM不依赖writer寿命 | `THREE/ram_state.py` | track=False，实际读回判断；complete仅保留selected compact模型 |
 | main基线报告未复制原实现 | 2026-11-03 overnight AB报告首段及main文件树 | 先本地manifest恢复，缺失才依官方SHA重构，旧成绩不冒充本轮结果 |
 
 以上均为已核实实现/历史事实。CCT能否取得增益、signed是否优于非负、细格是否优于共享历史以及三机制能否互补，仍是04完整训练要回答的研究问题。
@@ -77,8 +76,8 @@
 
 版本相关API按项目PyTorch 2.9官方文档核验：[Adam](https://docs.pytorch.org/docs/2.9/generated/torch.optim.Adam.html)、[torch.linalg.cholesky_ex](https://docs.pytorch.org/docs/2.9/generated/torch.linalg.cholesky_ex.html)。CCT复用普通coupled Adam；协方差用FP64、对称化及Cholesky solve，不构造显式inverse，不改变优化器基本形式。
 
-## 6. 独立方案审阅
+## 6. 规划精简与静态校验
 
-独立reviewer不撰写核心方案，检查上传要求、数学、源码身份、对照、公平预算、选点、RAM与Test边界。完整记录见 [11_PLAN_REVIEW.md](11_PLAN_REVIEW.md)。最终版本已落实的主要修正包括：P05真实任务参数；统一CLI；强替代方法可独立选择历史尺度/岭参数且获得同等配置预算；named RAM与selected-prestep生命周期；精确LL；β/slope与交叉协方差b的区分；谱诊断只在抽样步；NONNEG通过真实loss差定义历史作用。
+完整审阅与去过度防御精简说明见 [11_PLAN_REVIEW.md](11_PLAN_REVIEW.md)。本精简版聚焦于验证 CCT 算法正确性与 AUC/LogLoss 实际性能，已移除重型 L2 Adam shadow / Parquet 机制导出、H10–H13/H20、P01–P05、S06/S07 以及无差别 13 臂 16 点 competitive HPO。
 
-机器验收由 [validate_plan.py](validate_plan.py) 检查JSON语法、矩阵ID、阶段数量、seeds、核心/competitive计数、引用、来源覆盖和条件定义；该脚本不会访问数据、加载模型或训练。其通过表示交付规划内部一致，正式实现仍须完成03列出的正确性测试和独立代码review。
+机器验收由 [validate_plan.py](validate_plan.py) 检查 JSON 语法、矩阵 ID、阶段数量、seeds、核心/competitive 计数、引用与来源清单；运行核心单元测试使用 `python -m experiments.cct_20261130_v3.cli check --unit-only`。

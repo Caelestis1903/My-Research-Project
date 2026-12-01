@@ -1,5 +1,4 @@
 import json
-from pathlib import Path
 
 import numpy as np
 import pytest
@@ -7,9 +6,10 @@ import pytest
 from experiments.cct_20261130_v3 import reporting
 from experiments.cct_20261130_v3.cli import _argv_parser
 from experiments.cct_20261130_v3.evaluation import metrics, select_curve
-from experiments.cct_20261130_v3.protocol import PLAN, RunSpec, load_plan, resolve_config
-from experiments.cct_20261130_v3.selection import _candidate, _trials_advance
-from experiments.cct_20261130_v3.supervisor import CCT_RESIDENCY_LIMIT, admission
+from experiments.cct_20261130_v3.protocol import (COMPETITIVE_CANDIDATES, EXCLUDED_DEFENSIVE_ARMS, PLAN,
+                                                  RunSpec, load_plan, resolve_config)
+from experiments.cct_20261130_v3.selection import _candidate, _competitive_specs, _trials_advance
+from experiments.cct_20261130_v3.supervisor import CCT_RESIDENCY_LIMIT, admission, supervise
 
 
 def _score(auc, loss):
@@ -76,6 +76,27 @@ def test_physical_identity_and_unresolved_numeric_config():
         resolve_config(protocol, arms["C05"], "movielens", {"gradient_clip": .5})
 
 
+def test_hpo_logical_slots_keep_shared_physical_trajectory():
+    protocol, matrix, _, _ = load_plan(PLAN)
+    arms = {row["id"]: row for row in matrix["core"]}
+    config = resolve_config(protocol, arms["C05"], "movielens", {"alpha_pair": .05, "lambda_cct": .2})
+    data = dict(data_hash="verified", schema_hash="schema")
+    original = RunSpec.make(arms["C05"], "dev", "movielens", 2022, config, "src", data, "scope",
+                            logical_family="original", candidate_id="candidate-a")
+    competitive = RunSpec.make(dict(arms["C05"], stage=3), "dev", "movielens", 2022, config,
+                               "src", data, "scope", logical_family="competitive:C05",
+                               candidate_id="candidate-b")
+    assert original.run_id == competitive.run_id
+    assert original.slot_id != competitive.slot_id
+
+
+def test_competitive_hpo_uses_registered_six_point_families():
+    protocol, matrix, _, _ = load_plan(PLAN)
+    rows = _competitive_specs(protocol, matrix)
+    assert {row[0]["method_id"] for row in rows} == {"C05", "C06", "M03", "M04", "M06"}
+    assert all(len(row[2]) == 6 for row in rows)
+
+
 def test_registered_strength_search_and_ties():
     protocol, *_ = load_plan(PLAN)
     configured = {}
@@ -90,6 +111,18 @@ def test_registered_strength_search_and_ties():
     assert done["positive"]["values"] == dict(lambda_cct=.01, beta_h=.9, rho_ridge=1.0)
     settings = {"lambda_cct": .2}
     assert _candidate(settings) == _candidate(dict(settings))
+
+
+def test_defensive_arms_and_shuffle_hpo_excluded():
+    _, matrix, _, _ = load_plan(PLAN)
+    assert {"H10", "H11", "H12", "H13", "H20", "P01", "P02", "P03", "P04", "P05", "S06", "S07"} <= EXCLUDED_DEFENSIVE_ARMS
+    assert "M02" not in COMPETITIVE_CANDIDATES
+    assert "M00" not in COMPETITIVE_CANDIDATES
+    assert "M01" not in COMPETITIVE_CANDIDATES
+    assert {"C05", "C06", "M03", "M04", "M06"} == COMPETITIVE_CANDIDATES
+    comps = list(reporting._comparisons(matrix))
+    assert all(m not in EXCLUDED_DEFENSIVE_ARMS and r not in EXCLUDED_DEFENSIVE_ARMS
+               for m, _, r, _ in comps)
 
 
 def test_card_admission_and_oom_capacity_fit():
@@ -129,8 +162,8 @@ def test_test_guard_fails_before_any_state_or_test_call(tmp_path, monkeypatch):
     roster.write_text(json.dumps(exact))
     reporting._freeze(frozen, dict(status="VALIDATION_COMPLETE_TEST_PENDING_AUTHORIZATION",
                                    exact_test_roster_hash=reporting.digest(exact)))
-    auth.write_text(json.dumps(dict(study_id=reporting.STUDY, freeze_hash="stale", message_role="user",
-                                    test_authorized=True)))
+    auth.write_text(json.dumps(dict(study_id=reporting.STUDY, freeze_hash="stale",
+                                    authorization_id="auth-1", test_authorized=True)))
     with pytest.raises(ValueError, match="Explicit user authorization"):
         reporting.evaluate_test(tmp_path, roster, frozen, auth, tmp_path)
     assert calls == []
@@ -141,12 +174,24 @@ def test_only_seven_public_commands():
         "audit", "check", "roster", "run", "select-hparams", "analyze", "evaluate-test"}
 
 
-def test_registered_factorials_and_conditional_history_gate(tmp_path):
+def test_run_advance_has_stage_cutoff_and_supervised_mode():
+    args = _argv_parser().parse_args(["run", "--advance", "--through-stage", "3", "--supervised"])
+    assert args.command == "run"
+    assert args.advance is True
+    assert args.through_stage == 3
+    assert args.supervised is True
+
+
+def test_supervisor_rejects_empty_job_list(tmp_path):
+    with pytest.raises(ValueError, match="empty roster"):
+        supervise(tmp_path, [], PLAN)
+
+
+def test_registered_factorials_and_conditional_gate(tmp_path):
     _, matrix, _, _ = load_plan()
     dataset = "movielens"
     scores = {}
-    levels = {"C00": .69, "C01": .70, "C02": .69, "C05": .70, "G01": .70, "G00": .713,
-              "H01": .7012, "H02": .70, "H03": .699}
+    levels = {"C00": .69, "C01": .70, "C02": .69, "C05": .70, "G01": .70, "G00": .713}
     for seed in reporting.FORMAL_SEEDS:
         for arm, auc in levels.items():
             for readout in ("online", "fixed_ema"):
@@ -155,5 +200,5 @@ def test_registered_factorials_and_conditional_history_gate(tmp_path):
     assert {r["factorial_id"] for r in summary} == {"TOTAL_PACKAGE", "HISTORY_COMPONENT"}
     assert all(r["n"] == 5 for r in summary)
     gates = reporting._numerical_gates(tmp_path, scores, [dataset], seeds)["gates"]
-    assert gates["H20"][dataset]["status"] == "TRIGGERED"
     assert gates["AUG_PAIR_VIEW"][dataset]["status"] == "TRIGGERED"
+    assert "H20" not in gates

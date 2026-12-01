@@ -4,7 +4,7 @@
 
 本文件把原始 CCT 的公式落实为代码接口、状态、执行顺序及验收条件。下一阶段 Codex 在独立 coder 完成实现、独立 reviewer 通过后，由当前会话监督的 runner 执行训练。本次交付完成设计；训练阶段、实验编号、超参数搜索与科学判定分别使用 [04](04_EXPERIMENT_MATRIX.md)、[05](05_HYPERPARAMETER_PROTOCOL.md)、[07](07_EXECUTION_RUNBOOK.md)、[08](08_EVALUATION_AND_DECISION.md)。公式定义以 [02](02_CCT_MATHEMATICAL_SPECIFICATION.md) 为准。
 
-源码核验基准为仓库 `main` 的提交 `c438e2153d057f233d04a5ebe236ef861f7a0219`。以下源码定位均已在此提交核对。执行前生成新源码清单，保留来源提交、每个依赖文件 SHA-256、配置哈希与数据哈希；只读取 `main` 中已归档的历史实现。
+源码核验基准 `c438e2153d057f233d04a5ebe236ef861f7a0219` 用作历史定位。每个实际运行的执行身份另行递归记录导入依赖目录中的 `.py/.json/.yaml/.yml` 相对路径和内容 SHA-256；Git HEAD仅是溯源字段，不代替工作树内容哈希。依赖根为 `experiments/conditional_history_shared_update_20261122`、`experiments/conditional_information_momentum_20261102_v3`、`experiments/three_directions_20261128`；每个根必须存在且至少包含一个受支持文件，否则当前本地源码不完整，运行不能创建来源收据。新包核心和baselines仍纳入内容hash。配置与数据hash独立记录。
 
 本文件统一使用：`beta_h` 为历史统计衰减，`r_ema` 为模型参数 EMA，`rho_ridge` 为正岭系数，`alpha_pair` 为普通配对项权重，`lambda_cct` 为传输项权重。历史 `rho`/`lambda_pair` 字段只在旧实现适配器边界转换，避免三个完全不同的系数共用变量名。
 
@@ -37,7 +37,7 @@
 | `THREE/protocol.py::load_train_validation` | 验证只读 Train/Validation cache、行 ID、encoder/scaler、数组及人口哈希；不加载 Test。新入口沿用该契约。 |
 | `EMA02/evaluate.py::evaluate, metrics`；`HISTORY/runner.py::select` | 六格指标及 Macro、Domain/Task Macro、traffic 与 pooled；严格 `score > best` 更新，精确并列保留最早轮。 |
 | `THREE/ram_state.py`；`THREE/runner.py::_restore`；`HISTORY/state.py::capture, commit, restore` | 完整状态驻 RAM、提交后读回核验、model/optimizer/EMA/loader/RNG 恢复。新适配器增加 CCT 状态。 |
-| `HISTORY/b_virtual.py::registry, virtual_step` | 固定模型参数坐标分组与原生 Adam 同状态克隆，可复用到 CCT 诊断；保持 `grad=None` 身份。 |
+| `HISTORY/b_virtual.py::registry, virtual_step` | 历史工具中的参数分组与Adam克隆；M02梯度探针不调用该克隆工具。 |
 
 源码链接：[固定模型及预处理](https://github.com/Caelestis1903/My-Research-Project/tree/c438e2153d057f233d04a5ebe236ef861f7a0219/experiments/conditional_information_momentum_20261102_v3/vendor/ema02/vendor/gradient_aug_20261031_v2/vendor_ga31)、[旧 PAIR/优化器](https://github.com/Caelestis1903/My-Research-Project/tree/c438e2153d057f233d04a5ebe236ef861f7a0219/experiments/conditional_information_momentum_20261102_v3)、[A21](https://github.com/Caelestis1903/My-Research-Project/blob/c438e2153d057f233d04a5ebe236ef861f7a0219/experiments/conditional_history_shared_update_20261122/history_controls.py)、[EXP083 raw-logit/Gaussian 入口](https://github.com/Caelestis1903/My-Research-Project/blob/c438e2153d057f233d04a5ebe236ef861f7a0219/experiments/three_directions_20261128/a_step.py)。
 
@@ -78,14 +78,16 @@
 | `objectives.py` | `forward_with_logits`, `cell_losses`, `aggregate`, `CCTAdapter.step` | 单次 clean forward，普通 pair 与有符号 CCT，原生 Adam→EMA→history。 |
 | `controls.py` | `build_history_term(control_id,...)` | [02](02_CCT_MATHEMATICAL_SPECIFICATION.md)/[04](04_EXPERIMENT_MATRIX.md) 已定义对照的 loss 工厂；所有控制复用同 pair、R、矩和日志接口。 |
 | `legacy_adapters.py` | `LegacyPAIRAdapter`, `LegacyA21Adapter` | 按原配置运行旧 PAIR/A21；独立命名其采样、监督权重、历史作用域。 |
-| `diagnostics.py` | `observe_pre_step`, `observe_post_step`, `parameter_registry` | 标量/矩诊断、预注册频率的梯度与真实 Adam 克隆诊断；不改变训练 state 或 RNG。 |
+| `diagnostics.py` | `observe_pre_step`, `observe_post_step`, `history_gradient_probe` | 轻量标量与M02最多五锚的同状态实际/置换历史项梯度记录；不做Adam克隆，不改变训练更新。 |
 | `state.py` | `capture`, `restore`, `commit_verified` | RAM 完整状态封装、原子提交与恢复；磁盘只写 hash/receipt/数值记录。 |
-| `runner.py`, `cli.py` | `audit`, `check`, `roster`, `run`, `select-hparams`, `analyze`, `evaluate-test` 子命令 | 外部统一入口为 `python -m experiments.cct_20261130_v3.cli <subcommand>`；接收runbook冻结roster；当前会话监督Train/Validation；Test只允许单独授权后的显式子命令。 |
+| `runner.py`, `cli.py` | `audit`, `check`, `roster`, `run`, `select-hparams`, `analyze`, `evaluate-test` 子命令 | 外部统一入口为 `python -m experiments.cct_20261130_v3.cli <subcommand>`；`run --advance`按stage完成与roster自动推进，默认到S2、最高到S6；当前会话监督Train/Validation；Test只允许单独授权后的显式子命令。 |
 | `tests/` | 本文件第 12 节测试组 | 针对公式、历史时序、身份、恢复和评价的必要验收。 |
 
 主要改动是新增适配器与注册新 study 的 runner。可以抽取 `THREE/a_step.py::forward_logits` 为公共函数，前提是原函数路径保持兼容且原预测/梯度等价测试通过；更简单的实现是把该小函数保留原语义放入新包，并记录来源。禁止改动 gate detach、领域路由、Embedding、LayerNorm、tower 或固定融合值来方便 CCT。
 
-每个 `RunSpec` 必须含 `method_id,dataset,seed,config_hash,source_hash,data_hash,projection_hash,pair_protocol_hash,parameter_manifest_hash,view_protocol_hash,selection_rule`。同一科学身份的重试复用 `run_id`，另增 `attempt_id`；物理重算成本单列。
+选参溯源使用 `selection_hash`：哈希 `protocol.json` 的 `hpo/cct/datasets/training/gaussian/seeds` 和 `experiment_matrix.json` 的 `core/competitive/conditional` 注册段，写入各类 freeze 与 roster 作为溯源记录，不对 `selection.py`/`protocol.py` 代码字节做硬锁拦截；真正决定物理轨迹身份与复用有效性的仍是 `source_hash` 与 `run_id`。
+
+`RunSpec`/roster同时携带方法与阶段元数据及实际训练身份。物理 `run_id` 由规范化训练配置、数据、实际源码内容、参数组/投影/pair/view/选点协议等科学身份派生，不包含 `method_id,role,family_id,candidate_id,slot_id`；来源哈希为实际导入本地代码内容SHA-256。每个逻辑roster row用独立 `slot_id` 保留 `family_id,candidate_id,method_id,role,config_id,dataset,seed`，再指向 `run_id` 和物理owner；开发候选slot hash包含family及candidate。只有物理科学身份完全一致才共享轨迹，所有逻辑槽仍逐项保留，`RUN_INDEX.json` 保留唯一物理owner及其目录，重复配置的roster row映射到该owner。重试另增 `attempt_id`，新增物理成本单列。
 
 配置校验至少断言`K,M`为正整数、`0<=beta_h<1`、`0<=r_ema<1`、`rho_ridge>0`，所有数值有限；权重和控制参数必须落在[05](05_HYPERPARAMETER_PROTOCOL.md)注册范围内。未知key直接报错，不把拼写错误默默回退为默认值。训练开始前验证六格ID、任务/域标签、vocab偏移和parameter manifest完整覆盖。
 
@@ -97,7 +99,7 @@
 
 | 模型 | 已有 main 报告冻结的配置 | 恢复时必须保留 |
 |---|---|---|
-| HyperGate | 官方 `XuHwang/HyperGate` commit前缀`fdc82e3`，RecStudio `f08cca6`；4 experts，expert `[256,256]`，gate `[256]`，tower `[256,128]`，dropout .3；batch1024，lr .001，WD0，50轮 | 三种gate、原生辅助目标、原optimizer组；将上游短SHA解析并冻结为完整SHA；超参数来源沿用历史 `UNVERIFIED_PROPOSAL` 标记。 |
+| HyperGate | 官方 `XuHwang/HyperGate` commit前缀`fdc82e3`，RecStudio `f08cca6`；4 experts，expert `[256,256]`，gate `[256]`，tower `[256,128]`，dropout .3；batch1024，lr .001，WD0，50轮 | 三种gate、原生辅助目标、原optimizer组；将上游短SHA解析并冻结为完整SHA。缺省yaml时使用本节完整fallback，标记 `RECONSTRUCTION_NOT_EXACT` 并锁定数值，不设技术HPO。 |
 | AutoIFS | 官方 `ChaohuaYang/AutoIFS` commit前缀`65fc27c`；MLP `[1024,512,256]`，rank ML2/KR16，batch4096；search10轮lr .0003/WD3e−5，gate lr=base×.01；reuse50轮新Adam lr .0001/WD3e−4 | 原生search→rewind→selector移植→hard ticket→reuse；search各互斥optimizer组及随机流；原已审查四处bias接口修正若能恢复则逐项保留。 |
 
 只恢复到官方源而没有旧适配器/修订完整身份时，标记 `RECONSTRUCTION_NOT_EXACT`，按本次数据和评价协议重新训练五seed；不复用旧性能为exact结果。四处bias修订若没有补丁原文，就从锁定上游的实际张量接口推导最小适配，提交函数、输入/输出shape、梯度和search/rewind状态测试，由reviewer审查；不得编造“原四处补丁已恢复”。
@@ -114,7 +116,7 @@
 
 ### 2.2 本地原manifest缺失时的确定重构配置
 
-恢复优先级是“原本地完整manifest及补丁→本节冻结fallback”。上游HyperGate固定commit实际包含`hypergate.py`，但没有`config/hypergate.yaml`；其构造器必须显式接收augmentation和auxiliary参数，不能期待`get_model()`自动补齐。下面给出缺失时的**本方案重构配置**，其身份为`RECONSTRUCTION_NOT_EXACT`，不声称恢复了旧未归档参数。使用这条fallback时，05的baseline技术HPO门被触发。
+恢复优先级是“原本地完整manifest及补丁→本节冻结fallback”。上游HyperGate固定commit实际包含`hypergate.py`，但没有`config/hypergate.yaml`；其构造器必须显式接收augmentation和auxiliary参数，不能期待`get_model()`自动补齐。下面给出缺失时的**本方案固定重构配置**，身份为`RECONSTRUCTION_NOT_EXACT`，不声称恢复了旧未归档参数。该配置锁定用于B01；缺失yaml不触发技术HPO搜索。接口不兼容应作为实现问题修复，不以调参替代。
 
 HyperGate完整fallback：`embed_dim=10,num_experts=4,expert_mlp_layer=[256,256],gate_mlp_layer=[256],tower_mlp_layer=[256,128]`；三类MLP activation均`relu`、dropout均`.3`、batch_norm均`False`；`enable_embedding_gate=True,enable_biasing_gate=True,enable_fusion_gate=True,gate_input_type='augmented_embedding',aug_embed_dim=16,aug_layers=[128,64],aug_dropout=.3,lambda_d=.1,lambda_t=.1`。两个真实任务对应两个fusion gate/tower，三domain对应三类。domain-control内部ID映射`d+1`，0保留padding，domain embedding/anchor为4行；数据评价仍用原d0/d1/d2，不能把d0映成padding。任务anchor两行。原生训练目标为两个任务BCE均值之和，另加源码的domain CE与两个task-augmentation BCE之和及各自λ，不把它改成M3oE的平均或去掉辅助项。
 
@@ -144,7 +146,7 @@ CCT 不重新拟合 encoder/scaler。优先读取已有 Train/Validation cache�
 
 ### 3.2 R 的精确定义与生成
 
-主配置 `K=64`，同一数据集/seed 的所有匹配方法和所有历史粒度共享同一个 R；`projection_seed=training_seed,projection_salt=0`。S06/S07投影敏感性仅将salt改为1/2，训练seed仍为2022–2026。算法使用 `R[k,l]∈{-1,+1}/sqrt(K)`，不额外按字段数、pair 范数、当前 batch 方差归一化。
+主配置 `K=64`，同一数据集/seed 的所有匹配方法和所有历史粒度共享同一个 R；`projection_seed=training_seed, projection_salt=0`（5 个正式训练 seed 已各自派生 5 个独立随机投影，不再额外设置冗余 salt 臂）。算法使用 `R[k,l]∈{-1,+1}/sqrt(K)`，不额外按字段数、pair 范数、当前 batch 方差归一化。
 
 固定生成协议 `sha256-sign-v1`：
 
@@ -252,7 +254,7 @@ slope = ridge_solve(C,b,rho_ridge)
 
 固定 `rho_ridge>0`，直接求解 `(C+rho_ridge I)slope=b`；不显式逆矩阵，不用伪逆/SVD 截断替代原岭回归，不把 slope norm 或 coefficient clip 加入主方法。所有矩运算与求解在 FP64。
 
-默认 `L,info=torch.linalg.cholesky_ex(A)`，`slope=torch.cholesky_solve(b[:,None],L).squeeze(1)`。记录 `solve_status,rho_requested,rho_effective,jitter,||Aβ-b||/(||b||+1e-30),trace(C),||b||,||β||`；残差中的A使用实际加入jitter后的矩阵，同时单列原目标矩阵残差。完整 eigenspectrum/condition number 只在 [06](06_MECHANISM_ANALYSIS.md) 的采样诊断步测量。
+默认 `L,info=torch.linalg.cholesky_ex(A)`，`slope=torch.cholesky_solve(b[:,None],L).squeeze(1)`。记录 `solve_status,rho_requested,rho_effective,jitter,||Aβ-b||/(||b||+1e-30),trace(C),||b||,||β||`；残差中的A使用实际加入jitter后的矩阵，同时单列原目标矩阵残差。本方案不计算完整特征谱或条件数。
 
 Cholesky 失败时先检查所有输入有限并重新对称化。若最小特征值只处在 `[-1e-10*s,0)` 的舍入范围，`s=max(1,abs(trace(C))/K)`，允许依次尝试 `jitter∈{1e-12,1e-11,1e-10}*s` 的最小成功值，写入状态和日志。该修正只服务于浮点求解，不能扩成数据驱动 ridge 搜索。出现更大负特征值、达到上界仍失败、相对残差高于 `1e-8` 或 slope 非有限时记 `TECHNICAL_PAUSE`；保存已验证 RAM 状态与诊断，修复后重放。禁止静默返回旧 slope、零 slope 或自动提高科学超参数 `rho_ridge`。空历史的零 slope 是算法分支，与求解失败不同。
 
@@ -371,13 +373,16 @@ for epoch in range(resume.next_epoch, 51):
         if lambda_cct != 0:
             loss = loss + lambda_cct*lc       # 零系数分支不把零乘项加入训练图
 
-        # 5. 可选observer使用autograd.grad；不得修改.grad、state或随机流。
-        # 只在预注册诊断步调用；正常每步只有下面一次backward。
-        observer = diagnostics_if_scheduled(base, lp, lc, model, adam, context)
+        # 5. M02固定锚点：比较同状态的未shuffle与shuffle signed历史项。
+        # 训练用shuffle仅消耗其独立RNG；探针autograd.grad不抽新随机数。
+        # 探针不写parameter.grad，不执行optimizer/state变更；训练loss只含M02项。
+        probe = (history_gradient_probe(actual_c05_terms, m02_shuffled_terms,
+                 anchor_kind, active_cells, pair_hashes)
+                 if method_id == 'M02' and is_registered_anchor(context) else None)
         require_finite(loss)
         loss.backward()
         require_finite_existing_parameter_grads(model)
-        pre_step_packet = capture_if_diagnostic_or_checkpoint_boundary()
+        pre_step_packet = capture_if_checkpoint_boundary()
 
         # 6. 单次原生Adam，再固定参数EMA。
         adam.step()
@@ -390,7 +395,9 @@ for epoch in range(resume.next_epoch, 51):
                 assert pending[cell].global_step == global_step
                 history.write(cell, pending[cell])
                 # H <- beta_h*H+(1-beta_h)*event_mean ; k <- k+1
-        record_post_step_diagnostics(observer, model, adam, ema, history)
+        if probe is not None:
+            append_history_gradient_probe(probe)
+        record_post_step_diagnostics(model, adam, ema, history)
         commit_step_receipt_after_all_updates()
 
     # 8. 无梯度、无augmentation、无history读写的验证；独立选点。
@@ -405,7 +412,7 @@ write_validation_outputs()
 # Test不在此训练函数执行；等待最终算法/协议冻结及用户授权。
 ```
 
-若 α=λ=0，专门的 fast path 直接调用同 base objective + Adam + EMA；观察用 pair/history 可以计算，但须完全 detached，且不能改变模型 RNG、loss 图或 `grad=None` 行为。λ=0 的 PAIR_CCT 与完整 CCT 使用同 α 和 pair 采样器；历史模块是否继续观察不改变训练。
+若 α=λ=0，专门的 fast path 直接调用同 base objective + Adam + EMA；观察用 pair/history 可以计算，但须完全 detached，且不能改变模型 RNG、loss 图或 `grad=None` 行为。λ=0 的 PAIR_CCT 与完整 CCT 使用同 α 和 pair 采样器；历史模块是否继续观察不改变训练。`matched`与`competitive`即使物理配置相同也保留独立逻辑槽，只有全部物理身份一致时才通过别名复用轨迹。
 
 每个 step 是一个事务：forward/snapshot/backward/Adam/EMA/history 全部成功才提交成功计数。Adam 已变更而 EMA/history 未完成的异常 step 不可继续使用，回退到上一个已验证 RAM checkpoint 重放。日志将这种重算计入物理成本，保持科学 global step 一致。
 
@@ -420,7 +427,6 @@ write_validation_outputs()
 | 当前 raw logits、margin、普通 pair loss | 保留图；通过既有 fixed1 Jacobian 更新所有可达参数。 |
 | Gaussian RMS/noise | RMS detach，噪声是独立固定抽样；保留原 `apply_view` 到 embedding 的参数梯度路径。 |
 | EMA 参数 | `requires_grad=False`；不进入 Adam；buffers 复制。 |
-| shadow Adam / 诊断 branch | 原参数和 optimizer 的完整深拷贝；不能回写训练实例。 |
 
 ## 7. 对照接入与历史组织接口
 
@@ -431,18 +437,18 @@ write_validation_outputs()
 | pointwise / PAIR_CCT / CCT-no-pair | 分别设置 `(α,λ)=(0,0)`、`(α,0)`、`(0,λ)`；后者仍构造同 pair 和历史。 |
 | scalar history | 从 old 的 `mu_q` 与当前格平均 margin 构造已注册标量历史项；不能伪装成中心化 scalar（后者恒零）。 |
 | current fit | 用当前 event 的 raw moments 解岭回归，再 detach slope；主要匹配控制仅在该格 `k_old>0` 时激活；单独命名，禁止写入原始历史分支。 |
-| coefficient shuffle | 在每个 cell 内独立 permutation a；保持 a 的多重集、均值/RMS、current pair 与 group 权重；shuffle RNG 独立；重新测梯度剂量。 |
+| coefficient shuffle | 在每个 cell 内独立 permutation a；保持 a 的多重集、均值/RMS、current pair 与 group 权重；shuffle RNG 独立。梯度比较只按06的M02同状态稀疏探针执行，不把shuffle强度调到人为匹配剂量。 |
 | current confidence | 从当前 `p.detach()` 构造 `p-p.mean()`；保留同 signed margin loss；主要匹配控制仅在该格 `k_old>0` 时激活。 |
 | nonnegative weighting | `s=RMS(a)`；s=0时w=1，否则 `w=M*softmax(-gamma*a/(s+eps_w))`；weight整体detach、均值为1；每格目标为`mean(w*F.softplus(-margin))`再按有效格平均，整体为`L_base+alpha*weighted_pair`、lambda=0；不能给已经求mean的pair scalar乘w。gamma=0显式调用普通PAIR_CCT loss路径确保精确身份，记录有效权重支持。 |
-| reverse direction | `-a`；在同 θ 同样本同 λ 的局部诊断中系数与梯度范数完全相同，长期各自轨迹的剂量单列。 |
+| reverse direction | `-a`；在同 θ、同样本、同 λ 下梯度恰为相反向量，范数相同。M07 的长期效果按完整训练轨迹比较，不增加独立梯度剂量记录。 |
 | natural aggregation | 只替换辅助 group 权重；自然 BCE 保持原样；权重和有效集合按数学规范实现，并与其 PAIR 匹配控制配套。 |
 | soft target | 用同 old `mu_p=mu_q+1,mu_psi,slope` 解码 `clip(mu_p+(psi-mu_psi)@slope,0,1)`；target detach；`BCEWithLogits(margin,target)`；没有旧历史时该项为零。 |
 | historical replay | RAM 保存历史 event 的训练 row-ID pair；按同 β 的截断几何 event 权重选历史，再在 event 中均匀抽 pair；当前模型额外 forward 旧输入；只有 earlier event 可抽。 |
-| score regularizer | `mean((margin-margin.mean())**2)/2`，系数 `eta_var`；保持正常autograd，主要匹配控制仅在该格 `k_old>0` 时激活；保留同 pair、batch、梯度剂量记录。 |
+| score regularizer | `mean((margin-margin.mean())**2)/2`，系数 `eta_var`；保持正常autograd，主要匹配控制仅在该格 `k_old>0` 时激活；保留同 pair 与 batch 的匹配，不记录逐步梯度剂量。 |
 
 Replay 的 event buffer 默认完整保留已经历的有效 event 至本轨迹结束，保证指数权重精确；如工程容量只能使用有限池，必须把池容量、截断质量和 CCT 同年龄匹配方案注册为独立版本，不能静默把“完整历史”变成有限窗口。memory buffer 不参与主 CCT；主方法只保留四矩，不保存历史输入或预测。
 
-四种历史粒度通过 `group_key(cell)` 配置为 global / domain / task / domain_task。共享组在同一个自然训练 step 合并其有效 cell event 后**最多写一次**，不能遍历 cell 顺序多写并导致同一步中的细胞相互泄漏；loss 仍按当前格中心化与规定权重聚合。组内 event 合并、time-matched clock 与容量/支持匹配使用 [02](02_CCT_MATHEMATICAL_SPECIFICATION.md)、[04](04_EXPERIMENT_MATRIX.md) 的相应 method ID；工程日志同时记录 local valid count、global step、组内有效格数和总 pair 数。改变历史粒度不改变 R、原输入 v 或当前配对身份。
+四种原生历史粒度通过 `group_key(cell)` 配置为 `GLOBAL / DOMAIN / TASK / CELL`。共享组在同一个自然训练 step 合并其有效 cell event 后**最多写一次**，不能遍历 cell 顺序多写并导致同一步中的细胞相互泄漏；loss 仍按当前格中心化与规定权重聚合。改变历史粒度不改变 R、原输入 v 或当前配对身份。
 
 ### 7.1 原 A21 的精确复用
 
@@ -478,7 +484,7 @@ for theta, g, r, state in shared_parameters_and_gradients:
 
 这里 `h,m,v` 均与相应参数同shape、FP32；空历史从0初始化。β1=.9、β2=.999、辅助历史衰减固定.99是原 A21 身份，不与 CCT `beta_h` 的搜索绑定。无有效pair时，h及pair_clock不更新，按旧A21语义该步不加入历史分子；自然BCE仍更新m/v与参数。所有参数只更新一次：普通原生Adam仅拥有S_DENSE以外参数，正常使用完整 `L_base+αL_P` 梯度、原coupled WD；S_DENSE由上述核心拥有。EMA在两部分参数更新完成后统一更新。
 
-若需来源格shadow，使用 `r=sum_c r_c` 的实际六格loss分量；shadow只观察，不驱动主更新。保存 matched loss定义、raw r hash、active cell set、alpha、历史scope、h/m/v/clock。验证两件事：新核心在人工单一legacy输入和ratio=1条件下逐tensor复现原collapsed公式；C07真实raw r等于独立PAIRCCT reference梯度。不得把C07标记成原历史A21的exact reuse。
+验证两件事：新核心在人工单一 legacy 输入和 ratio=1 条件下逐 tensor 复现原 collapsed 公式；C07 真实 `raw r` 等于独立 `PAIR_CCT` reference 梯度。不得把 C07 标记成原历史 A21 的 exact reuse。
 
 CCT 主方法始终使用原生 Adam；上述优化器只属于已注册的 A21 比较臂。
 
@@ -488,7 +494,7 @@ CCT 主方法始终使用原生 Adam；上述优化器只属于已注册的 A21 
 
 1. 原模型初始化使用原 `setup(seed)`，初始化完成后 copy EMA；R、pair、诊断代码不消费该全局 RNG。
 2. loader 使用原 CPU Generator `seed+11000`，每 epoch `randperm`；不能因有效格少而重新采样自然 batch。
-3. CCT pair 正/负、shuffle、replay、诊断 panel 分别 keyed；key 版本与字段顺序写入 manifest。相同角色的匹配 arm 不把 arm ID 编入 key。
+3. CCT pair 正/负、shuffle、replay 分别 keyed；M02探针复用训练中已抽取的shuffle，不另消耗随机流。key版本与字段顺序写入manifest。相同物理身份的训练不把role或family标识编入随机键。
 4. Gaussian 使用既有 GA31-R3 独立 device Generator；保持字段顺序与噪声 shape；新诊断不得改变该 generator 的消耗。
 5. 保存 Python、NumPy、Torch CPU、使用的全部 CUDA device RNG，以及有状态显式 Generator。keyed RNG 保存其完整 derivation 规范、基础 seed 和上下文计数；必要时保存正在进行的 event key。
 
@@ -503,11 +509,12 @@ CCT 主方法始终使用原生 Adam；上述优化器只属于已注册的 A21 
 - CCT 四 raw 矩、各组 valid_count、有效时间/支持诊断、beta_h、group_map、读写 schema version；不能只保存已解 slope。
 - R 生成算法版本、projection seed/salt、K、schema/encoder/scaler hash、列偏移、projection identity hash。缓存可重建；重建前后 hash 一致。
 - Python/NumPy/Torch CPU/CUDA RNG；loader RNG；当前 epoch 的 permutation 与下一 row cursor；global_step、epoch、batch、是否刚完成 history write。
-- Online/EMA 各自 selected 模型、selected epoch、完整 Validation metrics、best score；必要的 E1/E5/E10/E20/E35/E50 诊断锚点按 runbook 保留。
+- Online/EMA 各自 selected 模型、selected epoch、完整 Validation metrics、best score；M02至多五个稀疏梯度探针记录按06保存。
 - 完整 RunSpec、源码/配置/数据/参数组身份、RAM owner generation、attempt、已提交日志位置、实际/逻辑训练成本计数。
-- 对照私有状态：replay event buffer 和 clocks、soft-target 读出、控制 RNG、预注册固定诊断面板及其 ID/hash。
+- 当前 `slot_id` 与family/candidate/role逻辑标签及其 `run_id/alias_of` 映射；这些标签不改写物理运行身份。
+- 对照私有状态：replay event buffer 和 clocks、soft-target 读出及控制 RNG。
 
-默认提交边界为 epoch 完成且 Validation/selected 更新之后，与现有 journal 一致；安全停止时可在完整 step 边界追加同 schema 的 RAM checkpoint，记录 `resume_boundary='step'` 与 cursor。若只实现 epoch boundary，停止时回滚该 epoch 并重放，日志单列重算工作。不得从“Adam 已做、history 未写”的半步快照恢复。
+默认提交边界为 epoch 完成且 Validation/selected 更新之后，与现有 journal 一致；安全停止时可在完整 step 边界追加同 schema 的 RAM checkpoint，记录 `resume_boundary='step'` 与 cursor。若只实现 epoch boundary，停止时回滚该 epoch 并重放，日志单列重算工作。不得从“Adam 已做、history 未写”的半步快照恢复。M02探针若落在step/epoch边界，其轻量记录随轨迹日志提交，不额外生成完整训练state副本。
 
 现有`Journal.commit_epoch`及`_read_packet(kind='epoch')`要求完整epoch游标，不能直接冒用它们保存半轮。若实现可选step恢复，必须新增显式`commit_step`/`kind='step'`分支，验证permutation、cursor、successful global_step以及该步EMA/history均已完成，再发布同类原子packet；否则入口明确只支持epoch恢复，并在验收中按epoch重放验证。
 
@@ -517,53 +524,11 @@ CCT 主方法始终使用原生 Adam；上述优化器只属于已注册的 A21 
 
 下一次授权Test时，通过`read_model`/`_read_packet`实际打开named segment并核验size、payload SHA-256、packet digest、model hash和冻结identity，然后加载权重；不能仅查看receipt就声称模型仍可用。只有segment确实缺失或损坏、且没有可验证副本时，才按冻结身份恢复/重训并验收。主机重启或外部清理造成的segment消失在receipt标注实际原因，不归因于正常writer退出。清理只unlink本run journal明确拥有且已不再required的segment。`/dev/shm`保留packet、发布时新旧副本和序列化临时buffer都计入host RAM实测。
 
-## 9. 参数分组与可观测更新
+## 9. 参数清单与轻量可观测记录
 
-沿用 `HISTORY/b_virtual.py::registry` 的**互斥坐标**划分：
+CCT 标准训练直接经常规 autograd 对模型全部可达参数回传，不再引入额外的 `P01–P05` 参数组梯度 mask 双重反传，也不运行耗时的同状态 Adam shadow 深拷贝、JVP 或来源格 leave-one-out 诊断。
 
-| 组 | 实际参数 |
-|---|---|
-| `EMBED` | 所有非 domain-indicator embedding table。 |
-| `STAR_SKIP` | `shared_weight,shared_bias,skip_conn.*,star_mlp.*`。 |
-| `EXPERT` | `expert.*` 共享专家，包括名字中出现 `domain_specific` 的内部 MLP 层。 |
-| `D_d` | `slot_weight.d,slot_bias.d,domain_expert.d.*`，加 domain embedding 的第 d 行。 |
-| `T_t` | `task_expert.t.*`。 |
-| `DT_dt` | `gate.(t*3+d).*` 与 `tower.(t*3+d).*`。 |
-
-domain embedding 参数名按 `embedding.embed_dict.{columns.index('domain_indicator')}.weight` 生成，shape `[3,16]`，逐行归 D，不能把整张表同时计入 shared EMBED。若诊断单列 gate/tower，拆成互斥 `GATE_dt` 和 `TOWER_dt` 后再聚合回 DT，避免双计数。gate 输入 detach 保留。
-
-当前来源模型总参数数为 ML 773,470 / KR 1,614,254；共享 `EMBED+STAR_SKIP+EXPERT` 为 483,152 / 661,920。执行时用实际 manifest 验证；变化必须由结构或 schema 差异解释。
-
-CCT 标准训练对所有可达参数回传，参数分组只用于诊断。由同 θ、同完整 Adam 状态构造 `ON` / `lambda_cct=0` 分支，给原生 `torch.optim.Adam.step()` 输入各自数据梯度，含原 WD、m/v/step/eps、None mask；比较真实参数增量。不能仅用 `−lr*g` 或 `g/sqrt(v)` 代替 Adam 更新。逐来源格移除一个 CCT gradient 只在诊断 clone 内执行；含非线性 Adam 时，各来源边际更新不必可加，需报告 closure residual。诊断输出频率、目标格 JVP/margin 变化及关联性能方式见 [06](06_MECHANISM_ANALYSIS.md)。
-
-`gate(emb.detach())` 使训练autograd Jacobian与完整前向函数对embedding的数学导数不同。因此原图JVP命名为 `jvp_training_graph`；真实shadow参数更新后的forward差命名为 `actual_margin_change`，二者差值不能全部归于Taylor高阶余项。若计算前向有限差分，命名 `forward_directional_difference` 并分列；不恢复gate输入梯度、不替换CCT训练Jacobian。
-
-### 9.1 已注册参数作用域臂 P01–P05
-
-这些臂只限制 CCT 辅助梯度，BCE和普通PAIR完整保留。参数mask按上表实际坐标构造：P01=`EMBED+STAR_SKIP+EXPERT`，P02=`EMBED`，P03=`STAR_SKIP+EXPERT`（S_DENSE），P04=`D0+D1+D2`（含domain embedding各行），P05=`T0+T1+全部DT_dt`，包括两个`task_expert.t.*`及六格全部gate/tower。fixed1的`exp_t=bal_t=1`实际接入任务专家，不能省略task-only坐标。固定域任务专家可达范围以manifest为准，mask不是通过参数名字含`domain`来猜测。
-
-执行顺序使用一次CCT VJP加一次base backward，之后仍为原生Adam：
-
-```python
-g_cct = (autograd.grad(L_cct, params, retain_graph=True, allow_unused=True)
-         if lambda_cct != 0 and L_cct.requires_grad
-         else [None] * len(params))          # 无有效pair也走base路径
-(L_base + alpha*L_pair).backward()             # 本step唯一backward
-with no_grad():
-    for p,g,mask in zip(params,g_cct,coordinate_masks):
-        if g is None or not mask.has_any_allowed_coordinate:
-            continue                         # 保留base原有grad=None/零tensor身份
-        addition = lambda_cct * mask.apply(g.detach())
-        if p.grad is None:
-            p.grad = addition.clone()
-        else:
-            p.grad.add_(addition)
-adam.step()
-update_ema(...)
-history.write(pre_step_pending)
-```
-
-λ=0走base fast path，不执行额外VJP。所有保留/屏蔽的是数据CCT梯度；coupled WD、Adam历史状态和参数EMA仍按原优化器作用于其参数，不对它们做mask。验收all-mask输出与完整CCT在FP32容差内一致、zero-mask与PAIR_CCT状态完全相同、mask外当前CCT增量为零，以及domain embedding的行坐标没有错配。记录增加的VJP和内存成本。这些是作用域实验，不在原始完整CCT中默认启用。
+`model_manifest()` 仅记录模型全部可训练参数的名称、shape、dtype 与 `legacy_s_dense` 标记，用于初始化哈希核验与 `C07` A21 对照适配。训练过程保留轻量流式标量日志；M02仅在规定的最多五个锚点通过 `autograd.grad` 测量未置换与置换历史项梯度，不改变正常反传、optimizer更新或训练RNG（见 [06](06_MECHANISM_ANALYSIS.md)）。不执行全轨迹Adam影子副本、JVP或面板前向。
 
 ## 10. 显存、时间与推理开销
 
@@ -573,14 +538,14 @@ history.write(pre_step_pending)
 - ψ 全部保存时 `6*256*64*8=786,432` bytes（768 KiB）。
 - 最多3072个独立端点的 `[U,64]` FP64 投影约1.5 MiB；顺序处理每格还可降低临时峰值。
 - R 全量 `int8[D,K]` 缓存为 `D*K` bytes；本配置按需缓存并记录真实峰值，不能只报告四矩容量。
-- 网络激活、Adam m/v、EMA、独立选点 RAM 模型通常仍是主要状态成本；诊断 clone 的峰值显存与常规训练分别报告。
+- 网络激活、Adam m/v、EMA、独立选点 RAM 模型通常仍是主要状态成本；M02稀疏梯度计算的实测成本单列，不外推成全轨迹诊断成本。
 
 上述是张量容量与计算阶数，不作为 GPU 时间预测。实际成本按同硬件、同 seed、同原 batch 和相同测量窗口进行成对测量：
 
 1. 进程级 wall clock 覆盖训练、Validation、诊断、RAM copy/commit；分项归档，排除项明确。
 2. CUDA events 测量正常 step；计时边界 synchronize；首步初始化/分配成本单列，稳定窗口至少包含一个完整 epoch 与尾批。
 3. 记录 `max_memory_allocated`、`max_memory_reserved` 与 NVML 全进程 residency；训练峰值、observer/clone 峰值、CPU RSS/RAM state store 各自记录。
-4. 记录 base forward rows、pair forward rows、extra view rows、backward 次数、诊断 VJP 次数、矩写入与 solver 次数、成功/失败求解、GPU-hours、optimizer updates/s。
+4. 记录 base forward rows、pair forward rows、extra view rows、backward 次数、M02梯度探针次数、矩写入与solver次数、成功/失败求解、GPU-hours、optimizer updates/s。
 5. 全训练时间按实际完成成本汇总；若复用历史轨迹，历史耗时与本次新增成本分别列出。
 6. Replay/soft target 的实际额外 forward、buffer bytes 和历史读写成本单列，不用“同一 backward”推断等计算量。
 
@@ -592,17 +557,17 @@ history.write(pre_step_pending)
 
 | 文件 | 内容 |
 |---|---|
-| `MANIFEST.json` / `IDENTITY.json` | 源码、模型/data/encoder/scaler、超参数、所有 RNG/key 版本、projection、pair/view/selection 身份。 |
+| `MANIFEST.json` / `IDENTITY.json` | 实际导入源码内容hash与Git HEAD溯源、模型/data/encoder/scaler、超参数、所有RNG/key版本、projection、pair/view/selection身份。 |
 | `batches.jsonl` | epoch/step/row hash、base/pair/CCT loss、有效格、pair hash、支持与重复率、raw/weighted 辅助质量、有限数状态、cheap diagnostics。 |
 | `history_events.jsonl` | 每格 old k→new k、read/write step、pre-model step、four-moment hash、solver/residual/jitter、有效支持与年龄。 |
-| `mechanism.jsonl` / 小型 CSV | 按 [06](06_MECHANISM_ANALYSIS.md) 的 β/a/predictive skill/梯度/Adam/JVP指标；数组量化汇总与必要小矩阵，不落盘模型。 |
+| `mechanism.jsonl` / 小型 CSV | 按 [06](06_MECHANISM_ANALYSIS.md) 记录 β/a/predictive skill轻量指标与M02稀疏梯度探针；不运行全轨迹Adam/JVP反事实，不落盘模型。 |
 | `epoch_XX.json` | Online/EMA 六格及全部聚合、独立 best、LogLoss 同选点、耗时/显存、完整 RAM receipt。 |
 | `SELECTED.csv`, `SIX_CELL.csv` | 每 method×dataset×seed×readout 的唯一选点、同轮 LL、身份链接；与 E10/E50 表分开。 |
 | `RESOURCE.csv` | 常规训练、diagnostic、Validation、replay与推理真实成本。 |
 | `CHECK_RESULTS.json` | 单元/等价/端到端验收逐项结果、最大误差、测试来源与环境。 |
 | `REVIEW.md`, `RUN_RECEIPT.json` | 独立实现审查、阻断问题关闭、执行状态、完成数与 Test 访问计数。 |
 
-`mean_a,rms_a,min/max_a,positive_fraction,aux_direction_reversal_fraction` 必须按格记录。`history_predictive_skill` 在 write 前 old history 预测当前批，与同 old 历史均值预测作配对评估；当前批参与拟合后的 in-sample R² 另名记录。损失与参数更新剂量同时保留，不用负 CCT loss 作为训练失败或性能成功判断。
+`mean_a,rms_a,min/max_a,positive_fraction,aux_direction_reversal_fraction` 必须按格记录。`history_predictive_skill` 在 write 前 old history 预测当前批，与同 old 历史均值预测作配对评估；当前批参与拟合后的 in-sample R² 另名记录。训练损失与已注册轻量 step scalar 按日志合同记录，M02 梯度探针单独写出；不以负 CCT loss 判定训练失败或性能成功。
 
 ## 12. 正确性测试与放行标准
 
@@ -665,7 +630,7 @@ Coder 完成以下 CLI，使 reviewer/runner 可直接执行；命令在下一�
 /home_new/xzf/envs/miniconda3/envs/phase0-3-env/bin/python -m experiments.cct_20261130_v3.cli check --dataset kuairand --seed 2022 --train-epochs 1 --validation-only
 ```
 
-全部外部命令仅使用`python -m experiments.cct_20261130_v3.cli`统一入口，子命令为`audit|check|roster|run|select-hparams|analyze|evaluate-test`；内部函数可拆分成模块，runbook不直接执行这些内部模块。`check --unit-only`内部调用pytest合成/单元组，不启动真实数据训练；完整epoch检查另带上表明确参数。`roster`产出冻结作业清单，`run`接收 [07](07_EXECUTION_RUNBOOK.md) 冻结的roster/job ID并连接既有RAM store，`select-hparams`只读Validation产物按 [05](05_HYPERPARAMETER_PROTOCOL.md) 的冻结规则选择；`analyze`只读数值产物。`evaluate-test`必须校验本轮Test授权、冻结配置与已选Online/EMA收据；缺少任一条件就不打开Test数据。资源调度遵循当前测量GPU显存与功耗均低于85%、host RAM低于90%的独立逐卡准入及既有OOM物理容量规则，不以预测峰值另加85%门槛，也不默默减小batch。
+全部外部命令仅使用`python -m experiments.cct_20261130_v3.cli`统一入口，子命令为`audit|check|roster|run|select-hparams|analyze|evaluate-test`；内部函数可拆分成模块，runbook不直接执行这些内部模块。`check --unit-only`用于必要的单元正确性验收；完整epoch检查另带明确参数。`run --plan research_plans/26-11-30_v3 --artifacts artifacts/cct_20261130_v3 --advance --through-stage N --supervised`从S2顺序推进到N，N默认2、范围2–6；后续阶段必须以前置阶段完成为条件。每一轮的全部候选、两个开发seed和完整50 epoch完成后才排名冻结；Stage 3 competitive 集合是 `C05/C06/M03/M04/M06`。`select-hparams`只读已完整完成的Validation候选按 [05](05_HYPERPARAMETER_PROTOCOL.md) 选择；`analyze`只读数值产物。`evaluate-test`必须校验冻结comparison families中的所有两数据×五seed端点、实际选中模型读回与用户授权；不完整家族不能标记完成，未冻结的比较不打开Test数据。资源调度遵循当前测量GPU显存与功耗均低于85%、host RAM低于90%的独立逐卡准入及既有OOM物理容量规则，不默默减小batch。
 
 ## 13. 代码交接验收
 

@@ -79,7 +79,7 @@ EXP063 参数/时间删除实验在晚期 Validation 将主要收益定位到共
 
 这支持在 CCT 中重点测量共享和 Embedding 的实际更新，并同时报告域、任务、格专有参数。原始 CCT 作用于当前目标可达的全部可训练参数；本轮不因 EMA 的读出定位结果而预先将 CCT 限制到共享部分。
 
-同状态 current-preconditioned 单步曾产生约 +.0003183 至 +.0004076 的局部 AUC 效应，但 EXP064 的六轮 A_MATCH 反馈损害固定 EMA。局部方向效应和持续算法收益是不同估计对象。本轮的 Adam shadow 用来解释原始 CCT 的真实干预，不以单步诊断替代完整训练。[CTX-NUM]（11/10、11/11）；[CTX-DETAIL]（EXP064）
+同状态 current-preconditioned 单步曾产生约 +.0003183 至 +.0004076 的局部 AUC 效应，但 EXP064 的六轮 A_MATCH 反馈损害固定 EMA。局部方向效应和持续算法收益是不同估计对象。本轮直接以完整 50 轮 5-seed Validation selected AUC/LogLoss 裁定算法收益，不再运行耗时的单步 Adam shadow 反事实诊断。[CTX-NUM]（11/10、11/11）；[CTX-DETAIL]（EXP064）
 
 ## 5. A21：保留条件性历史价值，明确 CCT 的实质差别
 
@@ -170,7 +170,7 @@ EXP073 的零扰动保持旧辅助支持和权重，已复现主要退化：Z-PA
 
 EXP078 的完成权重 W 在 KR selected EMA 将 AUC 提高 +.002555086、LL 降低 −.003942334，同时 d0t0 AUC 下降 −.003141373，Traffic AUC −.000166779。EXP079 只保留格/task 质量、移除格内 class 异质性的 U，相对 Clean AUC 为 ML −.000221160、KR −.000235705。权重分配能产生真实效果，具体分配与目标决定结果。[CTX-NUM]；[CTX-DETAIL]（EXP078–079）
 
-原始 CCT 的六格等权 PAIR 改变自然 BCE 外的域任务和类别曝光；CCT 的格内系数和为零也不消除其参数梯度或跨格更新差异。本轮必须比较原始等权辅助聚合与自然质量聚合，分别报告 PAIR 和 CCT 的名义质量、正负 endpoint 曝光、梯度剂量和真实 Adam 位移。不同目标的损失常数尺度在 coupled Adam 下还与有效 WD/eps 交互，不能通过随意缩放总损失“公平化”后把结果归因到历史机制。[CTX-DETAIL]（EXP081 独立 SCALE）；02 数学规范；06 诊断
+原始 CCT 的六格等权 PAIR 改变自然 BCE 外的域任务和类别曝光；CCT 的格内系数和为零也不消除其参数梯度或跨格更新差异。本轮比较原始等权辅助聚合与自然质量聚合，报告 PAIR 和 CCT 的名义质量及正负 endpoint 曝光。EXP081 表明损失尺度可能与 coupled Adam 的有效 WD/eps 交互，因此各方法按冻结的优化器和损失配置报告；机制梯度记录限于 06 定义的 M02 稀疏探针。[CTX-DETAIL]（EXP081 独立 SCALE）；02 数学规范；06 诊断
 
 ## 10. 共享更新证据与本轮分析范围
 

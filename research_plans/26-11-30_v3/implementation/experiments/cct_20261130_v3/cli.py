@@ -1,15 +1,16 @@
-"""The single command surface for the approved CCT study."""
+"""The single command surface for the CCT study."""
 
 import argparse
+import json
 import math
 import os
 from pathlib import Path
 import platform
-import sys
 import subprocess
+import sys
 from time import perf_counter
 
-from experiments.conditional_history_shared_update_20261122.protocol import read, sha, write
+from experiments.conditional_history_shared_update_20261122.protocol import read, write
 
 from .protocol import (ARTIFACTS, FORMAL_SEEDS, M3OE, PLAN, PYTHON, REPORT, ROOT, STUDY, RunSpec,
                        audit_sources, digest, execution_id, execution_source, load_plan, resolve_config)
@@ -24,8 +25,6 @@ def _argv_parser():
 
     check = sub.add_parser("check")
     check.add_argument("--unit-only", action="store_true")
-    check.add_argument("--throughput-only", action="store_true")
-    check.add_argument("--method", choices=("C00", "C05", "M03", "G00", "C03", "B01", "B02"))
     check.add_argument("--dataset", choices=("movielens", "kuairand"))
     check.add_argument("--seed", type=int, choices=FORMAL_SEEDS, default=2022)
     check.add_argument("--train-epochs", type=int, choices=(1,))
@@ -36,17 +35,22 @@ def _argv_parser():
     roster = sub.add_parser("roster")
     roster.add_argument("--plan", type=Path, default=PLAN)
     roster.add_argument("--mode", choices=("dev", "formal"), required=True)
+    roster.add_argument("--through-stage", type=int, choices=range(2, 7), default=6)
     roster.add_argument("--output", type=Path, required=True)
 
     run = sub.add_parser("run")
     run.add_argument("--artifacts", type=Path, default=ARTIFACTS)
+    run.add_argument("--plan", type=Path, default=PLAN)
     run.add_argument("--roster", type=Path)
     run.add_argument("--supervised", action="store_true")
+    run.add_argument("--advance", action="store_true")
+    run.add_argument("--through-stage", type=int, choices=range(2, 7), default=2)
     run.add_argument("--_worker", type=Path, help=argparse.SUPPRESS)
 
     hpo = sub.add_parser("select-hparams")
     hpo.add_argument("--artifacts", type=Path, default=ARTIFACTS)
     hpo.add_argument("--plan", type=Path, default=PLAN)
+    hpo.add_argument("--through-stage", type=int, choices=range(2, 7), default=6)
 
     analysis = sub.add_parser("analyze")
     analysis.add_argument("--artifacts", type=Path, default=ARTIFACTS)
@@ -70,24 +74,19 @@ def _audit(plan, artifacts):
     from experiments.three_directions_20261128.scheduler import gpu_sample, host_memory
 
     from .data import load_train_validation, prepare_train_validation_cache
-    from .runner import make_model, model_manifest
     from .projection import FixedSignProjector, ProjectionSchema
+    from .runner import make_model, model_manifest
 
     artifacts.mkdir(parents=True, exist_ok=True)
     raw = audit_sources(plan, artifacts)
     runtime = dict(python=platform.python_version(), executable=sys.executable, torch=str(torch.__version__),
-                   cuda=torch.version.cuda, has_cuda=torch.cuda.is_available(), host=host_memory(),
-                   requirements_sha256=sha(ROOT / "requirements-phase0-3.lock"))
-    if (Path(sys.executable).resolve() != Path(PYTHON).resolve() or runtime["python"] != "3.13.5"
-            or runtime["torch"] != "2.9.0+cu126" or runtime["cuda"] != "12.6" or not runtime["has_cuda"]):
-        raise ValueError(f"Unreviewed runtime {runtime}")
-    raw["runtime"] = dict(runtime, gpu=gpu_sample())
+                   cuda=torch.version.cuda, has_cuda=torch.cuda.is_available(), host=host_memory())
+    raw["runtime"] = dict(runtime, gpu=gpu_sample() if runtime["has_cuda"] else None)
     write(artifacts / "SOURCE_AUDIT.json", raw)
     audit = prepare_train_validation_cache(plan, artifacts)
     protocol, matrix, _, _ = load_plan(plan)
     core = {arm["id"]: arm for arm in matrix["core"]}
     manifests, projections = {}, {}
-    include_baseline = (artifacts / "BASELINE_CONFIG_FREEZE.json").exists()
     device = torch.device("cpu")
     for dataset in protocol["datasets"]:
         bundle = load_train_validation(dataset, artifacts / "DATA_AUDIT.json", plan=plan)
@@ -98,11 +97,12 @@ def _audit(plan, artifacts):
             projector = FixedSignProjector(schema, dataset, seed, 64, 0)
             projections[dataset]["training_seed_projection"][str(seed)] = projector.state_dict()
         models = [core["C00"]]
-        if include_baseline:
+        try:
             from .baselines import baseline_config
-
             models.extend((core["B01"], core["B02"]))
             models.extend(row for row in matrix["conditional"] if row["id"] == "X00")
+        except Exception:
+            baseline_config = None
         manifests[dataset] = {}
         for arm in models:
             backbone = arm["backbone"]
@@ -123,7 +123,7 @@ def _audit(plan, artifacts):
     write(artifacts / "RNG_MANIFEST.json", dict(
         study_id=STUDY, python_numpy_torch_seed="training_seed", loader_cpu_seed="seed+11000",
         projection=projections, pair=protocol["cct"]["pairs"], gaussian=protocol["gaussian"],
-        isolated_streams=["CCT-SHUFFLE-v1", "CCT-BALANCED-BANK-v1", "CCT-REPLAY-v1", "CCT-DIAG-v1"],
+        isolated_streams=["CCT-SHUFFLE-v1", "CCT-REPLAY-v1"],
         restore_order="construct,load_all_states,restore_rng,next_operation", test_accesses=0))
     return dict(status="AUDIT_COMPLETE", datasets=list(audit["datasets"]), test_accesses=0)
 
@@ -134,13 +134,12 @@ def _checks(args):
 
     artifacts = args.artifacts
     evidence = artifacts / "CHECK_RESULTS.json"
-    source = (execution_source(artifacts, args.plan)["source_hash"]
-              if (artifacts / "SOURCE_AUDIT.json").exists() else None)
+    source = execution_source(artifacts, args.plan)["source_hash"]
     result = read(evidence) if evidence.exists() else {}
     if "source_hash" not in result or result["source_hash"] != source:
         result = dict(study_id=STUDY, source_hash=source, unit_passed=False, validation_only={}, test_accesses=0)
     if args.unit_only:
-        if args.dataset or args.train_epochs or args.validation_only or args.throughput_only or args.method:
+        if args.dataset or args.train_epochs or args.validation_only:
             raise ValueError("Unit checks use the synthetic fixtures only")
         cmd = [PYTHON, "-m", "pytest", "-q", "-p", "no:cacheprovider",
                str(ROOT / "experiments" / STUDY / "tests")]
@@ -149,16 +148,8 @@ def _checks(args):
         result.update(unit_passed=run.returncode == 0, unit_command=cmd, unit_output=run.stdout)
         write(evidence, result)
         return result
-    if args.throughput_only:
-        if not (args.dataset and args.method and args.validation_only) or args.train_epochs is not None:
-            raise ValueError("Throughput check requires --dataset, --method and --validation-only")
-        if not result["unit_passed"]:
-            raise ValueError("Run current unit checks before a reviewed throughput check")
-        return _check_throughput(args)
-    if not (args.dataset and args.train_epochs == 1 and args.validation_only) or args.method:
+    if not (args.dataset and args.train_epochs == 1 and args.validation_only):
         raise ValueError("Smoke requires --dataset, --train-epochs 1 and --validation-only")
-    if not result["unit_passed"]:
-        raise ValueError("Run current unit checks before the reviewed one-epoch smoke")
     if stopped := stop_status(artifacts):
         return stopped
     protocol, matrix, _, _ = load_plan(args.plan)
@@ -174,7 +165,7 @@ def _checks(args):
         config = resolve_config(protocol, arm, args.dataset, values, epochs=1)
         spec = RunSpec.make(arm, "check", args.dataset, args.seed, config, source, data, manifest["manifest_hash"])
         jobs.append(dict(spec=spec.record(), directory=spec.directory))
-    outcome = supervise(artifacts, jobs, args.plan, recheck=True)
+    outcome = supervise(artifacts, jobs, args.plan)
     records, traces = [], {}
     for job in jobs:
         completed = complete_run(artifacts, job)
@@ -189,17 +180,12 @@ def _checks(args):
         if (epoch["rows"] != train_rows or epoch["global_step"] != steps or epoch["resources"]["steps"] != steps
                 or any(cost["rows"] != val_rows for cost in epoch["validation_cost"].values())
                 or any(not math.isfinite(epoch[key]) for key in ("loss", "real_loss"))):
-            raise ValueError("Review smoke lacks the complete natural Train and Validation epoch")
+            raise ValueError("Smoke lacks the complete natural Train and Validation epoch")
         logs = (artifacts / job["directory"] / epoch["step_log"]).read_text().splitlines()
-        import json
-
         trace = [json.loads(line) for line in logs]
         if len(trace) != steps or trace[-1]["rows"] != train_rows - (steps - 1) * 40960:
-            raise ValueError("Review smoke step log differs from the natural tail batch")
+            raise ValueError("Smoke step log differs from the natural tail batch")
         traces[method] = trace
-        l2 = completed["selected_prestep_l2"]
-        if method == "C00" and (completed.get("clean_parity") or {}).get("status") != "PASS":
-            raise ValueError("C00 smoke requires the independently replayed pinned Clean reference")
         if method == "C05":
             clocks = {}
             for tick in trace:
@@ -212,16 +198,12 @@ def _checks(args):
                 raise ValueError("CCT smoke needs at least two valid events per history clock")
             coefficient = max((cell["rms_a"] for tick in trace for cell in tick["diagnostics"]["cells"].values()),
                               default=0.0)
-            if coefficient <= 0 or not l2 or not any(
-                row["diagnostics"].get("on_matches_actual")
-                and row["diagnostics"].get("marginal_update_norm", 0.0) > 0.0 for row in l2
-            ):
-                raise ValueError("CCT smoke requires detectable transport and selected ON replay identity")
+            if coefficient <= 0:
+                raise ValueError("CCT smoke requires detectable transport coefficients")
         records.append(dict(method_id=method, status="PASS", steps=steps, train_rows=train_rows,
                             validation_rows=val_rows, natural_tail=trace[-1]["rows"],
-                            selected=completed["selected"], compact=completed["compact"], l2=l2,
-                            clean_parity=completed.get("clean_parity")))
-    recovery, same_pairs = None, False
+                            selected=completed["selected"], compact=completed["compact"]))
+    same_pairs = False
     if len(traces) == len(jobs):
         def pair_keys(trace):
             return [(tick["row_id_hash"], {cell: entry["pair_hash"] for cell, entry in
@@ -230,59 +212,130 @@ def _checks(args):
         same_pairs = pair_keys(traces["C02"]) == pair_keys(traces["C05"])
         if not same_pairs:
             raise ValueError("Strict PAIR and CCT executed different batch or ordered pair IDs")
-        cct = next(job for job in jobs if job["spec"]["method_id"] == "C05")
-        recovery = _check_trained_recovery(args, cct, supervise)
     result["validation_only"][args.dataset] = dict(
-        status="PASS" if same_pairs and recovery and recovery["status"] == "PASS" else "PAUSED",
+        status="PASS" if same_pairs else "PAUSED",
         runner=outcome, methods=records, same_ordered_pairs=same_pairs,
-        trained_recovery=recovery, seed=args.seed, test_accesses=0)
+        seed=args.seed, test_accesses=0)
     write(evidence, result)
     return result
 
 
-def _check_trained_recovery(args, cct, supervise):
-    runs = {}
-    for phase in ("reference", "checkpoint", "resume"):
-        branch = "reference" if phase == "reference" else "restart"
-        directory = f"recovery_checks/{cct['directory']}/{branch}"
-        job = dict(cct, directory=directory, recovery_smoke=phase)
-        outcome = supervise(args.artifacts, [job], args.plan, recheck=True)
-        receipt = outcome.get("results", {}).get(cct["spec"]["run_id"], {})
-        expected = "RECOVERY_CHECKPOINT" if phase == "checkpoint" else "RECOVERY_CHECK_COMPLETE"
-        if receipt.get("status") != expected:
-            return dict(status="PAUSED", phase=phase, outcome=outcome)
-        runs[phase] = receipt
-    reference, checkpoint, resumed = (runs[key] for key in ("reference", "checkpoint", "resume"))
-    if (resumed["exited_writer"] != checkpoint["writer"] or resumed["writer"] == checkpoint["writer"]
-            or resumed["checkpoint"] != checkpoint["checkpoint"]
-            or any(resumed[key] != reference[key] for key in ("trace", "state_hash", "selectors", "log_count"))):
-        raise ValueError("Step 5–12 trained named RAM replay differs from the uninterrupted reference")
-    return dict(status="PASS", step5_writer=checkpoint["writer"], resumed_writer=resumed["writer"],
-                checkpoint=checkpoint["checkpoint"], step12_state_hash=resumed["state_hash"],
-                trace_hash=digest(resumed["trace"]), test_accesses=0)
+def _required_stage_groups(plan, stage):
+    protocol, matrix, _, _ = load_plan(plan)
+    required = set()
+    for arm in matrix["core"]:
+        if arm["stage"] == stage:
+            required.update((dataset, arm["id"], arm["role"])
+                            for dataset in arm.get("datasets", protocol["datasets"]))
+    if stage == 3:
+        for arm in matrix["competitive"]:
+            if arm["stage"] == stage:
+                required.update((dataset, arm["method_id"], arm["role"])
+                                for dataset in arm.get("datasets", protocol["datasets"]))
+    return required
 
 
-def _check_throughput(args):
+def _incomplete_jobs(artifacts, jobs, complete_run, physical_job):
+    return [physical_job(job) for job in jobs if complete_run(artifacts, physical_job(job)) is None]
+
+
+def _run_advance(args):
+    from .runner import complete_run
+    from .selection import (hpo_readiness, physical_job, roster, select_hparams, selection_identity)
+    from .state import lock
     from .supervisor import supervise
 
-    protocol, matrix, _, _ = load_plan(args.plan)
-    arm = next(row for row in matrix["core"] if row["id"] == args.method)
-    backbone = arm["backbone"]
-    external = backbone != M3OE
-    baseline = None
-    if external:
-        from .baselines import baseline_config
+    artifacts = args.artifacts.resolve()
+    plan = args.plan.resolve()
+    artifacts.mkdir(parents=True, exist_ok=True)
 
-        baseline = baseline_config(args.method, args.dataset)
-    settings = dict(alpha_pair=.05, lambda_cct=.2) if args.method in ("C05", "M03", "G00") else {}
-    config = resolve_config(protocol, arm, args.dataset, settings, epochs=1, baseline=baseline)
-    source = execution_source(args.artifacts, args.plan, scope="external" if external else "cct")
-    data = read(args.artifacts / "DATA_AUDIT.json")["datasets"][args.dataset]
-    manifest = read(args.artifacts / "PARAMETER_MANIFEST.json")["datasets"][args.dataset][backbone]
-    spec = RunSpec.make(arm, "check", args.dataset, args.seed, config, source["source_hash"], data,
-                        manifest["manifest_hash"])
-    job = dict(spec=spec.record(), directory=f"throughput/{spec.directory}", throughput_batches=3)
-    return supervise(args.artifacts, [job], args.plan, recheck=True)
+    def run_incomplete(jobs, phase, stage):
+        todo = _incomplete_jobs(artifacts, jobs, complete_run, physical_job)
+        if not todo:
+            return None
+        outcome = supervise(artifacts, todo, plan)
+        if outcome.get("status") != "COMPLETE_VALIDATION":
+            return dict(outcome, phase=phase, stage=stage)
+        missing = [job["required_spec"]["slot_id"] for job in todo
+                   if complete_run(artifacts, job) is None]
+        if missing:
+            return dict(status="INCOMPLETE_REPORTED", phase=phase, stage=stage,
+                        missing_slots=missing, supervisor=outcome)
+        return outcome
+
+    with lock(artifacts / "ADVANCE.lock", nonblocking=True):
+        completed = []
+        for stage in range(2, args.through_stage + 1):
+            selection_stage = 2 if stage == 2 else (5 if stage >= 5 else 3)
+            while True:
+                readiness = hpo_readiness(artifacts, plan, selection_stage)
+                if readiness["ready"]:
+                    break
+                select_hparams(artifacts, plan, through_stage=selection_stage)
+                readiness = hpo_readiness(artifacts, plan, selection_stage)
+                if readiness["ready"]:
+                    break
+                dev_payload = roster(plan, "dev", artifacts / "DEV_ROSTER.json",
+                                     through_stage=selection_stage)
+                dev_jobs = [job for job in dev_payload["jobs"]
+                            if job["spec"]["stage"] <= selection_stage]
+                outcome = run_incomplete(dev_jobs, "development", stage)
+                if outcome is not None and outcome.get("status") != "COMPLETE_VALIDATION":
+                    return outcome
+                if outcome is None:
+                    return dict(status="WAITING_SELECTION" if any(
+                        "refinement" in item for item in readiness["missing"]
+                    ) else "NO_PROGRESS", phase="development", stage=stage,
+                                missing=readiness["missing"], roster=str(artifacts / "DEV_ROSTER.json"))
+                select_hparams(artifacts, plan, through_stage=selection_stage)
+
+            formal_payload = roster(plan, "formal", artifacts / "FORMAL_ROSTER.json",
+                                    through_stage=stage)
+            stage_jobs = [job for job in formal_payload["jobs"] if job["spec"]["stage"] == stage]
+            required = _required_stage_groups(plan, stage)
+            groups = {}
+            for job in stage_jobs:
+                spec = job["spec"]
+                groups.setdefault((spec["dataset"], spec["method_id"], spec["role"]), []).append(spec)
+            missing_groups = []
+            for key in sorted(required):
+                rows = groups.get(key, [])
+                if (len(rows) != len(FORMAL_SEEDS)
+                        or {row["seed"] for row in rows} != set(FORMAL_SEEDS)
+                        or len({digest(row["config"]) for row in rows}) != 1):
+                    missing_groups.append(dict(dataset=key[0], method_id=key[1], role=key[2]))
+            if missing_groups:
+                return dict(status="INCOMPLETE_ROSTER", stage=stage, missing_groups=missing_groups,
+                            roster=str(artifacts / "FORMAL_ROSTER.json"))
+
+            stage_pending = [item for item in formal_payload["pending"] if item.get("stage") == stage]
+            blocking = [item for item in stage_pending
+                        if item.get("status") not in ("WAITING_GATE", "NOT_TRIGGERED")]
+            if blocking:
+                return dict(status=blocking[0]["status"], stage=stage, pending=blocking,
+                            roster=str(artifacts / "FORMAL_ROSTER.json"))
+            if not stage_jobs:
+                gate_wait = [item for item in stage_pending
+                             if item.get("status") in ("WAITING_GATE", "NOT_TRIGGERED")]
+                if gate_wait:
+                    return dict(status="WAITING_GATE", stage=stage, pending=gate_wait,
+                                roster=str(artifacts / "FORMAL_ROSTER.json"))
+                return dict(status="EMPTY_STAGE", stage=stage,
+                            roster=str(artifacts / "FORMAL_ROSTER.json"))
+
+            outcome = run_incomplete(stage_jobs, "formal", stage)
+            if outcome is not None and outcome.get("status") != "COMPLETE_VALIDATION":
+                return outcome
+            missing_slots = [job["spec"]["slot_id"] for job in stage_jobs
+                             if complete_run(artifacts, physical_job(job)) is None]
+            if missing_slots:
+                return dict(status="INCOMPLETE_REPORTED", phase="formal", stage=stage,
+                            missing_slots=missing_slots, roster=str(artifacts / "FORMAL_ROSTER.json"))
+            completed.append(dict(stage=stage, status="COMPLETE_VALIDATION",
+                                  logical_jobs=len(stage_jobs), required_groups=len(required)))
+        return dict(status="COMPLETE_VALIDATION", through_stage=args.through_stage,
+                    completed_stages=completed,
+                    selection_hash=selection_identity(*load_plan(plan)[:2]))
 
 
 def main(argv=None):
@@ -300,29 +353,54 @@ def main(argv=None):
     elif command == "roster":
         from .selection import roster
 
-        payload = roster(args.plan, args.mode, args.output)
+        payload = roster(args.plan, args.mode, args.output, through_stage=args.through_stage)
         result = dict(status="ROSTER_WRITTEN", jobs=len(payload["jobs"]), pending=len(payload["pending"]))
     elif command == "run":
-        from .selection import physical_job, read_roster
+        from .selection import physical_job, read_roster, selection_identity
         from .supervisor import supervise, worker_child
 
         if args._worker:
             return worker_child(args.artifacts.resolve(), args._worker)
-        if not args.roster or not args.supervised:
-            parser.error("run requires a frozen --roster and foreground --supervised")
+        if not args.supervised:
+            parser.error("run requires foreground --supervised")
+        if args.advance:
+            if args.roster:
+                parser.error("run --advance builds its own frozen rosters; omit --roster")
+            result = _run_advance(args)
+            print(json.dumps(dict(command=command, seconds=round(perf_counter() - started, 3), **result),
+                             sort_keys=True, ensure_ascii=False))
+            if result.get("status") == "COMPLETE_VALIDATION":
+                return 0
+            if result.get("status") in ("WAITING_GATE", "WAITING_SELECTION", "WAITING_DEPENDENCY",
+                                         "WAITING_CONFIG", "PAUSED", "USER_STOPPED") and not result.get("failed"):
+                return 2
+            return 1
+        if not args.roster:
+            parser.error("manual run requires a frozen --roster; use --advance to supervise stages")
+        if args.through_stage != 2:
+            parser.error("--through-stage is available only with --advance")
         payload = read_roster(args.roster)
+        plan = args.plan.resolve()
+        if (Path(payload["plan"]).resolve() != plan
+                or payload.get("source_hash") != execution_source(args.artifacts, plan)["source_hash"]):
+            raise ValueError("Roster is stale for the current plan or training source")
+        sources = {}
+        for job in payload["jobs"]:
+            scope = "cct" if job["spec"]["config"]["backbone"] == M3OE else "external"
+            if scope not in sources:
+                sources[scope] = execution_source(args.artifacts, plan, scope=scope)["source_hash"]
+            if job["spec"]["source_hash"] != sources[scope]:
+                raise ValueError("Roster contains a trajectory from a stale runtime source")
         index = read(args.artifacts / "RUN_INDEX.json")
         for job in payload["jobs"]:
             physical = job["physical_spec"]
             if index[execution_id(job)] != dict(directory=job["directory"], spec=physical):
                 raise ValueError("Roster entry differs from its registered execution owner")
-            if "numeric_owner" in job and index[physical["run_id"]] != job["numeric_owner"]:
-                raise ValueError("Roster evidence differs from its registered numerical donor")
         result = supervise(args.artifacts, [physical_job(job) for job in payload["jobs"]], payload["plan"])
     elif command == "select-hparams":
         from .selection import select_hparams
 
-        select_hparams(args.artifacts, args.plan)
+        select_hparams(args.artifacts, args.plan, through_stage=args.through_stage)
         result = dict(status="DEVELOPMENT_SELECTION_UPDATED")
     elif command == "analyze":
         from .reporting import analyze

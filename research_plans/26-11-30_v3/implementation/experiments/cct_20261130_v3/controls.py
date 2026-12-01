@@ -1,11 +1,11 @@
-"""Registered CCT history loss and source routing controls."""
+"""Registered CCT history loss controls."""
 from dataclasses import dataclass
 
 import numpy as np
 import torch
 from torch.nn import functional as F
 
-from .history import bias_den, group_map, make_event
+from .history import bias_den
 from .pairs import keyed_rng, ordered_ids_hash
 from .solver import ridge_solve
 
@@ -15,7 +15,6 @@ METHODS = {
     "M08": "VAR_MARGIN",
 }
 NATIVE = {"H01": "GLOBAL", "H02": "DOMAIN", "H03": "TASK"}
-POOLED = {"H10": "CELL", "H11": "GLOBAL", "H12": "DOMAIN", "H13": "TASK", "H20": "GLOBAL"}
 NO_PROJECTION = {"SCALAR_HIST", "CURRENT_CONF", "VAR_MARGIN", "AGE_REPLAY"}
 
 
@@ -70,25 +69,8 @@ def build_history_term(control_id, margin, q, psi, old, event, config, context, 
         w = (len(a) * torch.softmax(-gamma * a / (rms + config.get("eps_w", 1e-12)), dim=0)).detach()
         return HistoryTerm(pair_loss=(w.to(margin) * F.softplus(-margin)).mean(), a=a,
                            details=dict(weight_ess=float(w.sum().square() / w.square().sum()),
-                                        weight_mean=float(w.mean()), weight_max=float(w.max()), weights=w))
+                                        weight_mean=float(w.mean()), weight_max=float(w.max())))
     return HistoryTerm(loss=(a.to(margin) * margin).mean(), a=a)
-
-
-def pooled_positions(mode, pairs, context):
-    """Partition identical non-overlapping positions across six receivers."""
-    if set(pairs) != set(range(6)):
-        return {}
-    mapping = group_map(mode)
-    incoming = {receiver: {} for receiver in range(6)}
-    for cell, pair in pairs.items():
-        if pair.M != 256:
-            raise ValueError("Balanced history requires 256 draws per current cell")
-        rng = keyed_rng("CCT-BALANCED-BANK-v1", context, cell, "positions")
-        bank = rng.permutation(256)[:252]
-        targets = [receiver for receiver in range(6) if mapping[receiver] == mapping[cell]]
-        for receiver, positions in zip(targets, np.split(bank, len(targets))):
-            incoming[receiver][cell] = positions
-    return incoming
 
 
 class ReplayBank:
@@ -137,22 +119,3 @@ class ReplayBank:
 
     def load_state_dict(self, state):
         self.events = [[(step, epoch, rows.copy()) for step, epoch, rows in events] for events in state]
-
-
-def balanced_events(mode, pairs, psi, q, context, *, within=False):
-    pending, sides, trace = {}, {}, {}
-    for receiver, sources in pooled_positions(mode, pairs, context).items():
-        observations, ids = [], []
-        for cell, positions in sources.items():
-            part = torch.as_tensor(positions, device=q[cell].device)
-            part_psi, part_q = psi[cell][part], q[cell][part]
-            observations.append((part_psi, part_q))
-            ids.append(pairs[cell].row_pairs[positions])
-            if within:
-                sides[6 * receiver + cell] = make_event(part_psi, part_q)
-        pending[receiver] = make_event(*(torch.cat(values) for values in zip(*observations)))
-        combined = np.concatenate(ids)
-        trace[receiver] = dict(source_positions={k: len(v) for k, v in sources.items()},
-                               position_hashes={k: ordered_ids_hash(v) for k, v in sources.items()},
-                               pair_count=len(combined), unique_endpoints=len(np.unique(combined)))
-    return pending, sides, trace
