@@ -1,0 +1,199 @@
+{
+  "study_id": "cct_20261130_v3",
+  "decision": "CCT_NO_GO_RETAIN_MATCHED_PAIR",
+  "source_commit": "c2d8248e11757b938bec37f1815359a04f079b67",
+  "split": "validation",
+  "final_method": {
+    "method_id": "C02",
+    "role": "matched",
+    "readout": "fixed_ema"
+  },
+  "comparison_families": [
+    {
+      "family_id": "C05_MAIN",
+      "method": {
+        "method_id": "C05",
+        "role": "matched",
+        "readout": "fixed_ema"
+      },
+      "references": [
+        {
+          "method_id": "C00",
+          "role": "matched",
+          "readout": "fixed_ema"
+        },
+        {
+          "method_id": "C01",
+          "role": "matched",
+          "readout": "fixed_ema"
+        },
+        {
+          "method_id": "C02",
+          "role": "matched",
+          "readout": "fixed_ema"
+        },
+        {
+          "method_id": "C03",
+          "role": "matched",
+          "readout": "fixed_ema"
+        },
+        {
+          "method_id": "C07",
+          "role": "matched",
+          "readout": "fixed_ema"
+        },
+        {
+          "method_id": "B00",
+          "role": "published",
+          "readout": "online"
+        },
+        {
+          "method_id": "B01",
+          "role": "published",
+          "readout": "online"
+        },
+        {
+          "method_id": "B02",
+          "role": "published",
+          "readout": "online"
+        }
+      ]
+    },
+    {
+      "family_id": "C05_ONLINE",
+      "method": {
+        "method_id": "C05",
+        "role": "matched",
+        "readout": "online"
+      },
+      "references": [
+        {
+          "method_id": "C00",
+          "role": "matched",
+          "readout": "online"
+        },
+        {
+          "method_id": "C01",
+          "role": "matched",
+          "readout": "online"
+        },
+        {
+          "method_id": "C02",
+          "role": "matched",
+          "readout": "online"
+        },
+        {
+          "method_id": "C03",
+          "role": "matched",
+          "readout": "online"
+        },
+        {
+          "method_id": "C07",
+          "role": "matched",
+          "readout": "online"
+        },
+        {
+          "method_id": "B00",
+          "role": "published",
+          "readout": "online"
+        },
+        {
+          "method_id": "B01",
+          "role": "published",
+          "readout": "online"
+        },
+        {
+          "method_id": "B02",
+          "role": "published",
+          "readout": "online"
+        }
+      ]
+    },
+    {
+      "family_id": "FINAL_METHOD",
+      "method": {
+        "method_id": "C02",
+        "role": "matched",
+        "readout": "fixed_ema"
+      },
+      "references": [
+        {
+          "method_id": "C05",
+          "role": "matched",
+          "readout": "fixed_ema"
+        },
+        {
+          "method_id": "C00",
+          "role": "matched",
+          "readout": "fixed_ema"
+        },
+        {
+          "method_id": "C01",
+          "role": "matched",
+          "readout": "fixed_ema"
+        },
+        {
+          "method_id": "C07",
+          "role": "matched",
+          "readout": "fixed_ema"
+        },
+        {
+          "method_id": "B00",
+          "role": "published",
+          "readout": "online"
+        },
+        {
+          "method_id": "B01",
+          "role": "published",
+          "readout": "online"
+        },
+        {
+          "method_id": "B02",
+          "role": "published",
+          "readout": "online"
+        }
+      ]
+    }
+  ],
+  "rationale": "No tested active CCT configuration meets the registered AUC increment and six-cell protection together. The existing matched PAIR reference C02 retains the strongest KuaiRand internal AUC and passes MovieLens six-cell protection against C07 at an absolute mean AUC difference below .001, with lower LogLoss and simpler state.",
+  "retained_reference_evidence": {
+    "movielens": {
+      "reference": "C07",
+      "mean_delta_auc": -0.00014453439035093661,
+      "ci95": [
+        -0.0007853158112560679,
+        0.0004962470305541946
+      ],
+      "n_positive": 2,
+      "mean_delta_logloss": -0.0010450310232424486,
+      "minimum_cell_delta_auc": -0.0008124758069165238,
+      "worst_cell": "d1t1",
+      "seeds": [
+        2022,
+        2023,
+        2024,
+        2025,
+        2026
+      ]
+    },
+    "kuairand": {
+      "reference": "C02",
+      "mean_delta_auc": 0.0,
+      "ci95": [
+        0.0,
+        0.0
+      ],
+      "n_positive": 0,
+      "mean_delta_logloss": 0.0,
+      "minimum_cell_delta_auc": 0.0,
+      "worst_cell": "d0t0",
+      "seeds": [
+        2022,
+        2023,
+        2024,
+        2025,
+        2026
+      ]
+    }
+  }
+}

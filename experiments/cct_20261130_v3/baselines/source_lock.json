@@ -1,0 +1,356 @@
+{
+  "schema_version": 1,
+  "study_id": "cct_20261130_v3",
+  "upstream": {
+    "recstudio": {
+      "repository": "XuHwang/RecStudio",
+      "commit": "f08cca607e998e8be4c5e915a393346baffa71f6",
+      "license": "MIT",
+      "files": [
+        {
+          "path": "recstudio/model/init.py",
+          "sha256": "e1c3612b02457071debe2cd885b2ac738948db9c7817f1e73ce8f7248c6b7320",
+          "git_blob": "cc4fbe5189134cddd0a4984b09bc6bed5d25bd8e",
+          "bytes": 1872
+        },
+        {
+          "path": "recstudio/model/module/ctr.py",
+          "sha256": "63b1da6849837a4f8f391a67204da4ec6b793932a625ca268189632020d88bd4",
+          "git_blob": "256c9aeaba78a5f1409d60b7759e07a026e28fdf",
+          "bytes": 67462
+        },
+        {
+          "path": "recstudio/model/module/layers.py",
+          "sha256": "e52f255ec6a5cc341a35e1db6d0feffa7c74b7b1626a70359e921a43102fa2bc",
+          "git_blob": "419cbbcfd2307fcb7b46c622bdd3ab24e5a6f35d",
+          "bytes": 19180
+        },
+        {
+          "path": "recstudio/model/multitask/hypergate.py",
+          "sha256": "07dbcc9183ed2154a3897fb2dcb1b6796e6cfb41045bb72915f2aff7e60a2375",
+          "git_blob": "6e8b52ba914662c6d40609240a1dee7738661b95",
+          "bytes": 12688
+        },
+        {
+          "path": "recstudio/model/multitask/mmoe.py",
+          "sha256": "f54cb9e18b405e825a0830c41c4218049e6a7cd20bdace1b2448c75f727b0b13",
+          "git_blob": "66876c3e1aad2b26b53e1f59cf37cea90f075a62",
+          "bytes": 3036
+        },
+        {
+          "path": "recstudio/model/multitask/config/mmoe.yaml",
+          "sha256": "dfc0c62539610ad578de63692fe013f6aeba7dfa6a8bfb7531e1cb25efa9aa66",
+          "git_blob": "35f5abf51d2b8542c13e91c7228fdc6b1cd815e2",
+          "bytes": 345
+        },
+        {
+          "path": "LICENSE",
+          "sha256": "38612c9ef76073ede90f8c493302ace6e9be616ec89937c8013cca3fd11be9de",
+          "git_blob": "789815719525263562e34156ab8ba17e00600b6c",
+          "bytes": 1066
+        }
+      ]
+    },
+    "autoifs": {
+      "repository": "ChaohuaYang/AutoIFS",
+      "commit": "65fc27cdfad1eb6d7a4a2cc69cd31f61cc8e3d7e",
+      "license": "no_license_file_at_pinned_commit",
+      "files": [
+        {
+          "path": "modules/autoifs.py",
+          "sha256": "c3b3b4446b5414166a106228797a189ee69e309a46549a1a03f942ac2ee0d933",
+          "git_blob": "ebf72b8a419fd4ae6aa13fafcaea4c65ad51b715",
+          "bytes": 10098
+        },
+        {
+          "path": "modules/layers.py",
+          "sha256": "2ed020c04c0247d507cb95a829d0543895101ec484fae41b03d1d3b196582c72",
+          "git_blob": "5138e5c3499912a77b84a9fc96515aa29678b667",
+          "bytes": 5400
+        }
+      ]
+    }
+  },
+  "official_refs": {
+    "XuHwang/HyperGate": {
+      "commit": "fdc82e3f3feee23694a8123f91092615f977900e",
+      "url": "https://github.com/XuHwang/HyperGate/tree/fdc82e3f3feee23694a8123f91092615f977900e"
+    },
+    "XuHwang/RecStudio": {
+      "commit": "f08cca607e998e8be4c5e915a393346baffa71f6",
+      "url": "https://github.com/XuHwang/RecStudio/tree/f08cca607e998e8be4c5e915a393346baffa71f6"
+    },
+    "ChaohuaYang/AutoIFS": {
+      "commit": "65fc27cdfad1eb6d7a4a2cc69cd31f61cc8e3d7e",
+      "url": "https://github.com/ChaohuaYang/AutoIFS/tree/65fc27cdfad1eb6d7a4a2cc69cd31f61cc8e3d7e"
+    }
+  },
+  "configs": {
+    "HyperGate": {
+      "movielens": {
+        "name": "HyperGate",
+        "epochs": 50,
+        "batch_size": 1024,
+        "eval_batch_size": 512,
+        "model": {
+          "embed_dim": 16,
+          "num_experts": 4,
+          "expert_mlp_layer": [
+            256,
+            256
+          ],
+          "expert_activation": "relu",
+          "expert_dropout": 0.3,
+          "expert_batch_norm": false,
+          "gate_mlp_layer": [
+            256
+          ],
+          "gate_activation": "relu",
+          "gate_dropout": 0.3,
+          "gate_batch_norm": false,
+          "tower_mlp_layer": [
+            256,
+            128
+          ],
+          "tower_activation": "relu",
+          "tower_dropout": 0.3,
+          "tower_batch_norm": false,
+          "enable_embedding_gate": true,
+          "enable_biasing_gate": true,
+          "enable_fusion_gate": true,
+          "gate_input_type": "augmented_embedding",
+          "aug_embed_dim": 16,
+          "aug_layers": [
+            64
+          ],
+          "aug_dropout": 0.0,
+          "lambda_d": 0.1,
+          "lambda_t": 0.1
+        },
+        "lr": 0.001,
+        "weight_decay": 0.0,
+        "betas": [
+          0.9,
+          0.999
+        ],
+        "eps": 1e-08,
+        "foreach": false,
+        "fused": false,
+        "amsgrad": false
+      },
+      "kuairand": {
+        "name": "HyperGate",
+        "epochs": 50,
+        "batch_size": 1024,
+        "eval_batch_size": 512,
+        "model": {
+          "embed_dim": 16,
+          "num_experts": 4,
+          "expert_mlp_layer": [
+            256,
+            256
+          ],
+          "expert_activation": "relu",
+          "expert_dropout": 0.3,
+          "expert_batch_norm": false,
+          "gate_mlp_layer": [
+            256
+          ],
+          "gate_activation": "relu",
+          "gate_dropout": 0.3,
+          "gate_batch_norm": false,
+          "tower_mlp_layer": [
+            256,
+            128
+          ],
+          "tower_activation": "relu",
+          "tower_dropout": 0.3,
+          "tower_batch_norm": false,
+          "enable_embedding_gate": true,
+          "enable_biasing_gate": true,
+          "enable_fusion_gate": true,
+          "gate_input_type": "augmented_embedding",
+          "aug_embed_dim": 16,
+          "aug_layers": [
+            64
+          ],
+          "aug_dropout": 0.0,
+          "lambda_d": 0.1,
+          "lambda_t": 0.1
+        },
+        "lr": 0.001,
+        "weight_decay": 0.0,
+        "betas": [
+          0.9,
+          0.999
+        ],
+        "eps": 1e-08,
+        "foreach": false,
+        "fused": false,
+        "amsgrad": false
+      }
+    },
+    "MMoE": {
+      "movielens": {
+        "name": "MMoE",
+        "epochs": 50,
+        "batch_size": 1024,
+        "eval_batch_size": 1024,
+        "model": {
+          "embed_dim": 10,
+          "num_experts": 4,
+          "expert_mlp_layer": [
+            256,
+            256
+          ],
+          "expert_activation": "relu",
+          "expert_dropout": 0.3,
+          "expert_batch_norm": false,
+          "gate_mlp_layer": [
+            256
+          ],
+          "gate_activation": "relu",
+          "gate_dropout": 0.3,
+          "gate_batch_norm": false,
+          "tower_mlp_layer": [
+            256,
+            128
+          ],
+          "tower_activation": "relu",
+          "tower_dropout": 0.3,
+          "tower_batch_norm": false
+        },
+        "lr": 0.001,
+        "weight_decay": 0.0,
+        "betas": [
+          0.9,
+          0.999
+        ],
+        "eps": 1e-08,
+        "foreach": false,
+        "fused": false,
+        "amsgrad": false
+      },
+      "kuairand": {
+        "name": "MMoE",
+        "epochs": 50,
+        "batch_size": 1024,
+        "eval_batch_size": 1024,
+        "model": {
+          "embed_dim": 10,
+          "num_experts": 4,
+          "expert_mlp_layer": [
+            256,
+            256
+          ],
+          "expert_activation": "relu",
+          "expert_dropout": 0.3,
+          "expert_batch_norm": false,
+          "gate_mlp_layer": [
+            256
+          ],
+          "gate_activation": "relu",
+          "gate_dropout": 0.3,
+          "gate_batch_norm": false,
+          "tower_mlp_layer": [
+            256,
+            128
+          ],
+          "tower_activation": "relu",
+          "tower_dropout": 0.3,
+          "tower_batch_norm": false
+        },
+        "lr": 0.001,
+        "weight_decay": 0.0,
+        "betas": [
+          0.9,
+          0.999
+        ],
+        "eps": 1e-08,
+        "foreach": false,
+        "fused": false,
+        "amsgrad": false
+      }
+    },
+    "AutoIFS": {
+      "movielens": {
+        "name": "AutoIFS",
+        "epochs": 50,
+        "betas": [
+          0.9,
+          0.999
+        ],
+        "eps": 1e-08,
+        "foreach": false,
+        "fused": false,
+        "amsgrad": false,
+        "batch_size": 4096,
+        "eval_batch_size": 4096,
+        "search_epochs": 10,
+        "search_lr": 0.0003,
+        "search_weight_decay": 3e-05,
+        "gate_lr_ratio": 0.01,
+        "gate_weight_decay": 0.0,
+        "temperature_start": 1.0,
+        "temperature_end": 100.0,
+        "rewind_epoch_index": 9,
+        "reuse_lr": 0.0001,
+        "reuse_weight_decay": 0.0003,
+        "model": {
+          "latent_dim": 16,
+          "mlp_dims": [
+            1024,
+            512,
+            256
+          ],
+          "mlp_dropout": 0.0,
+          "use_bn": false,
+          "gate_penalties": [
+            0.0,
+            0.0
+          ],
+          "lora_r": 2
+        }
+      },
+      "kuairand": {
+        "name": "AutoIFS",
+        "epochs": 50,
+        "betas": [
+          0.9,
+          0.999
+        ],
+        "eps": 1e-08,
+        "foreach": false,
+        "fused": false,
+        "amsgrad": false,
+        "batch_size": 4096,
+        "eval_batch_size": 4096,
+        "search_epochs": 10,
+        "search_lr": 0.0003,
+        "search_weight_decay": 3e-05,
+        "gate_lr_ratio": 0.01,
+        "gate_weight_decay": 0.0,
+        "temperature_start": 1.0,
+        "temperature_end": 100.0,
+        "rewind_epoch_index": 9,
+        "reuse_lr": 0.0001,
+        "reuse_weight_decay": 0.0003,
+        "model": {
+          "latent_dim": 16,
+          "mlp_dims": [
+            1024,
+            512,
+            256
+          ],
+          "mlp_dropout": 0.0,
+          "use_bn": false,
+          "gate_penalties": [
+            0.0,
+            0.0
+          ],
+          "lora_r": 16
+        }
+      }
+    }
+  }
+}

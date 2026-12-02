@@ -1244,3 +1244,18 @@ A0、A1、A2、A3 各用五个训练 seed，online 与 shadow 共享对应训练
 ## 2026-11-23 · 条件历史与共享更新
 
 A21（static PAIR，λ=.05，S_DENSE，fixed EMA），seeds 2022–2026。selected Test Macro AUC / LogLoss：MovieLens .778474 / .494491，KuaiRand .680766 / .435339。相对已冻结最强发表对照的 ΔAUC / ΔLogLoss：ML +.003284 / −.000400，KR −.001347 / −.005250；匹配同 PAIR Adam 的 ΔAUC：ML −.000083，KR +.004062。 [完整报告](https://github.com/Caelestis1903/My-Research-Project/blob/9df48737dd6693f892b85db2344cdee76fb05d6f/research_reports/conditional_history_shared_update_20261122/FINAL_REPORT.md)
+
+
+## EXP084 · CCT Validation
+
+五 seed selected Validation。C02/C05 使用 fixed EMA，发表模型使用 Online。各读出独立以最早最高六格 Macro AUC 选点，LL 取同轮。以下为均值，区间为五 seed 配对 95% t 区间。 [正式报告](../research_reports/cct_20261130_v3_revised/FINAL_REPORT.md) · [逐 seed](../research_reports/cct_20261130_v3_revised/PAIRED_SEED.csv) · [六格](../research_reports/cct_20261130_v3_revised/SIX_CELL.csv)
+
+| 结果 | MovieLens-1M | KuaiRand-Pure |
+| --- | --- | --- |
+| C02 AUC / LL | .759514 / .524442 | .692378 / .429784 |
+| C05 AUC / LL | .759558 / .524206 | .691027 / .428800 |
+| C05−C02 ΔAUC · 95% CI · 改善 seeds | +.000045 [−.000192, +.000281] · 2/5 | −.001351 [−.005024, +.002322] · 2/5 |
+| C05−C02 ΔLL · 最差格 ΔAUC | −.000236 · d0t0 −.000348 | −.000984 · d0t1 −.011877 |
+| C05−最强发表参照 ΔAUC / ΔLL | M3oE Online +.002893 / −.002291 | HyperGate −.003536 / −.000155 |
+
+最终共用参照为 C02/fixed EMA。公开数值为 Validation，Test 待授权，访问数为 0。 [完整选点](../research_reports/cct_20261130_v3_revised/SELECTED.csv) · [配对统计](../research_reports/cct_20261130_v3_revised/PAIRED_SUMMARY.csv) · [冻结清单](../artifacts/cct_20261130_v3_revised/VALIDATION_FREEZE.json)

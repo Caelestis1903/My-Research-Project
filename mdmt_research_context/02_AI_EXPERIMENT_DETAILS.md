@@ -4229,3 +4229,14 @@ RCF 的冻结效果、作用域和移交见 [EXP081](#exp081)。早期分析中�
 | `research_context/experiments/Experimental_Hypothesis_History.md` | 同名记录章节、[快照独有的 C05 记录](#快照独有的-c05-记录) | [原版本](https://github.com/Caelestis1903/My-Research-Project/blob/9df48737dd6693f892b85db2344cdee76fb05d6f/research_context/experiments/Experimental_Hypothesis_History.md) |
 | `research_context/experiments/Experimental_Open_Questions.md` | 同名记录章节、[快照独有的 C05 记录](#快照独有的-c05-记录) | [原版本](https://github.com/Caelestis1903/My-Research-Project/blob/9df48737dd6693f892b85db2344cdee76fb05d6f/research_context/experiments/Experimental_Open_Questions.md) |
 | `research_context/experiments/Experimental_Stable_Findings.md` | 同名记录章节、[快照独有的 C05 记录](#快照独有的-c05-记录) | [原版本](https://github.com/Caelestis1903/My-Research-Project/blob/9df48737dd6693f892b85db2344cdee76fb05d6f/research_context/experiments/Experimental_Stable_Findings.md) |
+
+
+## EXP084
+
+**Contrast-Covariance Transport（CCT）。** MovieLens-1M、KuaiRand-Pure，M3oE fixed1，seeds 2022–2026，50 轮。C05 在严格格内配对 C02 上读取过往四矩拟合历史排序置信度，通过有符号系数作用于当前 margin。各臂、各读出独立以最早最高六格 Validation AUC 选点，LL 取同轮。修订源提交 `c2d8248e11757b938bec37f1815359a04f079b67`。开发 198、正式 370 个逻辑槽，合并去重 450 条完整物理轨迹。 [研究协议](../research_plans/26-11-30_v3/08_EVALUATION_AND_DECISION.md) · [正式报告](../research_reports/cct_20261130_v3_revised/FINAL_REPORT.md)
+
+- **STRONG · CCT NO-GO。** C05 对 C02 两数据均 2/5 seeds 提高，KR 最差 d0t1 −.011877。ML 对最强发表 M3oE Online 为 +.002893（5/5），略低于 +.003 目标。KR 对最强发表 HyperGate 为 −.003536。保留 C02/fixed EMA 作为两数据共同参照。 [冻结决策](../artifacts/cct_20261130_v3_revised/FINAL_CANDIDATE.json)
+- **MEDIUM · 参照与辅助权重影响 KR 的结论。** C05 对 Clean EMA 的最大域 AUC −.006796、Traffic −.006537，C02 对 Clean 也呈小域正、大域负。C05 对严格匹配 C02 后 d0 域差为负。自然质量下 M09−M10 AUC +.003598（4/5），LL −.001668（5/5），最差格 −.002367，仍低于 C02。
+- **机制与门控。** 格内 shuffle 改变同状态历史梯度，selected 增量仍不精确。γ=1 的非负方案两数据均 0/5 提高，竞争选择 γ=0。KR Gaussian 历史交互触发 G10/G11，各五 seed 完成，增量未通过逐格保护。修订、匹配 M 与跨骨干均未触发。 [条件门](../artifacts/cct_20261130_v3_revised/CONDITIONAL_GATES.json) · [结果数表](03_EXPERIMENT_RESULTS.md#exp084--cct-validation)
+
+Validation 已冻结，Test 待授权，访问数为 0。 [冻结清单](../artifacts/cct_20261130_v3_revised/VALIDATION_FREEZE.json)

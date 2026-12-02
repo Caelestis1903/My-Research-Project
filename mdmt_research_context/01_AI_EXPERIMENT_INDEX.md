@@ -64,3 +64,10 @@ AI 先用本索引的实验编号、干预对象、匹配对照和主终点检�
 | 研究计划 | 状态 | 核心问题 | 与既有实验的区别 |
 |---|---|---|---|
 | [随机输入视图梯度噪声结构及其对 Adam 的影响](../research_plans/26-11-29_gradient_noise_structure/README.md) | `PLANNED_NOT_EXECUTED` | 识别 EXP075 AXIS-IID2 相对 AXIS-EVEN 的随机梯度残差中，哪些统计结构影响 Adam 的实际更新；通过固定状态诊断与 shadow Adam 逐层确定最低充分噪声匹配 | 不重训 EXP075、不重做 EMA/PAIR/梯度历史机制；先做固定状态 MC 梯度诊断和真实 Adam state 虚拟更新，只有有决策价值时才触发最小噪声训练。Test 未访问；未启动训练 |
+
+
+## 2026-12-02 · EXP084
+
+| 实验 | 研究问题 | Validation 决策 |
+| --- | --- | --- |
+| [EXP084](02_AI_EXPERIMENT_DETAILS.md#exp084) | CCT 的历史排序增量、域任务粒度、Gaussian 组合和超参数敏感性 | 两自然数据五 seed，370 正式槽。原始 CCT 对匹配 PAIR 的 ML/KR AUC 为 +.000045 / −.001351，KR d0t1 破保护。CCT NO-GO，保留 C02/fixed EMA。Test 待授权。 [正式报告](../research_reports/cct_20261130_v3_revised/FINAL_REPORT.md) · [结果数表](03_EXPERIMENT_RESULTS.md#exp084--cct-validation) |

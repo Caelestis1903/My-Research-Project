@@ -1,0 +1,23 @@
+# CODER IMPLEMENTATION REPORT
+
+The CCT Validation rerun uses commit `c2d8248e11757b938bec37f1815359a04f079b67` and the revised design in [`research_plans/26-11-30_v3`](../../research_plans/26-11-30_v3/00_README.md). All 31 deployed files in [`experiments/cct_20261130_v3`](../../experiments/cct_20261130_v3/) match the tracked implementation archive byte for byte. This handoff documents the shipped implementation. Source edits in this handoff total zero.
+
+## Implementation
+
+| Design contract | Deployed implementation |
+| --- | --- |
+| Fixed input projection and strict PAIR matching | `projection.py::FixedSignProjector` builds the seeded Rademacher projection from the Train schema. `pairs.py::sample_cell_pairs` draws independent positive and negative endpoints with replacement inside each valid current-batch domain-task cell. `C02` and `C05` share the sampler, ordinary PAIR term and aggregation. |
+| Original signed CCT | `objectives.py::CCTAdapter.step` forms raw-logit margins and detached FP64 `q = sigmoid(m) - 1`. `history.py::CCTHistory.read` bias-corrects the previous four raw moments on each valid-event clock and `solver.py::ridge_solve` solves the positive-ridge system by Cholesky. `controls.py::history_coefficient` centers and detaches the coefficient. The objective adds `+lambda * mean(a * m)`. Adam and parameter EMA run before the adapter commits the pre-update moments. |
+| Controls and independent readouts | `controls.py`, `legacy_adapters.py` and `protocol.py` resolve the matched variants, native history groupings and separate legacy A21 path. Main Gaussian combinations use clean margins for PAIR and CCT. `evaluation.py::update_selected` selects Online and fixed EMA independently by strict Validation six-cell Macro AUC maximum, retaining the earliest exact tie and its LogLoss. |
+| Fresh sequential Validation | `cli.py::_run_advance` and `selection.py` build the rosters in stage order, finish two-seed development rounds before freezing, and check the five-seed formal groups. `protocol.py::execution_source` and `RunSpec.make` bind physical runs to source content and resolved identities. `runner.py` and `state.py::Journal` preserve epoch and selected state in named RAM. |
+
+The `4cd8de12e..c2d8248e` delta reduces the core matrix to 31 versions and limits independent six-point strength searches to `C05/C06/M03/M04/M06`. It removes the extra routing, parameter-mask and projection-salt arms and the heavy diagnostic modules. `objectives.py` and `reporting.py` retain streaming scalars and at most five gradient anchors per `C05` or `M02` trajectory. B01 and B02 use the locked adapters. The HyperGate fallback uses its fixed configuration.
+
+## Checks and pre-run handoff
+
+- Static plan **PASS**, 537 checks. The [`PLAN_VALIDATION.json`](../../research_plans/26-11-30_v3/PLAN_VALIDATION.json) receipt records 310 core formal slots and 564 base slots at the nominal upper bound.
+- Unit suite **PASS**, 51 tests and one upstream RecStudio invalid-escape `SyntaxWarning`. The current [`CHECK_RESULTS.json`](../../artifacts/cct_20261130_v3_revised/CHECK_RESULTS.json) receipt matches the deployed CCT source hash `4f8a4f59b95a6639be227dba39281a93a56a0e1b5037089107ca68df3c52dee5` and records zero Test accesses. The broader external-scope `SOURCE_AUDIT.json` has its own hash.
+- Audit **COMPLETE**. The revised artifact root contains source, data, parameter and RNG receipts. [`DATA_AUDIT.json`](../../artifacts/cct_20261130_v3_revised/DATA_AUDIT.json) records `TRAIN_VALIDATION_VERIFIED` for MovieLens and KuaiRand.
+- After independent review, record both one-epoch Validation smoke passes for seed 2022. Use `artifacts/cct_20261130_v3_revised` for the full rerun so previous trajectories, freezes and gates stay outside its rosters. `run --advance` defaults to S2. S3–S6 use the registered stage and conditional gate receipts. Test remains sealed.
+- Use the plain `cli` entry point for supervision. The optional `scheduling` wrapper imposes a fixed three-worker cap per GPU, which the current workspace policy forbids. Plain CLI still applies the runbook’s 8 GiB threshold to currently measured CCT residency per card, along with the live 85% GPU memory/power and 90% host RAM thresholds. After an actual OOM it also checks measured physical CUDA fit.
+- Implementation specification §11 lists coefficient extrema, sign fractions and predictive skill. The revised mechanism-analysis schema and the deployed step trace use per-cell `mean_a`, `rms_a` and `pair_hash`. [Implementation specification](../../research_plans/26-11-30_v3/03_IMPLEMENTATION_SPECIFICATION.md), [mechanism analysis](../../research_plans/26-11-30_v3/06_MECHANISM_ANALYSIS.md)
