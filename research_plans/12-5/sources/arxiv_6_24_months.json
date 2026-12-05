@@ -1,0 +1,573 @@
+[
+ {
+  "title": "SynerGen: Contextualized Generative Recommender for Unified Search and Recommendation",
+  "title_norm": "synergen contextualized generative recommender for unified search and recommenda",
+  "abstract": "The dominant retrieve-then-rank pipeline in large-scale recommender systems suffers from mis-calibration and engineering overhead due to its architectural split and differing optimization objectives. While recent generative sequence models have shown promise in unifying retrieval and ranking by auto-regressively generating ranked items, existing solutions typically address either personalized search or query-free recommendation, often exhibiting performance trade-offs when attempting to unify both. We introduce \\textit{SynerGen}, a novel generative recommender model that bridges this critical gap by providing a single generative backbone for both personalized search and recommendation, while simultaneously excelling at retrieval and ranking tasks. Trained on behavioral sequences, our decoder-only Transformer leverages joint optimization with InfoNCE for retrieval and a hybrid pointwise-pairwise loss for ranking, allowing semantic signals from search to improve recommendation and vice versa. We also propose a novel time-aware rotary positional embedding to effectively incorporate time information into the attention mechanism. \\textit{SynerGen} achieves significant improvements on widely adopted recommendation and search benchmarks compared to strong generative recommender and joint search and recommendation baselines. This work demonstrates the viability of a single generative foundation model for industrial-scale unified information access.",
+  "year": 2025,
+  "venue": "arXiv",
+  "authors": [
+   "Vianne R. Gao",
+   "Chen Xue",
+   "Marc Versage",
+   "Xie Zhou",
+   "Zhongruo Wang",
+   "Chao Li",
+   "Yeon Seonwoo",
+   "Nan Chen",
+   "Zhen Ge",
+   "Gourab Kundu",
+   "Weiqi Zhang",
+   "Tian Wang",
+   "Qingjun Cui",
+   "Trishul Chilimbi"
+  ],
+  "citations": null,
+  "source": "arxiv",
+  "source_id": "2509.21777v1",
+  "doi": "",
+  "paper_url": "https://arxiv.org/abs/2509.21777v1",
+  "published_iso": "2025-09-26T02:27:04Z",
+  "from_query": [
+   "multi task recommendation click ranking",
+   "multi behavior recommendation pairwise ranking feedback",
+   "recommendation feature embedding perturbation click prediction"
+  ]
+ },
+ {
+  "title": "What Matters in LLM-Based Feature Extractor for Recommender? A Systematic Analysis of Prompts, Models, and Adaptation",
+  "title_norm": "what matters in llm based feature extractor for recommender a systematic analysi",
+  "abstract": "Using Large Language Models (LLMs) to generate semantic features has been demonstrated as a powerful paradigm for enhancing Sequential Recommender Systems (SRS). This typically involves three stages: processing item text, extracting features with LLMs, and adapting them for downstream models. However, existing methods vary widely in prompting, architecture, and adaptation strategies, making it difficult to fairly compare design choices and identify what truly drives performance. In this work, we propose RecXplore, a modular analytical framework that decomposes the LLM-as-feature-extractor pipeline into four modules: data processing, semantic feature extraction, feature adaptation, and sequential modeling. Instead of proposing new techniques, RecXplore revisits and organizes established methods, enabling systematic exploration of each module in isolation. Experiments on four public datasets show that simply combining the best designs from existing techniques without exhaustive search yields up to 18.7% relative improvement in NDCG@5 and 12.7% in HR@5 over strong baselines. These results underscore the utility of modular benchmarking for identifying effective design patterns and promoting standardized research in LLM-enhanced recommendation.",
+  "year": 2025,
+  "venue": "arXiv",
+  "authors": [
+   "Kainan Shi",
+   "Peilin Zhou",
+   "Ge Wang",
+   "Han Ding",
+   "Fei Wang"
+  ],
+  "citations": null,
+  "source": "arxiv",
+  "source_id": "2509.14979v3",
+  "doi": "",
+  "paper_url": "https://arxiv.org/abs/2509.14979v3",
+  "published_iso": "2025-09-18T14:08:45Z",
+  "from_query": [
+   "recommendation feature embedding perturbation click prediction"
+  ]
+ },
+ {
+  "title": "Personalized Ranking on Cascading Behavior Graphs for Accurate Multi-Behavior Recommendation",
+  "title_norm": "personalized ranking on cascading behavior graphs for accurate multi behavior re",
+  "abstract": "Multi-behavior recommendation predicts items a user may purchase by analyzing diverse behaviors like viewing, adding to a cart, and purchasing. Existing methods fall into two categories: representation learning and graph ranking. Representation learning generates user and item embeddings to capture latent interaction patterns, leveraging multi-behavior properties for better generalization. However, these methods often suffer from over-smoothing and bias toward frequent interactions, limiting their expressiveness. Graph ranking methods, on the other hand, directly compute personalized ranking scores, capturing user preferences more effectively. Despite their potential, graph ranking approaches have been primarily explored in single-behavior settings and remain underutilized for multi-behavior recommendation. In this paper, we propose CascadingRank, a novel graph ranking method for multi-behavior recommendation. It models the natural sequence of user behaviors (e.g., viewing, adding to cart, and purchasing) through a cascading behavior graph. An iterative algorithm computes ranking scores, ensuring smoothness, query fitting, and cascading alignment. Experiments on three real-world datasets demonstrate that CascadingRank outperforms state-of-the-art methods, with up to 9.56% and 7.16% improvements in HR@10 and NDCG@10, respectively. Furthermore, we provide theoretical analysis highlighting its effectiveness, convergence, and scalability, showcasing the advantages of graph ranking in multi-behavior recommendation.",
+  "year": 2025,
+  "venue": "arXiv",
+  "authors": [
+   "Geonwoo Ko",
+   "Minseo Jeon",
+   "Jinhong Jung"
+  ],
+  "citations": null,
+  "source": "arxiv",
+  "source_id": "2502.11335v1",
+  "doi": "",
+  "paper_url": "https://arxiv.org/abs/2502.11335v1",
+  "published_iso": "2025-02-17T01:13:45Z",
+  "from_query": [
+   "multi behavior recommendation pairwise ranking feedback"
+  ]
+ },
+ {
+  "title": "Preventing the Popular Item Embedding Based Attack in Federated Recommendations",
+  "title_norm": "preventing the popular item embedding based attack in federated recommendations",
+  "abstract": "Privacy concerns have led to the rise of federated recommender systems (FRS), which can create personalized models across distributed clients. However, FRS is vulnerable to poisoning attacks, where malicious users manipulate gradients to promote their target items intentionally. Existing attacks against FRS have limitations, as they depend on specific models and prior knowledge, restricting their real-world applicability. In our exploration of practical FRS vulnerabilities, we devise a model-agnostic and prior-knowledge-free attack, named PIECK (Popular Item Embedding based Attack). The core module of PIECK is popular item mining, which leverages embedding changes during FRS training to effectively identify the popular items. Built upon the core module, PIECK branches into two diverse solutions: The PIECKIPE solution employs an item popularity enhancement module, which aligns the embeddings of targeted items with the mined popular items to increase item exposure. The PIECKUEA further enhances the robustness of the attack by using a user embedding approximation module, which approximates private user embeddings using mined popular items. Upon identifying PIECK, we evaluate existing federated defense methods and find them ineffective against PIECK, as poisonous gradients inevitably overwhelm the cold target items. We then propose a novel defense method by introducing two regularization terms during user training, which constrain item popularity enhancement and user embedding approximation while preserving FRS performance. We evaluate PIECK and its defense across two base models, three real datasets, four top-tier attacks, and six general defense methods, affirming the efficacy of both PIECK and its defense.",
+  "year": 2025,
+  "venue": "arXiv",
+  "authors": [
+   "Jun Zhang",
+   "Huan Li",
+   "Dazhong Rong",
+   "Yan Zhao",
+   "Ke Chen",
+   "Lidan Shou"
+  ],
+  "citations": null,
+  "source": "arxiv",
+  "source_id": "2502.12958v1",
+  "doi": "",
+  "paper_url": "https://arxiv.org/abs/2502.12958v1",
+  "published_iso": "2025-02-18T15:43:14Z",
+  "from_query": [
+   "embedding regularization item popularity collaborative filtering"
+  ]
+ },
+ {
+  "title": "CRAB: Codebook Rebalancing for Bias Mitigation in Generative Recommendation",
+  "title_norm": "crab codebook rebalancing for bias mitigation in generative recommendation",
+  "abstract": "Generative recommendation (GeneRec) has introduced a new paradigm that represents items as discrete semantic tokens and predicts items in a generative manner. Despite its strong performance across multiple recommendation tasks, existing GeneRec approaches still suffer from severe popularity bias and may even exacerbate it. In this work, we conduct a comprehensive empirical analysis to uncover the root causes of this phenomenon, yielding two core insights: 1) imbalanced tokenization inherits and can further amplify popularity bias from historical item interactions; 2) current training procedures disproportionately favor popular tokens while neglecting semantic relationships among tokens, thereby intensifying popularity bias. Building on these insights, we propose CRAB, a post-hoc debiasing strategy for GeneRec that alleviates popularity bias by mitigating frequency imbalance among semantic tokens. Specifically, given a well-trained model, we first rebalance the codebook by splitting over-popular tokens while preserving their hierarchical semantic structure. Based on the adjusted codebook, we further introduce a tree-structured regularizer to enhance semantic consistency, encouraging more informative representations for unpopular tokens during training. Experiments on real-world datasets demonstrate that CRAB significantly improves recommendation performance by effectively alleviating popularity bias.",
+  "year": 2026,
+  "venue": "arXiv",
+  "authors": [
+   "Zezhong Fan",
+   "Ziheng Chen",
+   "Luyi Ma",
+   "Jin Huang",
+   "Lalitesh Morishetti",
+   "Kaushiki Nag",
+   "Sushant Kumar",
+   "Kannan Achan"
+  ],
+  "citations": null,
+  "source": "arxiv",
+  "source_id": "2604.05113v1",
+  "doi": "",
+  "paper_url": "https://arxiv.org/abs/2604.05113v1",
+  "published_iso": "2026-04-06T19:18:24Z",
+  "from_query": [
+   "multi task recommendation click ranking",
+   "recommendation feature embedding perturbation click prediction",
+   "multi behavior recommendation pairwise ranking feedback"
+  ]
+ },
+ {
+  "title": "Causal Cellular Context Transfer Learning (C3TL): An Efficient Architecture for Prediction of Unseen Perturbation Effects",
+  "title_norm": "causal cellular context transfer learning c3tl an efficient architecture for pre",
+  "abstract": "Predicting the effects of chemical and genetic perturbations on quantitative cell states is a central challenge in computational biology, molecular medicine and drug discovery. Recent work has leveraged large-scale single-cell data and massive foundation models to address this task. However, such computational resources and extensive datasets are not always accessible in academic or clinical settings, hence limiting utility. Here we propose a lightweight framework for perturbation effect prediction that exploits the structured nature of biological interventions and specific inductive biases/invariances. Our approach leverages available information concerning perturbation effects to allow generalization to novel contexts and requires only widely-available bulk molecular data. Extensive testing, comparing predictions of context-specific perturbation effects against real, large-scale interventional experiments, demonstrates accurate prediction in new contexts. The proposed approach is competitive with SOTA foundation models but requires simpler data, much smaller model sizes and less time. Focusing on robust bulk signals and efficient architectures, we show that accurate prediction of perturbation effects is possible without proprietary hardware or very large models, hence opening up ways to leverage causal learning approaches in biomedicine generally.",
+  "year": 2026,
+  "venue": "arXiv",
+  "authors": [
+   "Michael Scholkemper",
+   "Sach Mukherjee"
+  ],
+  "citations": null,
+  "source": "arxiv",
+  "source_id": "2603.13051v1",
+  "doi": "",
+  "paper_url": "https://arxiv.org/abs/2603.13051v1",
+  "published_iso": "2026-03-13T15:02:49Z",
+  "from_query": [
+   "recommendation feature embedding perturbation click prediction"
+  ]
+ },
+ {
+  "title": "GSPRec: On Improving Item Representations in Graph Signal Processing for Collaborative Filtering",
+  "title_norm": "gsprec on improving item representations in graph signal processing for collabor",
+  "abstract": "Graph-based collaborative filtering methods act as low-pass filters in the spectral domain and discard the intermediate-frequency components where community-level user preferences reside. Existing GSP-based methods address the loss through sophisticated filter designs, yet derive item representations from the user-item interaction matrix alone. The interaction matrix captures which items each user interacted with, but not which items appear close together in users' interaction sequences. We propose GSPRec, a graph spectral collaborative filtering framework that produces richer item spectral representations by incorporating item-item proximity derived from user interaction ordering before spectral filtering. GSPRec derives item-item edges from user interaction ordering and strengthens the edges through multi-hop diffusion with exponential decay. The unified graph topology incorporates the diffused edges alongside user-item interactions. The resulting Laplacian exposes intermediate-frequency structure that a Gaussian bandpass filter selectively amplifies. A low-pass filter retains broad popularity trends. Experiments on four real-world datasets show that GSPRec outperforms all graph CF baselines, with average improvements of 5.12% in NDCG@10. Ablation studies establish that graph construction and filter design are coupled. GSPRec without the bandpass filter falls below every GSP baseline, whereas GSPRec without item-item proximity still surpasses baselines.",
+  "year": 2025,
+  "venue": "arXiv",
+  "authors": [
+   "Ahmad Bin Rabiah",
+   "Julian McAuley"
+  ],
+  "citations": null,
+  "source": "arxiv",
+  "source_id": "2505.11552v3",
+  "doi": "",
+  "paper_url": "https://arxiv.org/abs/2505.11552v3",
+  "published_iso": "2025-05-15T15:49:56Z",
+  "from_query": [
+   "embedding regularization item popularity collaborative filtering"
+  ]
+ },
+ {
+  "title": "Research on Conversational Recommender System Considering Consumer Types",
+  "title_norm": "research on conversational recommender system considering consumer types",
+  "abstract": "Conversational Recommender Systems (CRS) provide personalized services through multi-turn interactions, yet most existing methods overlook users' heterogeneous decision-making styles and knowledge levels, which constrains both accuracy and efficiency. To address this gap, we propose CT-CRS (Consumer Type-Enhanced Conversational Recommender System), a framework that integrates consumer type modeling into dialogue recommendation. Based on consumer type theory, we define four user categories--dependent, efficient, cautious, and expert--derived from two dimensions: decision-making style (maximizers vs. satisficers) and knowledge level (high vs. low). CT-CRS employs interaction histories and fine-tunes the large language model to automatically infer user types in real time, avoiding reliance on static questionnaires. We incorporate user types into state representation and design a type-adaptive policy that dynamically adjusts recommendation granularity, diversity, and attribute query complexity. To further optimize the dialogue policy, we adopt Inverse Reinforcement Learning (IRL), enabling the agent to approximate expert-like strategies conditioned on consumer type. Experiments on LastFM, Amazon-Book, and Yelp show that CTCRS improves recommendation success rate and reduces interaction turns compared to strong baselines. Ablation studies confirm that both consumer type modeling and IRL contribute significantly to performance gains. These results demonstrate that CT-CRS offers a scalable and interpretable solution for enhancing CRS personalization through the integration of psychological modeling and advanced policy optimization.",
+  "year": 2025,
+  "venue": "arXiv",
+  "authors": [
+   "Yaying Luo",
+   "Hui Fang",
+   "Zhu Sun"
+  ],
+  "citations": null,
+  "source": "arxiv",
+  "source_id": "2508.13209v2",
+  "doi": "",
+  "paper_url": "https://arxiv.org/abs/2508.13209v2",
+  "published_iso": "2025-08-16T15:15:52Z",
+  "from_query": [
+   "multi task recommendation click ranking",
+   "multi behavior recommendation pairwise ranking feedback"
+  ]
+ },
+ {
+  "title": "Make It Long, Keep It Fast: End-to-End 10K Long User Behavior Sequence Modeling for Billion-Scale Douyin Recommendation",
+  "title_norm": "make it long keep it fast end to end 10k long user behavior sequence modeling fo",
+  "abstract": "Short-video recommenders such as Douyin must exploit extremely long user behavior histories without breaking latency or cost budgets. We present an end-to-end industrial recommender system that scales long-sequence recommendation modeling to 10K-length histories in production. First, we introduce Stacked Target-to-History Cross Attention (STCA), which replaces history self-attention with stacked cross-attention from the target to the history, reducing complexity from quadratic to linear in sequence length and enabling efficient end-to-end training over long user behavior sequences. Second, we propose Request Level Batching (RLB), a user-centric batching scheme that aggregates multiple targets for the same user/request to share the user-side encoding, substantially lowering sequence-related storage, communication, and compute without changing the learning objective. Third, we design a length-extrapolative training strategy -- train on shorter windows, infer on much longer ones -- so the model generalizes to 10K-scale histories without additional training cost. Across offline and online experiments, we observe predictable, monotonic gains as we scale history length and model capacity, mirroring the scaling law behavior observed in large language models. Deployed at full traffic on Douyin, our system delivers significant improvements on key engagement metrics while meeting production latency, demonstrating a practical path to scaling end-to-end ultra-long sequence recommendation to the 10K regime.",
+  "year": 2025,
+  "venue": "arXiv",
+  "authors": [
+   "Lin Guan",
+   "Jia-Qi Yang",
+   "Zhishan Zhao",
+   "Beichuan Zhang",
+   "Bo Sun",
+   "Xuanyuan Luo",
+   "Jinan Ni",
+   "Xiaowen Li",
+   "Yuhang Qi",
+   "Zhifang Fan",
+   "Hangyu Wang",
+   "Qiwei Chen",
+   "Yi Cheng",
+   "Feng Zhang",
+   "Xiao Yang"
+  ],
+  "citations": null,
+  "source": "arxiv",
+  "source_id": "2511.06077v3",
+  "doi": "",
+  "paper_url": "https://arxiv.org/abs/2511.06077v3",
+  "published_iso": "2025-11-08T17:22:54Z",
+  "from_query": [
+   "multi behavior recommendation pairwise ranking feedback"
+  ]
+ },
+ {
+  "title": "Rethinking Popularity Bias in Collaborative Filtering via Analytical Vector Decomposition",
+  "title_norm": "rethinking popularity bias in collaborative filtering via analytical vector deco",
+  "abstract": "Popularity bias fundamentally undermines the personalization capabilities of collaborative filtering (CF) models, causing them to disproportionately recommend popular items while neglecting users' genuine preferences for niche content. While existing approaches treat this as an external confounding factor, we reveal that popularity bias is an intrinsic geometric artifact of Bayesian Pairwise Ranking (BPR) optimization in CF models. Through rigorous mathematical analysis, we prove that BPR systematically organizes item embeddings along a dominant \"popularity direction\" where embedding magnitudes directly correlate with interaction frequency. This geometric distortion forces user embeddings to simultaneously handle two conflicting tasks-expressing genuine preference and calibrating against global popularity-trapping them in suboptimal configurations that favor popular items regardless of individual tastes. We propose Directional Decomposition and Correction (DDC), a universally applicable framework that surgically corrects this embedding geometry through asymmetric directional updates. DDC guides positive interactions along personalized preference directions while steering negative interactions away from the global popularity direction, disentangling preference from popularity at the geometric source. Extensive experiments across multiple BPR-based architectures demonstrate that DDC significantly outperforms state-of-the-art debiasing methods, reducing training loss to less than 5% of heavily-tuned baselines while achieving superior recommendation quality and fairness. Code is available in https://github.com/LingFeng-Liu-AI/DDC.",
+  "year": 2025,
+  "venue": "arXiv",
+  "authors": [
+   "Lingfeng Liu",
+   "Yixin Song",
+   "Dazhong Shen",
+   "Bing Yin",
+   "Hao Li",
+   "Yanyong Zhang",
+   "Chao Wang"
+  ],
+  "citations": null,
+  "source": "arxiv",
+  "source_id": "2512.10688v6",
+  "doi": "",
+  "paper_url": "https://arxiv.org/abs/2512.10688v6",
+  "published_iso": "2025-12-11T14:35:13Z",
+  "from_query": [
+   "embedding regularization item popularity collaborative filtering"
+  ]
+ },
+ {
+  "title": "Debiasing Message Passing to Mitigate Popularity Bias in GNN-based Collaborative Filtering",
+  "title_norm": "debiasing message passing to mitigate popularity bias in gnn based collaborative",
+  "abstract": "Collaborative filtering (CF) models based on graph neural networks (GNNs) achieve strong performance in recommender systems by propagating user-item signals over interaction graphs. However, they are susceptible to popularity bias, since skewed interactions and repeated message passing across high-order neighborhoods amplify the influence of popular items while suppressing long-tail ones. Existing debiasing approaches, including re-weighting objectives, regularization, causal methods, and post-processing, are less effective in GNN-based settings because they do not directly counteract bias propagated through the aggregation process, and recent in-aggregation weighting methods often rely on static heuristics or unstable embedding estimates. We propose Debiasing Popularity Amplification in Aggregation (DPAA), a popularity debiasing framework for GNN-based CF that integrates adaptive, representation-aware interaction weighting and layer-wise weighting directly into message passing. DPAA assigns interaction-level weights from a representation-based popularity signal, stabilized by a smooth transition from pre-trained to evolving model embeddings during training. It further introduces a layer-wise weighting that amplifies higher-order neighborhoods, surfacing long-range interactions with diverse and underexposed items. Experiments on real-world and semi-synthetic datasets show that DPAA outperforms state-of-the-art popularity bias correction methods for GNN-based CF.",
+  "year": 2026,
+  "venue": "arXiv",
+  "authors": [
+   "Md Aminul Islam",
+   "Ahmed Sayeed Faruk",
+   "Sourav Medya",
+   "Elena Zheleva"
+  ],
+  "citations": null,
+  "source": "arxiv",
+  "source_id": "2605.11145v2",
+  "doi": "",
+  "paper_url": "https://arxiv.org/abs/2605.11145v2",
+  "published_iso": "2026-05-11T18:48:58Z",
+  "from_query": [
+   "embedding regularization item popularity collaborative filtering"
+  ]
+ },
+ {
+  "title": "Community-Aware Social Community Recommendation",
+  "title_norm": "community aware social community recommendation",
+  "abstract": "Social recommendation, which seeks to leverage social ties among users to alleviate the sparsity issue of user-item interactions, has emerged as a popular technique for elevating personalized services in recommender systems. Despite being effective, existing social recommendation models are mainly devised for recommending regular items such as blogs, images, and products, and largely fail for community recommendations due to overlooking the unique characteristics of communities. Distinctly, communities are constituted by individuals, who present high dynamicity and relate to rich structural patterns in social networks. To our knowledge, limited research has been devoted to comprehensively exploiting this information for recommending communities.\n  To bridge this gap, this paper presents CASO, a novel and effective model specially designed for social community recommendation. Under the hood, CASO harnesses three carefully-crafted encoders for user embedding, wherein two of them extract community-related global and local structures from the social network via social modularity maximization and social closeness aggregation, while the third one captures user preferences using collaborative filtering with observed user-community affiliations. To further eliminate feature redundancy therein, we introduce a mutual exclusion between social and collaborative signals. Finally, CASO includes a community detection loss in the model optimization, thereby producing community-aware embeddings for communities. Our extensive experiments evaluating CASO against nine strong baselines on six real-world social networks demonstrate its consistent and remarkable superiority over the state of the art in terms of community recommendation performance.",
+  "year": 2025,
+  "venue": "arXiv",
+  "authors": [
+   "Runhao Jiang",
+   "Renchi Yang",
+   "Wenqing Lin"
+  ],
+  "citations": null,
+  "source": "arxiv",
+  "source_id": "2508.05107v2",
+  "doi": "",
+  "paper_url": "https://arxiv.org/abs/2508.05107v2",
+  "published_iso": "2025-08-07T07:42:45Z",
+  "from_query": [
+   "recommendation feature embedding perturbation click prediction"
+  ]
+ },
+ {
+  "title": "RecoAtlas: A Benchmark and RL Environment for LLM Recommendation Agents Optimizing Set-Level Utility",
+  "title_norm": "recoatlas a benchmark and rl environment for llm recommendation agents optimizin",
+  "abstract": "LLM recommender agents increasingly produce structured reports: sets of items accompanied by natural-language justifications. Yet existing benchmarks often focus on reranking small candidate sets or judging reports primarily by semantic plausibility, providing limited support for evaluating and training agents based on set-level utility. We introduce Recommender Atlas (Agentic Tasks for Learning and Assessment in Shopping), or RecoAtlas, a benchmark and reinforcement learning environment grounded in user behavior. RecoAtlas provides a shopping toolkit for product retrieval, complementarity, and diversity. Given a shopping query, an agent uses these tools to generate a structured recommendation report. Behavioral reference sets support exact-recovery evaluation and the training of a learned bundle-level reward that supplies feedback for policy optimization with RL. Its controlled tool environment exposes agents to semantic and behavior-aligned tools, enabling systematic analysis of how LLM reasoning, tool signals, and tool-use policies contribute to performance. Across controlled experiments, performance scales with model capacity and test-time compute, and improves with stronger tools, while semantic plausibility does not necessarily translate into behavior-grounded utility. RecoAtlas provides a foundation for training and evaluating shopping assistants to move beyond semantic plausibility toward coherent, behaviorally grounded recommendation sets.",
+  "year": 2026,
+  "venue": "arXiv",
+  "authors": [
+   "Imad Aouali",
+   "Flavian Vasile",
+   "Clijo Jose",
+   "Otmane Sakhi",
+   "Alexandre Gilotte",
+   "Benjamin Heymann"
+  ],
+  "citations": null,
+  "source": "arxiv",
+  "source_id": "2605.18805v2",
+  "doi": "",
+  "paper_url": "https://arxiv.org/abs/2605.18805v2",
+  "published_iso": "2026-05-11T18:55:32Z",
+  "from_query": [
+   "multi behavior recommendation pairwise ranking feedback"
+  ]
+ },
+ {
+  "title": "Multi-Agent Collaborative Filtering: Orchestrating Users and Items for Agentic Recommendations",
+  "title_norm": "multi agent collaborative filtering orchestrating users and items for agentic re",
+  "abstract": "Agentic recommendations cast recommenders as large language model (LLM) agents that can plan, reason, use tools, and interact with users of varying preferences in web applications. However, most existing agentic recommender systems focus on generic single-agent plan-execute workflows or multi-agent task decomposition pipelines. Without recommendation-oriented design, they often underuse the collaborative signals in the user-item interaction history, leading to unsatisfying recommendation results. To address this, we propose the Multi-Agent Collaborative Filtering (MACF) framework for agentic recommendations, drawing an analogy between traditional collaborative filtering algorithms and LLM-based multi-agent collaboration. Specifically, given a target user and query, we instantiate similar users and relevant items as LLM agents with unique profiles. Each agent is able to call retrieval tools, suggest candidate items, and interact with other agents. Different from the static preference aggregation in traditional collaborative filtering, MACF employs a central orchestrator agent to adaptively manage the collaboration between user and item agents via dynamic agent recruitment and personalized collaboration instruction. Experimental results on datasets from three different domains show the advantages of our MACF framework compared to strong agentic recommendation baselines.",
+  "year": 2025,
+  "venue": "arXiv",
+  "authors": [
+   "Yu Xia",
+   "Sungchul Kim",
+   "Tong Yu",
+   "Ryan A. Rossi",
+   "Julian McAuley"
+  ],
+  "citations": null,
+  "source": "arxiv",
+  "source_id": "2511.18413v3",
+  "doi": "",
+  "paper_url": "https://arxiv.org/abs/2511.18413v3",
+  "published_iso": "2025-11-23T11:57:10Z",
+  "from_query": [
+   "embedding regularization item popularity collaborative filtering"
+  ]
+ },
+ {
+  "title": "Distribution-Aware End-to-End Embedding for Streaming Numerical Features in Click-Through Rate Prediction",
+  "title_norm": "distribution aware end to end embedding for streaming numerical features in clic",
+  "abstract": "This paper explores effective numerical feature embedding for Click-Through Rate prediction in streaming environments. Conventional static binning methods rely on offline statistics of numerical distributions; however, this inherently two-stage process often triggers semantic drift during bin boundary updates. While neural embedding methods enable end-to-end learning, they often discard explicit distributional information. Integrating such information end-to-end is challenging because streaming features often violate the i.i.d. assumption, precluding unbiased estimation of the population distribution via the expectation of order statistics. Furthermore, the critical context dependency of numerical distributions is often neglected. To this end, we propose DAES, an end-to-end framework designed to tackle numerical feature embedding in streaming training scenarios by integrating distributional information with an adaptive modulation mechanism. Specifically, we introduce an efficient reservoir-sampling-based distribution estimation method and two field-aware distribution modulation strategies to capture streaming distributions and field-dependent semantics. DAES significantly outperforms existing approaches as demonstrated by extensive offline and online experiments and has been fully deployed on a leading short-video platform with hundreds of millions of daily active users.",
+  "year": 2026,
+  "venue": "arXiv",
+  "authors": [
+   "Jiahao Liu",
+   "Hongji Ruan",
+   "Weimin Zhang",
+   "Ziye Tong",
+   "Derick Tang",
+   "Zhanpeng Zeng",
+   "Qinsong Zeng",
+   "Peng Zhang",
+   "Tun Lu",
+   "Ning Gu"
+  ],
+  "citations": null,
+  "source": "arxiv",
+  "source_id": "2602.03223v1",
+  "doi": "",
+  "paper_url": "https://arxiv.org/abs/2602.03223v1",
+  "published_iso": "2026-02-03T07:50:54Z",
+  "from_query": [
+   "recommendation feature embedding perturbation click prediction"
+  ]
+ },
+ {
+  "title": "AlignPxtr: Aligning Predicted Behavior Distributions for Bias-Free Video Recommendations",
+  "title_norm": "alignpxtr aligning predicted behavior distributions for bias free video recommen",
+  "abstract": "In video recommendation systems, user behaviors such as watch time, likes, and follows are commonly used to infer user interest. However, these behaviors are influenced by various biases, including duration bias, demographic biases, and content category biases, which obscure true user preferences. In this paper, we hypothesize that biases and user interest are independent of each other. Based on this assumption, we propose a novel method that aligns predicted behavior distributions across different bias conditions using quantile mapping, theoretically guaranteeing zero mutual information between bias variables and the true user interest. By explicitly modeling the conditional distributions of user behaviors under different biases and mapping these behaviors to quantiles, we effectively decouple user interest from the confounding effects of various biases. Our approach uniquely handles both continuous signals (e.g., watch time) and discrete signals (e.g., likes, comments), while simultaneously addressing multiple bias dimensions. Additionally, we introduce a computationally efficient mean alignment alternative technique for practical real-time inference in large-scale systems. We validate our method through online A/B testing on two major video platforms: Kuaishou Lite and Kuaishou. The results demonstrate significant improvements in user engagement and retention, with \\textbf{cumulative lifts of 0.267\\% and 0.115\\% in active days, and 1.102\\% and 0.131\\% in average app usage time}, respectively. The results demonstrate that our approach consistently achieves significant improvements in long-term user retention and substantial gains in average app usage time across different platforms. Our core code will be publised at https://github.com/justopit/CQE.",
+  "year": 2025,
+  "venue": "arXiv",
+  "authors": [
+   "Chengzhi Lin",
+   "Chuyuan Wang",
+   "Annan Xie",
+   "Wuhong Wang",
+   "Ziye Zhang",
+   "Canguang Ruan",
+   "Yuancai Huang",
+   "Yongqi Liu"
+  ],
+  "citations": null,
+  "source": "arxiv",
+  "source_id": "2503.06920v2",
+  "doi": "",
+  "paper_url": "https://arxiv.org/abs/2503.06920v2",
+  "published_iso": "2025-03-10T04:59:56Z",
+  "from_query": [
+   "multi behavior recommendation pairwise ranking feedback"
+  ]
+ },
+ {
+  "title": "On the Role of Weight Decay in Collaborative Filtering: A Popularity Perspective",
+  "title_norm": "on the role of weight decay in collaborative filtering a popularity perspective",
+  "abstract": "Collaborative filtering (CF) enables large-scale recommendation systems by encoding information from historical user-item interactions into dense ID-embedding tables. However, as embedding tables grow, closed-form solutions become impractical, often necessitating the use of mini-batch gradient descent for training. Despite extensive work on designing loss functions to train CF models, we argue that one core component of these pipelines is heavily overlooked: weight decay. Attaining high-performing models typically requires careful tuning of weight decay, regardless of loss, yet its necessity is not well understood. In this work, we question why weight decay is crucial in CF pipelines and how it impacts training. Through theoretical and empirical analysis, we surprisingly uncover that weight decay's primary function is to encode popularity information into the magnitudes of the embedding vectors. Moreover, we find that tuning weight decay acts as a coarse, non-linear knob to influence preference towards popular or unpopular items. Based on these findings, we propose PRISM (Popularity-awaRe Initialization Strategy for embedding Magnitudes), a straightforward yet effective solution to simplify the training of high-performing CF models. PRISM pre-encodes the popularity information typically learned through weight decay, eliminating its necessity. Our experiments show that PRISM improves performance by up to 4.77% and reduces training times by 38.48%, compared to state-of-the-art training strategies. Additionally, we parameterize PRISM to modulate the initialization strength, offering a cost-effective and meaningful strategy to mitigate popularity bias.",
+  "year": 2025,
+  "venue": "arXiv",
+  "authors": [
+   "Donald Loveland",
+   "Mingxuan Ju",
+   "Tong Zhao",
+   "Neil Shah",
+   "Danai Koutra"
+  ],
+  "citations": null,
+  "source": "arxiv",
+  "source_id": "2505.11318v2",
+  "doi": "",
+  "paper_url": "https://arxiv.org/abs/2505.11318v2",
+  "published_iso": "2025-05-16T14:41:57Z",
+  "from_query": [
+   "embedding regularization item popularity collaborative filtering"
+  ]
+ },
+ {
+  "title": "Embedding Samples Dispatching for Recommendation Model Training in Edge Environments",
+  "title_norm": "embedding samples dispatching for recommendation model training in edge environm",
+  "abstract": "Training deep learning recommendation models (DLRMs) on edge workers brings several benefits, particularly in terms of data privacy protection, low latency and personalization. However, due to the huge size of embedding tables, typical DLRM training frameworks adopt one or more parameter servers to maintain global embedding tables, while leveraging the edge workers cache part of them. This incurs significant transmission cost for embedding transmissions between workers and parameter servers, which can dominate the training cycle. In this paper, we investigate how to dispatch input embedding samples to appropriate edge workers to minimize the total embedding transmission cost when facing edge-specific challenges such as heterogeneous networks and limited resources. We develop ESD, a novel mechanism that optimizes the dispatch of input embedding samples to edge workers based on expected embedding transmission cost. We propose HybridDis as the dispatch decision method within ESD, which combines a resource-intensive optimal algorithm and a heuristic algorithm to balance decision quality and resource consumption. We implement a prototype of ESD and compare it with state-of-the-art mechanisms on real-world workloads. Extensive experimental results show that ESD reduces the embedding transmission cost by up to 36.76% and achieves up to 1.74 times speedup in end-to-end DLRM training.",
+  "year": 2025,
+  "venue": "arXiv",
+  "authors": [
+   "Guopeng Li",
+   "Haisheng Tan",
+   "Chi Zhang",
+   "Hongqiu Ni",
+   "Zilong Wang",
+   "Xinyue Zhang",
+   "Yang Xu",
+   "Han Tian"
+  ],
+  "citations": null,
+  "source": "arxiv",
+  "source_id": "2512.21615v1",
+  "doi": "",
+  "paper_url": "https://arxiv.org/abs/2512.21615v1",
+  "published_iso": "2025-12-25T10:23:14Z",
+  "from_query": [
+   "recommendation feature embedding perturbation click prediction"
+  ]
+ },
+ {
+  "title": "Balanced Co-Clustering of Users and Items for Embedding Table Compression in Recommender Systems",
+  "title_norm": "balanced co clustering of users and items for embedding table compression in rec",
+  "abstract": "Recommender systems have advanced markedly over the past decade by transforming each user/item into a dense embedding vector with deep learning models. At industrial scale, embedding tables constituted by such vectors of all users/items demand a vast amount of parameters and impose heavy compute and memory overhead during training and inference, hindering model deployment under resource constraints. Existing solutions towards embedding compression either suffer from severely compromised recommendation accuracy or incur considerable computational costs.\n  To mitigate these issues, this paper presents BACO, a fast and effective framework for compressing embedding tables. Unlike traditional ID hashing, BACO is built on the idea of exploiting collaborative signals in user-item interactions for user and item groupings, such that similar users/items share the same embeddings in the codebook. Specifically, we formulate a balanced co-clustering objective that maximizes intra-cluster connectivity while enforcing cluster-volume balance, and unify canonical graph clustering techniques into the framework through rigorous theoretical analyses. To produce effective groupings while averting codebook collapse, BACO instantiates this framework with a principled weighting scheme for users and items, an efficient label propagation solver, as well as secondary user clusters. Our extensive experiments comparing BACO against full models and 18 baselines over benchmark datasets demonstrate that BACO cuts embedding parameters by over 75% with a drop of at most 1.85% in recall, while surpassing the strongest baselines by being up to 346X faster.",
+  "year": 2026,
+  "venue": "arXiv",
+  "authors": [
+   "Runhao Jiang",
+   "Renchi Yang",
+   "Donghao Wu"
+  ],
+  "citations": null,
+  "source": "arxiv",
+  "source_id": "2604.18351v1",
+  "doi": "",
+  "paper_url": "https://arxiv.org/abs/2604.18351v1",
+  "published_iso": "2026-04-20T14:45:01Z",
+  "from_query": [
+   "embedding regularization item popularity collaborative filtering"
+  ]
+ },
+ {
+  "title": "Embedding Atlas: Low-Friction, Interactive Embedding Visualization",
+  "title_norm": "embedding atlas low friction interactive embedding visualization",
+  "abstract": "Embedding projections are popular for visualizing large datasets and models. However, people often encounter \"friction\" when using embedding visualization tools: (1) barriers to adoption, e.g., tedious data wrangling and loading, scalability limits, no integration of results into existing workflows, and (2) limitations in possible analyses, without integration with external tools to additionally show coordinated views of metadata. In this paper, we present Embedding Atlas, a scalable, interactive visualization tool designed to make interacting with large embeddings as easy as possible. Embedding Atlas uses modern web technologies and advanced algorithms -- including density-based clustering, and automated labeling -- to provide a fast and rich data analysis experience at scale. We evaluate Embedding Atlas with a competitive analysis against other popular embedding tools, showing that Embedding Atlas's feature set specifically helps reduce friction, and report a benchmark on its real-time rendering performance with millions of points. Embedding Atlas is available as open source to support future work in embedding-based analysis.",
+  "year": 2025,
+  "venue": "arXiv",
+  "authors": [
+   "Donghao Ren",
+   "Fred Hohman",
+   "Halden Lin",
+   "Dominik Moritz"
+  ],
+  "citations": null,
+  "source": "arxiv",
+  "source_id": "2505.06386v2",
+  "doi": "",
+  "paper_url": "https://arxiv.org/abs/2505.06386v2",
+  "published_iso": "2025-05-09T19:15:54Z",
+  "from_query": [
+   "recommendation feature embedding perturbation click prediction"
+  ]
+ },
+ {
+  "title": "Towards Multi-Behavior Multi-Task Recommendation via Behavior-informed Graph Embedding Learning",
+  "title_norm": "towards multi behavior multi task recommendation via behavior informed graph emb",
+  "abstract": "Multi-behavior recommendation (MBR) aims to improve the performance w.r.t. the target behavior (i.e., purchase) by leveraging auxiliary behaviors (e.g., click, favourite). However, in real-world scenarios, a recommendation method often needs to process different types of behaviors and generate personalized lists for each task (i.e., each behavior type). Such a new recommendation problem is referred to as multi-behavior multi-task recommendation (MMR). So far, the most powerful MBR methods usually model multi-behavior interactions using a cascading graph paradigm. Although significant progress has been made in optimizing the performance of the target behavior, it often neglects the performance of auxiliary behaviors. To compensate for the deficiencies of the cascading paradigm, we propose a novel solution for MMR, i.e., behavior-informed graph embedding learning (BiGEL). Specifically, we first obtain a set of behavior-aware embeddings by using a cascading graph paradigm. Subsequently, we introduce three key modules to improve the performance of the model. The cascading gated feedback (CGF) module enables a feedback-driven optimization process by integrating feedback from the target behavior to refine the auxiliary behaviors preferences. The global context enhancement (GCE) module integrates the global context to maintain the user's overall preferences, preventing the loss of key preferences due to individual behavior graph modeling. Finally, the contrastive preference alignment (CPA) module addresses the potential changes in user preferences during the cascading process by aligning the preferences of the target behaviors with the global preferences through contrastive learning. Extensive experiments on two real-world datasets demonstrate the effectiveness of our BiGEL compared with ten very competitive methods.",
+  "year": 2026,
+  "venue": "arXiv",
+  "authors": [
+   "Wenhao Lai",
+   "Weike Pan",
+   "Zhong Ming"
+  ],
+  "citations": null,
+  "source": "arxiv",
+  "source_id": "2601.07294v1",
+  "doi": "",
+  "paper_url": "https://arxiv.org/abs/2601.07294v1",
+  "published_iso": "2026-01-12T08:04:08Z",
+  "from_query": [
+   "multi behavior recommendation pairwise ranking feedback"
+  ]
+ },
+ {
+  "title": "On Inherited Popularity Bias in Cold-Start Item Recommendation",
+  "title_norm": "on inherited popularity bias in cold start item recommendation",
+  "abstract": "Collaborative filtering (CF) recommender systems struggle with making predictions on unseen, or 'cold', items. Systems designed to address this challenge are often trained with supervision from warm CF models in order to leverage collaborative and content information from the available interaction data. However, since they learn to replicate the behavior of CF methods, cold-start models may therefore also learn to imitate their predictive biases. In this paper, we show that cold-start systems can inherit popularity bias, a common cause of recommender system unfairness arising when CF models overfit to more popular items, thereby maximizing user-oriented accuracy but neglecting rarer items. We demonstrate that cold-start recommenders not only mirror the popularity biases of warm models, but are in fact affected more severely: because they cannot infer popularity from interaction data, they instead attempt to estimate it based solely on content features. This leads to significant over-prediction of certain cold items with similar content to popular warm items, even if their ground truth popularity is very low. Through experiments on three multimedia datasets, we analyze the impact of this behavior on three generative cold-start methods. We then describe a simple post-processing bias mitigation method that, by using embedding magnitude as a proxy for predicted popularity, can produce more balanced recommendations with limited harm to user-oriented cold-start accuracy.",
+  "year": 2025,
+  "venue": "arXiv",
+  "authors": [
+   "Gregor Meehan",
+   "Johan Pauwels"
+  ],
+  "citations": null,
+  "source": "arxiv",
+  "source_id": "2510.11402v1",
+  "doi": "",
+  "paper_url": "https://arxiv.org/abs/2510.11402v1",
+  "published_iso": "2025-10-13T13:44:13Z",
+  "from_query": [
+   "embedding regularization item popularity collaborative filtering"
+  ]
+ },
+ {
+  "title": "Post-hoc Popularity Bias Correction in GNN-based Collaborative Filtering",
+  "title_norm": "post hoc popularity bias correction in gnn based collaborative filtering",
+  "abstract": "User historical interaction data is the primary signal for learning user preferences in collaborative filtering (CF). However, the training data often exhibits a long-tailed distribution, where only a few items have the majority of interactions. CF models trained directly on such imbalanced data are prone to learning popularity bias, which reduces personalization and leads to suboptimal recommendation quality. Graph Neural Networks (GNNs), while effective for CF due to their message passing mechanism, can further propagate and amplify popularity bias through their aggregation process. Existing approaches typically address popularity bias by modifying training objectives but fail to directly counteract the bias propagated during GNN's neighborhood aggregation. Applying weights to interactions during aggregation can help alleviate this problem, yet it risks distorting model learning due to unstable node representations in the early stages of training. In this paper, we propose a Post-hoc Popularity Debiasing (PPD) method that corrects for popularity bias in GNN-based CF and operates directly on pre-trained embeddings without requiring retraining. By estimating interaction-level popularity and removing popularity components from node representations via a popularity direction vector, PPD reduces bias while preserving user preferences. Experimental results show that our method outperforms state-of-the-art approaches for popularity bias correction in GNN-based CF.",
+  "year": 2025,
+  "venue": "arXiv",
+  "authors": [
+   "Md Aminul Islam",
+   "Elena Zheleva",
+   "Ren Wang"
+  ],
+  "citations": null,
+  "source": "arxiv",
+  "source_id": "2510.12959v2",
+  "doi": "",
+  "paper_url": "https://arxiv.org/abs/2510.12959v2",
+  "published_iso": "2025-10-14T20:10:08Z",
+  "from_query": [
+   "embedding regularization item popularity collaborative filtering"
+  ]
+ },
+ {
+  "title": "Understanding Embedding Scaling in Collaborative Filtering",
+  "title_norm": "understanding embedding scaling in collaborative filtering",
+  "abstract": "Scaling recommendation models into large recommendation models has become one of the most widely discussed topics. Recent efforts focus on components beyond the scaling embedding dimension, as it is believed that scaling embedding may lead to performance degradation. Although there have been some initial observations on embedding, the root cause of their non-scalability remains unclear. Moreover, whether performance degradation occurs across different types of models and datasets is still an unexplored area. Regarding the effect of embedding dimensions on performance, we conduct large-scale experiments across 10 datasets with varying sparsity levels and scales, using 4 representative classical architectures. We surprisingly observe two novel phenomena: double-peak and logarithmic. For the former, as the embedding dimension increases, performance first improves, then declines, rises again, and eventually drops. For the latter, it exhibits a perfect logarithmic curve. Our contributions are threefold. First, we discover two novel phenomena when scaling collaborative filtering models. Second, we gain an understanding of the underlying causes of the double-peak phenomenon. Lastly, we theoretically analyze the noise robustness of collaborative filtering models, with results matching empirical observations.",
+  "year": 2025,
+  "venue": "arXiv",
+  "authors": [
+   "Yicheng He",
+   "Zhou Kaiyu",
+   "Haoyue Bai",
+   "Fengbin Zhu",
+   "Yonghui Yang"
+  ],
+  "citations": null,
+  "source": "arxiv",
+  "source_id": "2509.15709v2",
+  "doi": "",
+  "paper_url": "https://arxiv.org/abs/2509.15709v2",
+  "published_iso": "2025-09-19T07:33:50Z",
+  "from_query": [
+   "embedding regularization item popularity collaborative filtering"
+  ]
+ }
+]

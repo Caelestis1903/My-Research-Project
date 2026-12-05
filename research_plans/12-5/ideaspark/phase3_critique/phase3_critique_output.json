@@ -1,0 +1,118 @@
+{
+  "paper_pointed_threat": {
+    "threat_paper_id": "arxiv:2410.05806v2",
+    "threat_source": "collision_hits",
+    "threat_channel": "alias",
+    "subsumption_argument": "In the version-bound pool, PUB §V and Algorithm 1 are the closest optimizer-level threat within multi-task ranking. PUB forms adaptive directions for complete task gradients using shared moment state, balances those parameter updates, and uses the resulting task weights to update the state. The candidate only rewrites one already-merged lookup gradient, by category rows and before native moment estimation, using the two observed endpoint label vectors and current margins. The signature hit Embedding Surgery applies adjacent-swap constraints to stored document vectors. The Edge Spectrum builds a choice-derived item propagation operator and shows how positive smoothing can oppose ranking. VarBPR and Enhanced BPR change the loss or the feedback sampling model. The hypergraph hits and the Adam-basis work cover pieces of the algebra or optimizer behavior. None of those checked mechanisms implements the candidate's composition. The closest verified supplemental precedent is SEvo. Its Eq. (7) and Algorithms 1–2 couple recommendation embedding rows through a nonnegative similarity-graph polynomial on the adaptive update, and §2.3 also treats a raw-gradient version under ordinary gradient descent. The candidate instead applies a signed incidence Gram residual before coupled Adam updates its moments. The Gram is established signed-hypergraph algebra, with the candidate's distinction in how each incidence column is built from error-weighted category endpoints grouped by ordered joint feedback, then used on the complete data gradient. Coverage is partial. I screened all 19 retained signature and 64 retained alias hits. OpenAlex and Semantic Scholar failed and OpenReview returned zero in both windows. This weakens recent published scoop coverage and the search for renamed optimizer and graph ancestors. The supplementary SEvo hit illustrates the alias gap. [PUB §V](https://arxiv.org/html/2410.05806v2#S5) · [Embedding Surgery §3](https://arxiv.org/html/2609.05110v1#S3) · [The Edge Spectrum §3](https://arxiv.org/html/2608.29578v1#S3) · [SEvo](https://papers.neurips.cc/paper_files/paper/2024/file/938ac7bb9a997b60b6be0348c486aaef-Paper-Conference.pdf) · [Oriented incidence Gram, Theorem 4.2](https://arxiv.org/pdf/1506.05051) · [Real incidence, §2](https://arxiv.org/pdf/2010.10100)",
+    "addressable_via": "Use `differentiation_from_lit` to delimit the contrast-conditioned update against the verified graph-optimizer and task-update precedents.",
+    "parametric_family_concern": null
+  },
+  "falsification_structure_check": {
+    "minimal_experiment_named": "yes",
+    "outcome_metric_named": "yes",
+    "load_bearing_variable": "collapsing the separate incidence directions",
+    "negative_control_target": "outcome_metric",
+    "numeric_bar_provenance": "none",
+    "verdict": "sound",
+    "reasoning": "The matched C02+EMA and same-eta pooled arms predict higher independently selected Validation EMA Macro AUC for the candidate, with support-weighted contrast contributions providing the within-cell ranking readout. This tests the practical value of the partitioned operator against the stated pooled operator. The comparison's matched trace when the pool exists leaves the applied gradient norm and realized Adam step free to differ."
+  },
+  "blocking_findings_disposition": [],
+  "verdict": "revise",
+  "verdict_layer": "soft_judgment",
+  "verdict_rationale": "The paper-pointed comparison found direct recommendation embedding row coupling in supplemental SEvo and established incidence Gram algebra, leaving the grouping, error weighting and pre-moment placement as the candidate's specific distinction. The falsification structure tests selected ranking, but the pooled-regime note and the worked Adam case in R2 limit what the nominal trace match can attribute to contrast geometry. The coherence slice has zero blocking findings, and the three declared prior-method claims are supported by their method sections.",
+  "prior_method_grounding": [
+    {
+      "claim_id": "C1",
+      "declared": true,
+      "rows": [
+        {
+          "paper_id": "arxiv:2608.11749v1",
+          "predicate": "Forms the momentum input as a weighted sum of derivatives of whole task objectives.",
+          "status": "holds",
+          "quote": "Gradient Momentum.\nAt iteration\nt\nt\n, MOON constructs the weighted aggregate\ngradient\n𝑮\nt\n=\n∑\ni\n=\n1\nm\nz\ni\n,\nt\n∇\nℓ\ni\n(\n𝚯\nt\n)\n.\n\\boldsymbol{G}_{t}=\\sum_{i=1}^{m}z_{i,t}\\nabla\\ell^{i}(\\boldsymbol{\\Theta}_{t}).\nBecause both the stochastic task gradients and the task weights\nmay change over time, directly constructing the matrix-aware\nupdate from\n𝑮\nt\n\\boldsymbol{G}_{t}\ncan lead to substantial\niteration-to-iteration variation. We therefore maintain an\nexponential moving average\n𝑴\nt\n=\n(\n1\n−\nμ\n)\n​\n𝑴\nt\n−\n1\n+\nμ\n​\n𝑮\nt\n,\n0\n<\nμ\n≤\n1\n.\n\\boldsymbol{M}_{t}=(1-\\mu)\\boldsymbol{M}_{t-1}+\\mu\\boldsymbol{G}_{t},\\qquad 0<\\mu\\leq 1.\n(13)",
+          "note": "The practical weighted sum differentiates each entire task objective at the current matrix parameters, and Eq. (13) puts this aggregate into the EMA."
+        },
+        {
+          "paper_id": "arxiv:2608.11749v1",
+          "predicate": "Computes an approximate polar factor of the momentum matrix by Newton–Schulz iteration for the parameter update.",
+          "status": "holds",
+          "quote": "Perform orthonormalization on momentum by:\n𝑾\nt\n=\n𝑼\nt\n​\n𝑽\nt\n⊤\n​\n(approximated by Newton-Schulz)\n\\boldsymbol{W}_{t}=\\boldsymbol{U}_{t}\\boldsymbol{V}_{t}^{\\top}\\text{ (approximated by Newton-Schulz)}\n7:\nUpdate model parameter",
+          "note": "Algorithm 1 computes U V-transpose by Newton–Schulz, followed by the model parameter step."
+        }
+      ],
+      "verdict": "supported"
+    },
+    {
+      "claim_id": "C2",
+      "declared": true,
+      "rows": [
+        {
+          "paper_id": "arxiv:2611.35395",
+          "predicate": "Concatenates derivatives of a task loss with respect to a feature's shared key and value projections to form its signature.",
+          "status": "holds",
+          "quote": "To assess inter-task agreement at the feature level, we construct a gradient signature for task\nt\nt\nby concatenating the gradients of\nℒ\nt\n\\mathcal{L}_{t}\nwith respect to the shared key and value projections of feature\ni\ni\n:\n(20)\n𝐠\nt\n,\ni\n=\nconcat\n⁡\n(\n∂\nℒ\nt\n∂\n𝐤\n0\n,\ni\n,\n∂\nℒ\nt\n∂\n𝐯\n0\n,\ni\n)\n.\n\\mathbf{g}_{t,i}=\\operatorname{concat}\\left(\\frac{\\partial\\mathcal{L}_{t}}{\\partial\\mathbf{k}_{0,i}},\\frac{\\partial\\mathcal{L}_{t}}{\\partial\\mathbf{v}_{0,i}}\\right).",
+          "note": "Eq. (20) explicitly concatenates the task-loss derivatives of the shared key and value for one feature."
+        },
+        {
+          "paper_id": "arxiv:2611.35395",
+          "predicate": "Computes routing coefficients from the preceding exponential averages of normalized signatures.",
+          "status": "holds",
+          "quote": ", we normalize each signature and maintain an exponential moving average:\n(21)\n𝐠\n¯\nt\n,\ni\n←\nβ\n​\n𝐠\n¯\nt\n,\ni\n+\n(\n1\n−\nβ\n)\n​\n𝐠\nt\n,\ni\n‖\n𝐠\nt\n,\ni\n‖\n2\n+\nϵ\n,\n\\bar{\\mathbf{g}}_{t,i}\\leftarrow\\beta\\bar{\\mathbf{g}}_{t,i}+(1-\\beta)\\frac{\\mathbf{g}_{t,i}}{\\|\\mathbf{g}_{t,i}\\|_{2}+\\epsilon},\nwhere\nβ\n∈\n[\n0\n,\n1\n)\n\\beta\\in[0,1)\ncontrols temporal smoothing and\nϵ\n>\n0\n\\epsilon>0\nensures numerical stability. Routing coefficients for the current training step are computed from the previous step’s moving averages and held fixed during backpropagation. The newly collected gradients update the moving averages for the next training step.",
+          "note": "Eq. (21) normalizes each incoming signature, and the text explicitly places the routing coefficient one step behind."
+        },
+        {
+          "paper_id": "arxiv:2611.35395",
+          "predicate": "Uses disagreement coefficients to reduce the shared-path gradient scale and increase the task-specific adaptation-path gradient scale.",
+          "status": "holds",
+          "quote": "Stronger disagreement yields a smaller coefficient, which we use to attenuate shared-path gradients and increase the emphasis on task-specific adaptation.",
+          "note": "Eq. (26) uses a on the shared path and 1 + ρ(1−a) on the adaptation path. Amplification is enabled when ρ is positive, and ρ=0 leaves the adaptation scale at one."
+        }
+      ],
+      "verdict": "supported"
+    },
+    {
+      "claim_id": "C3",
+      "declared": true,
+      "rows": [
+        {
+          "paper_id": "arxiv:2608.29578v1",
+          "predicate": "Fits an impression-level multinomial-logit model to derive item diversion weights within a slate.",
+          "status": "holds",
+          "quote": "We fit a factorized MNL choice model on impression data with utility\nv\n⁡\n(\nu\n,\ni\n)\n=\np\nu\n⊤\n​\nq\ni\n+\nb\ni\nv(u,i)=p_{u}^{\\top}q_{i}+b_{i}\nand slate-level choice probability\nP\n⁡\n(\ni\n∣\nu\n,\nC\n)\n=\nexp\n⁡\nv\n⁡\n(\nu\n,\ni\n)\n/\n∑\nj\n∈\nC\nexp\n⁡\nv\n⁡\n(\nu\n,\nj\n)\nP(i\\mid u,C)=\\exp v(u,i)/\\sum_{j\\in C}\\exp v(u,j)\n, by minimizing slate-level cross-entropy (held-out negative log-likelihood, NLL:\n3.22\n3.22\non MIND,\n1.92\n1.92\non EB-NeRD). The MNL diversion weights are\n(2)\nΔ\nj\n→\ni\n​\n(\nu\n,\nC\n)\n=\nP\n⁡\n(\ni\n∣\nu\n,\nC\n)\n​\nP\n​\n(\nj\n∣\nu\n,\nC\n)\n1\n−\nP\n⁡\n(\nj\n∣\nu\n,\nC\n)\n.\n\\Delta_{j\\to i}(u,C)=\\frac{P(i\\mid u,C)\\,P(j\\mid u,C)}{1-P(j\\mid u,C)}.",
+          "note": "§3.2 fits slate-level probabilities to the impressions and computes the within-slate diversion from them in Eq. (2)."
+        },
+        {
+          "paper_id": "arxiv:2608.29578v1",
+          "predicate": "Aggregates, symmetrizes, sparsifies and degree-normalizes diversion weights to form an item-side propagation operator.",
+          "status": "holds",
+          "quote": "We aggregate across impressions in which\ni\n,\nj\ni,j\nco-appear, symmetrize\nW\n~\ni\n​\nj\n=\n1\n2\n​\n(\nΔ\nj\n→\ni\n+\nΔ\ni\n→\nj\n)\n\\widetilde{W}_{ij}=\\tfrac{1}{2}(\\Delta_{j\\to i}+\\Delta_{i\\to j})\n, and apply top-\nK\nK\npruning and symmetric degree normalization to obtain\nC\nI\nsub\n=\nD\n−\n1\n/\n2\nW\n~\ntop\n​\n-\n​\nK\nD\n−\n1\n/\n2\nC_{I}^{\\mathrm{sub}}=D^{-1/2}\\widetilde{W}_{\\mathrm{top}\\text{-}K}D^{-1/2}",
+          "note": "§3.2 constructs aggregated symmetric weights and prunes and degree-normalizes them. This is the substitution operator in the item-side propagation slot of §3.1."
+        }
+      ],
+      "verdict": "supported"
+    }
+  ],
+  "revision_targets": [
+    {
+      "target_id": "R1",
+      "scope": "tactical",
+      "field": "differentiation_from_lit",
+      "issue": "The existing differences cite task aggregation and forward item propagation. The closest verified recommendation embedding optimizer already uses row coupling, and the signed incidence Gram has established algebra.",
+      "fix_direction": "Add the directly sourced comparison with SEvo Eq. (7), Algorithms 1–2 and §2.3, and recognize the standard real signed incidence Gram in the contribution reasoning. Distinguish the published similarity graph and post-moment smoothing from current pre-moment error-weighted signed endpoint incidences summed within each ordered feedback group before its outer product. This construction creates cross-pair terms within a group, beyond applying one outer product per pair. Keep the contribution bounded to the tested construction and placement. [SEvo](https://papers.neurips.cc/paper_files/paper/2024/file/938ac7bb9a997b60b6be0348c486aaef-Paper-Conference.pdf) · [Oriented incidence Gram](https://arxiv.org/pdf/1506.05051) · [Real incidence](https://arxiv.org/pdf/2010.10100)"
+    },
+    {
+      "target_id": "R2",
+      "scope": "tactical",
+      "field": "core_mechanism_reasoning",
+      "issue": "W2 and the supplied T5 regime show that a small nonzero collinear raw sum produces the full trace-matched operator on its axis. Exact cancellation requires the sum of the raw signed incidences to be zero. The outer product is invariant to reversal of an individual column, so the partition retains its span and second-moment geometry. Trace matching can leave both the raw correction norm and realized adaptive margin response different. As an independent illustration, take one active cell with half its pair draws of type 10→00 linking rows 1→2 and half 11→00 linking rows 2→3, all with margin zero, and set eta to 1. For one embedding coordinate with base gradient (1,0,0), both operator traces are 1/4 and the candidate and pooled gradients are (17/16,−1/16,0) and (9/8,0,−1/8), giving a twofold correction-norm ratio. At a zero-moment illustrative state with negligible coupled decay, lr=.01 and eps=1e−8, a held-out margin Jacobian (0,1,−1) therefore has first-order response about +.01 for full and −.01 for pooled. With base gradient (1,2,3) in that same illustration, three distinct gradients retain the same coordinate signs and all first Adam steps agree to about 2e−10. These are illustrative regimes, with no assertion about their population frequency.",
+      "fix_direction": "Qualify the cancellation example by using opposite raw incidences of equal magnitude and state when the pooled and partitioned operators coincide. Bound the data-gradient perturbation using the positive semidefinite row Gram, with operator norm at most its trace and trace at most the observed eligible error mass, which is bounded by 1. Explain that a relevant projection and aligned held-out margin Jacobian can make the geometry useful, while coupled Adam mixes the transformed data gradient with decay and adapts both moments. Scope gains over the trace-matched pooled arm to the practical value of the partitioned operator, allowing both geometric and update-magnitude effects. Keep the existing downstream experiment and use its correction-norm and support-weighted AUC readouts to interpret that result."
+    },
+    {
+      "target_id": "R3",
+      "scope": "tactical",
+      "field": "core_mechanism_steps",
+      "issue": "W1 found that the endpointwise reading of step 3 would retain some one-OOV pairs and change the update. The explicit definition of the eligible pair multiset in the core formula already resolves membership.",
+      "fix_direction": "Make step 3 apply the pairwise membership rule from the formula. If either field code is zero, exclude that pair from both histograms and the error-mass numerator, and retain the original C02 pair count in the denominator."
+    }
+  ]
+}

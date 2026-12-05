@@ -1,0 +1,32 @@
+{
+  "verdict": "pass",
+  "reason": "The refreshed evidence establishes closely related row-coupled optimization in SEvo and leaves a specific distinction in the candidate’s current joint-outcome construction and pre-moment placement. No exact-mechanism collision was found in the reviewed sources. Provider coverage remains partial.",
+  "checks": {
+    "novelty": {
+      "status": "conditional",
+      "executed": true,
+      "evidence": "The refreshed corpus contains 124 arXiv records, with 19 signature hits and 105 alias hits after deduplication. The added alias retrieved SEvo (arXiv:2310.03032v3), the closest match. OpenAlex and Semantic Scholar failed in both windows, and OpenReview returned zero results. The conclusion applies to the retrieved evidence and the named primary-source comparisons.\n\nSEvo §2.1, Eq. (7) and §2.4 use a normalized polynomial of a nonnegative item-similarity adjacency. The demonstrated weights come from consecutive item co-occurrences across sequences. Algorithms 1 and 2 apply the filter after AdamW or Adam moment estimation and coordinatewise normalization. Algorithm 1 also corrects the moment estimates on inactive rows before filtering. Section 2.3 already processes the raw embedding gradient for plain gradient descent. Those results establish prior art for graph-coupled embedding updates and raw-gradient filtering. In the candidate, current sampled margins give h = sigmoid(−m). The update sums signed categorical endpoints within each ordered pair of full joint outcomes inside a domain–task cell, then forms the group's normalized outer product. Its weighted sum P can have signed off-diagonal entries. The residual G + ηPG feeds native coupled Adam, which then adds λE and estimates both moments. SEvo's published graph polynomial, with nonnegative coefficients and adjacency weights, is entrywise nonnegative. [SEvo](https://papers.neurips.cc/paper_files/paper/2024/file/938ac7bb9a997b60b6be0348c486aaef-Paper-Conference.pdf)\n\nIndependent executed arithmetic used a one-column table with eight non-OOV codes, two active cells and four ordered pairs in the inspected cell. Codes were 1→2, 3→4, 5→6, 7→8, all margins were zero (h = 0.5), and all negative labels were 00. Exchanging the positive 11 and 10 labels on pairs two and three changed the 11 group from pairs one and two to pairs one and three, with the endpoints, margins, outcome counts and trace fixed. The cell's P[1,3] changed from 1/64 to zero and P[1,2] was −1/64 in both cases. This isolates the information carried by grouping before taking outer products, including cross-terms between disjoint pairs in the same contrast. A timing probe on the first cell operator used η = 0.75, G = e₁, a zero table and initial moments, and Adam ε = 0.001. Row 3's first bias-corrected step direction was 0.92137592 with the residual applied before estimating moments, compared with 0.01170704 when applying the same residual map after the adaptive direction. This latter comparison isolates timing using the same Gram. The numerical assignments are illustrative and set no experiment parameters.\n\nPUB §V combines adaptive directions from entire task gradients and updates shared moments from a weighted aggregate. MOON uses the polar factor of a momentum-smoothed task-gradient aggregate. DuoFormer §3.3 uses previous smoothed task-gradient signatures to route feature paths. The Edge Spectrum §3.2 aggregates slate-choice diversions into a forward item propagation matrix. Each uses a different source of grouping or a different place to apply the operator. [PUB](https://arxiv.org/html/2410.05806v2#S5), [MOON](https://arxiv.org/html/2608.11749v1), [DuoFormer](https://arxiv.org/html/2611.35395), [The Edge Spectrum](https://arxiv.org/html/2608.29578v1)\n\nEmbedding Surgery §3 solves feedback-derived ranking constraints directly on indexed document vectors at query time. Hard-BPR §3 changes the pairwise loss under dynamic hard-negative sampling. The Adam-basis hit develops preconditioners from gradient Grams and the hypergraph references establish real signed incidence algebra. The candidate's narrow distinction is using the current margin-weighted, ordered joint-outcome incidence construction on an existing merged ranker gradient before adaptive moment estimation. The audit executed operator and first-step arithmetic. Ranking efficacy and the empirical importance of the group information remain untested. [Embedding Surgery](https://arxiv.org/html/2609.05110v1#S3), [Hard-BPR](https://arxiv.org/html/2403.19276v1#S3), [Adam basis analysis](https://arxiv.org/html/2608.05136v2), [Oriented incidence Gram](https://arxiv.org/pdf/1506.05051), [Real signed incidence](https://arxiv.org/pdf/2010.10100)"
+    }
+  },
+  "confirmed_terms": {
+    "signature_terms": [
+      "joint feedback contrast lookup",
+      "signed category incidence gradients",
+      "within task pair margin geometry",
+      "shared sparse embedding rank updates"
+    ],
+    "alias_terms": [
+      "Bayesian personalized ranking pair sampling",
+      "Entire Space Multi Task funnel",
+      "adversarial personalized ranking perturbation",
+      "CowClip Zheng frequency conditioned clipping",
+      "PUB Yuan Adam update balancing",
+      "hypergraph Laplacian incidence preconditioning",
+      "supervised Mahalanobis stochastic preconditioners",
+      "empirical Fisher group mean sketches",
+      "graph-enhanced optimizers structure-aware recommendation embedding evolution"
+    ]
+  },
+  "removal_tests": [],
+  "consistency_patch": []
+}

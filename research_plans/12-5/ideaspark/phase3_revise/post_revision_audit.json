@@ -1,0 +1,89 @@
+{
+  "removal_tests": [
+    {
+      "component": "Pairwise OOV membership and original C02 denominator",
+      "field": "core_mechanism_steps",
+      "executed": true,
+      "claims_unchanged": false,
+      "evidence": "In the constructed 10→00/11→01 opposite-incidence cell, dropping only the OOV endpoint retains row 3, gives a nonzero row-3 correction and prevents pooled cancellation. Correct pairwise filtering gives zero row-3 correction and ρ=1/6 per eligible group with three original draws. Renormalizing by two eligible pairs instead gives ρ=1/4 per group and changes the trace from 1/6 to 1/4. The code-0 rule is dormant on these frozen Train bundles and still defines the boundary behavior."
+    }
+  ],
+  "verdict": "pass",
+  "reason": "R1–R3 and the overlapping W1/W2 are resolved. The unchanged C02 objective and the revised operator execute together on the native C02 toy path, and the proposed ranking claim remains an experiment. Apply the exact-substring clarifications and refresh novelty coverage for the graph-enhanced embedding optimizer alias.",
+  "checks": {
+    "dataflow": {
+      "status": "pass",
+      "executed": true,
+      "evidence": "Frozen EXP084 pairs.py and objectives.py expose the keyed multiset (positive and negative indices of length M_dt), each positive–negative routed logit margin, an actual-batch BCE, and equal means over nonempty cell losses. Empty pair aggregation is zero. The chosen field codes index the same table rows used by the forward. Frozen features.json and Train arrays give movie_id 3663×16 (codes 1–3662) and KuaiRand tag 112×16 (codes 1–111), with OOV 0. For each cell, no-grad pair labels and h=sigmoid(−m) index detached histograms and ρ; Q is V×K, QᵀG is K×D, row-weighting by ρ and left multiplication by Q return V×D. The original loss graph alone produces G; only the chosen table's existing gradient is replaced before Adam adds λE and updates both moments. Native EMA then sees the updated table, and later routed scores use that table. At fixed G no gradient flows through h, Q or ρ. Runtime arithmetic is O(M+VKD) and storage O(M+VK+VD) with no dense V×V operator or extra model pass in the proposed path. GPU cost remains an empirical profile."
+    },
+    "dry_run": {
+      "status": "pass",
+      "executed": true,
+      "evidence": "Ran an in-memory CPU prototype against frozen EXP084 CCTAdapter.step, cell_losses and native optimizer/EMA, with sibling dependency files checked against c2d8248 (the local root's older ga31 lacks the forward hook used by C02). Used the frozen SmallModel fixture, V=8, D=2, a batch of 12 rows, M=11 per active cell, α=.05, η=.7 for the transformed arm, and the fixture's lr=.01, WD=.0001 and EMA retention. All six cells were active, 42 draws repeated, and keyed diagnostics, objective loss and one forward matched C02. Segmented histograms matched direct endpoint loops and Q diag(ρ) QᵀG matched explicit outer products. Eligible mass=.461971, trace=.197065 and unscaled correction Frobenius norm=.00312418. η=0 reproduced model, optimizer and EMA state exactly. Same-state non-table gradients and parameter steps matched exactly with η=.7. Adam moment assertions used G+.7PG+λE, and the updated table entered the usual EMA. This was a toy step using a reviewer probe. A production candidate adapter, resume identity, actual throughput and selected AUC remain unverified."
+    },
+    "degenerate_probes": {
+      "status": "pass",
+      "executed": true,
+      "evidence": "Toy probes gave zero correction for no active cells, no eligible geometry pairs and identical selected codes. The identical-code probe retained eligible mass .5 with trace zero. A nonzero operator of trace .25 produced zero correction when G was orthogonal to its incidence. With margins 0, pairs 10→00 (1→2), 11→01 (2→1) and one 10→00 pair with OOV positive (0→3), eligible mass was 1/3, each supported group weight 1/6, full trace 1/6 and pooled trace zero. The full product on G=(0,1,−1,4) was (0,1/6,−1/6,0). Changing the 11→01 margin to −2e−5 yielded a nonzero collinear pooled sum of norm 7.0711e−6 and equal full and pooled operators. Endpointwise OOV filtering introduced a nonzero row-3 correction in a separate counterexample. Frozen training arrays contain zero selected-field code-0 rows in either dataset and all 773 actual KuaiRand 01 rows have nonzero tag. The numeric examples are illustrative parameter regimes."
+    },
+    "claim_step_map": {
+      "status": "pass",
+      "executed": true,
+      "evidence": "Steps 1–2 supply stable feature-row identities, exact sampled supervision and the original routed margins. Step 3 preserves observed contrast partitions for geometry and groups before outer products. For disjoint pair endpoint vectors 0.4(e1−e2) and 0.7(e3−e4), summing in one contrast before the outer product yields raw cross-entry (1,3)=.28, while two separate pair outer products give zero there. Step 4 changes the data gradient and hence Adam's input state and the EMA table when PG is nonzero. Triangle inequality gives ||q||₂≤1, and P=Q diag(ρ) Qᵀ is PSD, so ||P||₂≤tr(P)≤Σρ≤1 and ||ηPG||F≤η tr(P)||G||F. The active span definition is support-weighted and sign reversal leaves each q qᵀ unchanged. Step 5 collapses the directions. A positive-trace full cell equals its pooled operator exactly when the pooled raw direction exists and the active q columns are collinear, by the rank of their PSD Gram. Steps 6–8 link the intervention to the baseline, cost and downstream readouts. For a held-out comparison, ⟨J,ΔE⟩F is the first-order effect of a table displacement with the other parameters fixed. The link to selected AUC requires generalization and favorable responses through the actual optimizer and readout."
+    },
+    "falsification": {
+      "status": "pass",
+      "executed": true,
+      "evidence": "The before/after falsification_prediction is byte-identical, including the C02+EMA and pooled arms and the directional prediction of “higher selected EMA Macro AUC than C02+EMA and the pooled ablation.” The analysis unit is the seed with independent earliest Validation peaks and Test sealed. Failure against C02 challenges the practical objective; no repeatable selected improvement against pooled challenges the partitioned construction. LL and frozen published protected-cell comparisons are separate contextual readouts. By partitioning all eligible Validation positive–negative comparisons by endpoint labels, cell AUC is exactly Σ(n_a n_b AUC_ab)/(n_+ n_−). A tie-containing check had contrast supports 1/2/2/4, AUCs .5/.5/.75/.75 and cell AUC 2/3. The full-versus-pooled contrast tests the practical partitioned operator and can reflect effective step magnitude as well as geometry. No new performance threshold, dataset or arm was added."
+    },
+    "novelty": {
+      "status": "conditional",
+      "executed": true,
+      "evidence": "Compared the revised grouping and pre-moment construction with the supplied 83 hits and closest verified supplemental work. PUB §V balances per-task adaptive directions with shared moments, Embedding Surgery solves per-query constraints on stored vectors, and the supplied BPR hits modify supervision/loss. The Edge Spectrum constructs a choice-derived forward propagation operator. The hypergraph and Adam-basis hits cover incidence and optimization algebra. In SEvo §2.1 and Eq. (7) the similarity graph polynomial couples embedding rows, Algorithm 1 (AdamW) and Algorithm 2 (Adam) apply it to an adaptive step, and §2.3 already applies the graph transform to a raw gradient under ordinary GD. Thus neither row coupling nor raw gradient filtering broadly is new. Here observed current h-weighted signed endpoints are summed by ordered joint feedback before the outer product and the resulting residual acts on the already-merged gradient before coupled moments. The standard algebra is corroborated by Reff–Rusnak Theorem 4.2 and Jost–Mulas §2. This mechanism was not found in the checked work. The original retrieval missed SEvo and provider coverage was partial; the added alias probes this verified adjacent field. [SEvo primary paper](https://papers.neurips.cc/paper_files/paper/2024/file/938ac7bb9a997b60b6be0348c486aaef-Paper-Conference.pdf) · [PUB §V](https://arxiv.org/html/2410.05806v2#S5) · [Oriented incidence Gram](https://arxiv.org/pdf/1506.05051) · [Real incidence](https://arxiv.org/pdf/2010.10100)"
+    },
+    "target_resolution": {
+      "status": "pass",
+      "executed": true,
+      "evidence": "R1 adds the direct SEvo comparison and recognizes signed Gram algebra as standard, with cross-pair grouping and pre-moment placement correctly scoped. R2 corrects the original 'pooled direction can become small' phrasing to assigning full trace to any nonzero raw sum's unit axis and qualifying exact cancellation. The bound, operator equivalence and adaptive scope are correct. In a separate illustrative CPU Adam trace (η=.7, margins log 3, h=.25, V=4 including OOV, D=1, E=.01, lr=.01, coupled decay 1e−5, zero prior moments and two independent incidences), each arm had trace .125. With G=(0,1,0,0), full and pooled raw correction norms were .030936/.061872 and J=(0,0,1,−1) gave first-order margin changes +.019091/−.019091, versus 0 unmodified. With G=(0,1,2,3), correction norms .030936/.123744 still produced a maximum effective step gap of only 7.36e−12. These regimes support the revised limitation without a new control. R3 changes the procedural OOV wording to exclude the entire pair from both histograms and the numerator while preserving the original denominator, as verified above. The skipped W1 and W2 are fully subsumed by R3 and R2. No executed blocking finding was open. Prior C1–C3 stay unchanged and each is scoped to the single method supported in the critique. The tactical additions leave the selected gap and all frozen outcome/comparator fields intact."
+    }
+  },
+  "confirmed_terms": {
+    "signature_terms": [
+      "joint feedback contrast lookup",
+      "signed category incidence gradients",
+      "within task pair margin geometry",
+      "shared sparse embedding rank updates"
+    ],
+    "alias_terms": [
+      "Bayesian personalized ranking pair sampling",
+      "Entire Space Multi Task funnel",
+      "adversarial personalized ranking perturbation",
+      "CowClip Zheng frequency conditioned clipping",
+      "PUB Yuan Adam update balancing",
+      "hypergraph Laplacian incidence preconditioning",
+      "supervised Mahalanobis stochastic preconditioners",
+      "empirical Fisher group mean sketches",
+      "graph-enhanced optimizers structure-aware recommendation embedding evolution"
+    ]
+  },
+  "consistency_patch": [
+    {
+      "field": "what_step_was_missed",
+      "old": "inside the native Adam step",
+      "new": "before native Adam estimates its moments",
+      "why": "Matches the pre-decay, pre-moment placement in core_mechanism, step 4 and the SEvo comparison."
+    },
+    {
+      "field": "gap_closure[0].how_closed",
+      "old": "Each realized joint-feedback contrast supplies signed connectivity between categories in an existing lookup table",
+      "new": "Each observed joint-feedback contrast with nonzero signed incidence supplies row coupling in the existing lookup table",
+      "why": "Matches the defined zero operator for empty eligible groups and zero signed numerators."
+    },
+    {
+      "field": "core_mechanism_steps",
+      "old": "under the Phase 1 source snapshot",
+      "new": "at the Phase 1 frozen EXP084 commit, using its matching source dependencies",
+      "why": "Matches the frozen C02 provenance named in core_mechanism. The older workspace vendor loss has a different call signature."
+    }
+  ]
+}

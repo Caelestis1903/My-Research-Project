@@ -1,0 +1,83 @@
+{
+  "phase": "phase0",
+  "mode": "partial",
+  "empty_windows": [
+    "6-24mo"
+  ],
+  "missing_jobs": [
+    "0-6mo: ss_recent (failed)",
+    "0-6mo: openreview (zero)",
+    "6-24mo: openalex (failed)",
+    "6-24mo: semanticscholar (failed)"
+  ],
+  "windows": [
+    {
+      "window": "0-6mo",
+      "records": 38,
+      "ok": [
+        "arxiv"
+      ],
+      "missing": [
+        "ss_recent (failed)",
+        "openreview (zero)"
+      ]
+    },
+    {
+      "window": "6-24mo",
+      "records": 0,
+      "ok": [],
+      "missing": [
+        "openalex (failed)",
+        "semanticscholar (failed)"
+      ]
+    }
+  ],
+  "jobs": [
+    {
+      "job": "arxiv",
+      "connector": "arxiv",
+      "window": "0-6mo",
+      "status": "ok",
+      "records": 38,
+      "role": "compensated",
+      "queries": 4,
+      "failed_queries": 0,
+      "errors": []
+    },
+    {
+      "job": "ss_recent",
+      "connector": "semanticscholar",
+      "window": "0-6mo",
+      "status": "failed",
+      "records": 0,
+      "role": "primary"
+    },
+    {
+      "job": "openalex",
+      "connector": "openalex",
+      "window": "6-24mo",
+      "status": "failed",
+      "records": 0,
+      "role": "primary"
+    },
+    {
+      "job": "semanticscholar",
+      "connector": "semanticscholar",
+      "window": "6-24mo",
+      "status": "failed",
+      "records": 0,
+      "role": "primary"
+    },
+    {
+      "job": "openreview",
+      "connector": "openreview",
+      "window": "0-6mo",
+      "status": "zero",
+      "records": 0,
+      "role": "primary",
+      "queries": 4,
+      "failed_queries": 0,
+      "errors": []
+    }
+  ]
+}

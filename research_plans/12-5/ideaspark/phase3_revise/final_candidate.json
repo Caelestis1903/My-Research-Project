@@ -1,0 +1,111 @@
+{
+  "contract_version": 2,
+  "title": "Contrast-Guided Updates for Shared Categorical Embeddings",
+  "intervention_object": {
+    "acts_on": "The data gradient matrix of the native fixed1 shared movie_id lookup in MovieLens-1M and tag lookup in KuaiRand-Pure before coupled Adam weight decay",
+    "operator": "Amplify the components of the lookup gradient along separate signed category incidence directions built from current within-cell pair score errors for each observed joint-feedback contrast.",
+    "decision_variables": "The existing C02 pairs, current routed margins, and observed labels determine the active directions and their weights at each update. The strength eta > 0 is fixed per preregistered configuration and shared with the pooled comparison."
+  },
+  "hook": "Contrast-guided updates use the category rows implicated in each type of ranking error to reshape the shared lookup gradient before Adam. The update reuses the ranker's sampled pairs and backpropagation to target held-out ordering within each domain and task.",
+  "hook_shape_rationale": "The direct algorithmic mechanism addresses the loss of category-by-contrast structure in the merged lookup gradient using the original pair endpoints and current score errors. A structural reframe around pooled supervision was viable, but the ranker's actual update and selected AUC are the research deliverables.",
+  "gap_closure": [
+    {
+      "gap": "Additive, at DuoFormer/MOON: For shared categorical rankers with simultaneous feedback, when do different supported positive–negative contrasts within the same domain and task move a shared category's ranking boundary in materially different ways, and how can training improve discrimination across those contrasts within the cost of ordinary ranker fitting? — stakes: a project can improve a pooled gradient diagnostic or one dominant contrast while missing or worsening real positive–negative orders inside a measured AUC cell.",
+      "main_pattern": "structural_prior_encoding",
+      "sub_pattern_not_applicable_reason": "",
+      "sub_pattern": "C13 (Encode Structure by Construction)",
+      "companion_pattern": null,
+      "how_closed": "Each observed joint-feedback contrast with nonzero signed incidence supplies row coupling in the existing lookup table, and a sum of those low-rank operators transports the data gradient between rows before Adam. Sub-pattern support is thin in recommendation optimization. The structural fit is relation-specific message passing over signed categorical incidence."
+    }
+  ],
+  "core_mechanism": "Use fixed1 M3oE trained on the existing natural Train splits of MovieLens-1M and KuaiRand-Pure, with the exact C02 per-cell pair sampler and objective L = L_BCE + alpha_C02 mean_{(d,t) in A} mean_{r in R_dt} softplus(-m_r), where A is the set of cells with both target classes in the current batch, R_dt is the unchanged keyed multiset of pairs in a cell, m_r = z_{i,t} - z_{j,t} for positive i and negative j, z are routed clean logits, and alpha_C02 is fixed by the matched source. For f = movie_id on MovieLens and f = tag on KuaiRand, let E_f be the shared lookup matrix of shape V_f by D_f and let e_c be the one-hot vector over its Train vocabulary row indices including OOV code 0. In cell (d,t) group each existing pair by k = (d,t,a,b), where a = (y_i0,y_i1) and b = (y_j0,y_j1) are the full observed endpoint labels and satisfy a_t = 1, b_t = 0, and assign it h_r = sigmoid(-m_r), the magnitude of the pair loss's margin derivative. Within group k use the multiset I_k of its pairs whose field code is nonzero on both endpoints, and form p_k^+ = sum_{r in I_k} h_r e_{x_if} and p_k^- = sum_{r in I_k} h_r e_{x_jf}. Set q_k = (p_k^+ - p_k^-)/(||p_k^+||_2 + ||p_k^-||_2), using q_k = 0 for zero denominator, and set rho_k = sum_{r in I_k} h_r/(|A| |R_dt|), using the original C02 denominator before filtering the geometry input. One-sided cells, absent joint contrasts and a batch with no active cell supply no operator term, equal field codes cancel in the signed numerator, and actual KuaiRand 01 rows follow the same membership rule as all other observed outcomes. After the ordinary backward let G_f = dL/dE_f before coupled decay and send G_f' = G_f + eta sum_k rho_k q_k (q_k^T G_f) into native Adam for this table, with eta > 0 a dimensionless strength fixed before the paired comparison, then update the usual fixed parameter EMA. The operator distributes an embedding gradient along the category displacement implicated by an observed ordering error, with a signed update shared between categories and no cross-field lookup. The subsequent model reads the changed categorical vectors through its experts and towers. The hypothesis is that the partitioned update improves held-out within-cell orders when its projections of the current table gradient produce favorable margin responses through Adam.",
+  "core_mechanism_reasoning": "BLOCK 1 — PREMISES & CAUSAL PATH\nThe sampled endpoints identify the lookup rows involved in each within-cell comparison. A signed, error-weighted incidence can approximate the category-row part of the pair-margin gradient when the positive and negative endpoints have similar field Jacobians within a contrast. Context-dependent Jacobians can weaken that relationship. MovieLens's nested labels make joint label frequencies recoverable from the marginals. Keeping the observed comparisons partitioned preserves their category incidences before forming the operator even in this setting.\nFor a held-out pair, a small table displacement ΔE gives first-order margin response ⟨J, ΔE⟩_F, where J is its routed margin Jacobian with respect to the table. A nonzero projection of G_f onto an incidence direction allows the correction to act, and favorable alignment of the resulting Adam displacement with held-out margin Jacobians can improve ranking if it persists across batches. Coupled Adam adds the decay term to the transformed data gradient, updates both moments with the result and uses those moments to scale the parameter step. The changed table also enters the fixed EMA. The size and direction of the raw correction alone do not determine the realized margin response.\n\nBLOCK 2 — NAIVE-BASELINE AUDIT\nWrite s_k = p_k^+ − p_k^- for the raw signed incidence. The simple pooled arm uses the unit direction of s_dt = Σ_{k in (d,t)} s_k and the full cell trace L_dt. Opposite raw incidences of equal magnitude cancel when they sum to zero, so the pooled operator is zero even if the full operator acts on G_f. Any nonzero s_dt retains the assigned trace along its normalized axis, however small its raw norm. The two cell operators coincide if L_dt = 0, or if s_dt ≠ 0 and all nonzero q_k with positive weight are collinear. With several independent active directions the pooled rank-one operator drops the axes orthogonal to its single direction. Each outer product is invariant to reversing its column, so partitioning preserves the span and weighted second moment of the group incidences.\nThe full row Gram P = Σ_k ρ_k q_k q_kᵀ is positive semidefinite. Because ‖q_k‖₂ ≤ 1, ‖P‖₂ ≤ tr(P) = Σ_k ρ_k ‖q_k‖₂² ≤ Σ_k ρ_k ≤ 1. The sum of ρ_k is the eligible pair error mass averaged with the original C02 cell and pair denominators and is zero for a batch with no active cells. It follows that ‖G_f′ − G_f‖_F ≤ η tr(P) ‖G_f‖_F. Matching trace where the pooled direction exists leaves both correction norms and the realized Adam steps free to differ. Compare selected EMA Macro AUC to assess the practical value of the partitioned operator, which can reflect both geometry and update magnitude. Read the existing relative correction norms and support-weighted within-cell contrast AUC contributions alongside that comparison.\n\nBLOCK 3 — DESIGN RATIONALE\nThe arithmetic is standard real signed incidence Gram algebra. The particular construction sums the current error-weighted endpoint incidences within each ordered feedback group before taking its outer product, producing within-group cross-pair terms, then applies the residual to the already-merged lookup data gradient before Adam's moment estimation. It uses the existing pair margins and one forward and backward. The contribution under test is this construction and placement and their empirical value over the simple pooled direction. [Oriented incidence Gram, Theorem 4.2](https://arxiv.org/pdf/1506.05051) · [Real signed incidence, §2](https://arxiv.org/pdf/2010.10100)",
+  "core_mechanism_steps": "1. Resolve the fixed1 model and trainable table model.embedding.embed_dict[f].weight against the frozen Train-only feature schema via features.json and the existing MDMTRec EmbeddingLayer. Choose f by the named dataset mapping, verify actual row-code and table axes, and use the verified Train/Validation bundles under artifacts/history_information_20261124/train_validation_inputs.\n2. In a fresh training adapter use the frozen EXP084 C02 sources as references, in particular experiments/cct_20261130_v3/pairs.py::sample_cell_pairs and objectives.py::forward_with_logits, cell_losses and CCTAdapter.step at the Phase 1 frozen EXP084 commit, using its matching source dependencies. At the ordinary C02 objective boundary preserve fixed1 initialization, the natural shuffle and actual-batch BCE mean, existing pair coefficient and keys, target routing, Adam and fixed EMA settings. Expose the original pair endpoint indices and clean margins from the existing forward, producing the same sampled ranking loss used for the matched run.\n3. Under no_grad read current labels, selected field codes and margins from those endpoints. For each active cell, reduce h_r by flattened (a,b,category code) segment index into separate positive and negative incidence tensors. Exclude the entire sampled pair from both histograms and the numerator of rho_k when either endpoint field code is 0. Keep eligible same-code pairs in both histograms and compute q_k and rho_k with the original C02 pair-count denominator. This data path carries sampled ordering errors into the gradient geometry, using no additional pair draws.\n4. Call the ordinary C02 loss backward once. Transform the selected dense table gradient before native optimizer.step and its coupled decay, using Q with the q_k as columns to compute Q diag(rho) (Q^T G_f) with two small matrix products and a broadcast multiply. Compute this from the original G_f before writing the correction. Do not build a V_f by V_f matrix. Update Adam and then the existing EMA so the new table changes the original routed logits on subsequent examples.\n5. Define the pooled ablation using the same gradient, pairs, errors and eta. For each active cell use one direction u_dt = normalize(sum_{k in dt}(p_k^+ - p_k^-)), with u_dt = 0 on a zero sum, and replace the cell's sum of outer products by L_dt u_dt u_dt^T where L_dt = sum_{k in dt} rho_k ||q_k||_2^2. This uses a single direction per cell and matches the cell's operator trace when the pooled direction exists. Log cells with nonzero L_dt and zero u_dt. It removes the separate contrast directions that the score update otherwise consumes.\n6. Keep ordinary C02+EMA as the no-transformation arm and preserve separately identified Clean+EMA, correctly keyed Gaussian D0+EMA and sampler-matched A21 references, reusing eligible historical artifacts. Use the frozen published panel at identical selection and report comparable costs. This is a clean C02-based proposal, so Gaussian D0 and the legacy A21 sampler are distinct performance references.\n7. Review formula and provenance before training. Check binned incidences against direct weighted endpoint loops and compare the factored correction with explicit outer products on small inputs. Verify exact C02 step identity with eta = 0, gradient equality on all other parameters in a same-state step, no added model passes or pair RNG changes, and restoration of the ordinary optimizer/EMA/loader state. Cover missing cells and groups, repeated pairs, identical field codes, OOV, signed cancellation, and a supported real 01 label. Outside the modified table, subsequent gradients may change because earlier lookup values changed.\n8. Log per-epoch active cells and contrast counts, eligible pair mass, correction norm relative to base gradient and the active operator trace. Record train and evaluation time, persistent bytes, peak full-process GPU residency and pass counts. Evaluate Online and EMA independently on the same Validation split at the earliest highest six-cell Macro AUC and record E10/E50 as stage diagnostics. Log paired AUC and LL, per-seed deltas and paired descriptive interval, all cells, domain and task aggregates, Traffic and Pooled AUC, and separate domain counts from baseline difficulty. At each selected checkpoint report supported contrast AUC by cross-group rank counts with half credit for ties and weight it by that contrast's Validation positive-negative support to relate changes to ordinary cell AUC.",
+  "falsification_prediction": "On MovieLens-1M and KuaiRand-Pure, compare fixed1 M3oE with this update, exact C02+EMA and the pooled-direction ablation on seeds 2022–2026 with independent earliest-peak Validation Macro AUC selection and the Test seal, using eligible Clean+EMA, D0+EMA, sampler-matched A21 and the same-protocol published panel for competitive context. The prediction is higher selected EMA Macro AUC than C02+EMA and the pooled ablation, with the split-specific project competitive and protected-cell gates assessed against the strongest published source and LL measured independently. The focused check tests whether collapsing the separate incidence directions reduces selected Macro AUC and its support-weighted within-cell contrast contributions, especially in cells where the live directions differ from the pooled direction. Inferior selected AUC or absent repeatable gains over the pooled alternative falsifies the performance or contrast-specific claim respectively, and a gain limited to training diagnostics or an early epoch does not meet the ranking objective.",
+  "compute_budget": "Use the local RTX 3090 C02 trajectory measurement as T_C02 per dataset and seed. Candidate training time should be near T_C02 if indexed reductions and two small matrix products are inexpensive at the normal batch size. If M is the total existing sampled pairs in the batch and K is the number of allowed joint contrasts, per-step incremental arithmetic is O(M + V_f K D_f) and transient storage O(M + V_f K + V_f D_f). K is bounded by the canonical domains and two-bit labels. There are no new persistent optimizer tensors, model weights, forward/backward passes, or inference operations. Profile actual overhead for the full and pooled updates against C02 and compare with the measured D0 and A21 trajectories before projecting campaign GPU-days. Required external inference/API spend is zero.",
+  "differentiation_from_lit": [
+    {
+      "paper_id": "arxiv:2608.11749v1",
+      "delta": "MOON computes the polar direction of a momentum-filtered weighted task-gradient matrix, while this update constructs the row metric from current signed and error-weighted categorical pair incidences within each task before applying it to the existing table gradient."
+    },
+    {
+      "paper_id": "arxiv:2611.35395",
+      "delta": "DuoFormer uses the preceding EMA agreement of task gradients at shared feature projections to rescale shared and adaptation paths, whereas the proposed operator couples different category rows in one fixed lookup table using currently observed comparisons within a task."
+    },
+    {
+      "paper_id": "arxiv:2608.29578v1",
+      "delta": "The Edge Spectrum uses a normalized item adjacency from within-slate choice for embedding propagation, while this update factors a current signed row operator from observed feedback comparisons and applies it to the gradient of a feature table in a ranker."
+    },
+    {
+      "paper_id": "https://papers.neurips.cc/paper_files/paper/2024/file/938ac7bb9a997b60b6be0348c486aaef-Paper-Conference.pdf",
+      "delta": "SEvo already couples recommendation embedding rows through a polynomial of a nonnegative similarity graph. Eq. (7) and Algorithms 1–2 smooth the adaptive update after moment estimation, and §2.3 also treats graph processing of the raw gradient under ordinary gradient descent. Here current pair errors weight signed category endpoints, which are summed within each ordered joint-feedback group before the group's outer product. This order creates within-group cross-pair terms, and the resulting Gram residual acts on the complete data gradient before coupled Adam estimates its moments. [SEvo Eq. (7), Algorithms 1–2 and §2.3](https://papers.neurips.cc/paper_files/paper/2024/file/938ac7bb9a997b60b6be0348c486aaef-Paper-Conference.pdf)"
+    }
+  ],
+  "almost_prior_paper_id": "arxiv:2608.11749v1",
+  "what_step_was_missed": "Construct a row-space factor from current rank pairs before their supervision is reduced to task matrices by accumulating score-error-weighted signed category incidences separately for each observed outcome-pair type, then use those factors to transform the shared lookup gradient before native Adam estimates its moments.",
+  "signature_terms": [
+    "joint feedback contrast lookup",
+    "signed category incidence gradients",
+    "within task pair margin geometry",
+    "shared sparse embedding rank updates"
+  ],
+  "alias_terms": [
+    "Bayesian personalized ranking pair sampling",
+    "Entire Space Multi Task funnel",
+    "adversarial personalized ranking perturbation",
+    "CowClip Zheng frequency conditioned clipping",
+    "PUB Yuan Adam update balancing",
+    "hypergraph Laplacian incidence preconditioning",
+    "supervised Mahalanobis stochastic preconditioners",
+    "empirical Fisher group mean sketches"
+  ],
+  "prior_method_claims": [
+    {
+      "claim_id": "C1",
+      "claim": "Practical MOON forms a weighted aggregate of objective gradients, smooths it with gradient momentum and uses an approximate polar factor as its matrix update direction.",
+      "scope": "single",
+      "predicates": [
+        "Forms the momentum input as a weighted sum of derivatives of whole task objectives.",
+        "Computes an approximate polar factor of the momentum matrix by Newton–Schulz iteration for the parameter update."
+      ],
+      "methods": [
+        {
+          "paper_id": "arxiv:2608.11749v1",
+          "name": "MOON"
+        }
+      ]
+    },
+    {
+      "claim_id": "C2",
+      "claim": "DuoFormer CDGR produces a task-by-feature signature from shared key and value projection gradients, then uses preceding smoothed disagreement to attenuate shared gradients and strengthen task-specific adaptation gradients.",
+      "scope": "single",
+      "predicates": [
+        "Concatenates derivatives of a task loss with respect to a feature's shared key and value projections to form its signature.",
+        "Computes routing coefficients from the preceding exponential averages of normalized signatures.",
+        "Uses disagreement coefficients to reduce the shared-path gradient scale and increase the task-specific adaptation-path gradient scale."
+      ],
+      "methods": [
+        {
+          "paper_id": "arxiv:2611.35395",
+          "name": "DuoFormer CDGR"
+        }
+      ]
+    },
+    {
+      "claim_id": "C3",
+      "claim": "The choice-derived substitution operator constructs symmetric item links from aggregated within-slate choice-model diversion weights and uses the normalized top-K operator for item embedding propagation.",
+      "scope": "single",
+      "predicates": [
+        "Fits an impression-level multinomial-logit model to derive item diversion weights within a slate.",
+        "Aggregates, symmetrizes, sparsifies and degree-normalizes diversion weights to form an item-side propagation operator."
+      ],
+      "methods": [
+        {
+          "paper_id": "arxiv:2608.29578v1",
+          "name": "The Edge Spectrum choice-derived substitution"
+        }
+      ]
+    }
+  ],
+  "composition_note": ""
+}
