@@ -58,6 +58,7 @@ AI 先用本索引的实验编号、干预对象、匹配对照和主终点检�
 | [EXP080](02_AI_EXPERIMENT_DETAILS.md#exp080) | A20/A21 条件/简单历史、匹配剂量和定位；B 真实/伪源脉冲 | A21 Test 对匹配 PAIR ML −.000083、KR +.004062，两数据未达最终资格；B 未获持续信号。Gaussian 同身份失败，技术暂停。 |
 | [EXP081](02_AI_EXPERIMENT_DETAILS.md#exp081) | RCF 强直接头/同容量本地及池化对照、函数形成；独立 SCALE | ML 简单读出足够；KR 修复较弱重拟合头，AUC 低于强 NATIVE。S4 未触发。独立 SCALE 用常数损失缩放获得了部分同类收益。 |
 | [EXP083](02_AI_EXPERIMENT_DETAILS.md#exp083) | 六格 clean/Gaussian 配对损失；A21 同批梯度新鲜度；Train 历史正确排序关系及匹配随机记忆 | 90 条新轨迹完成，三候选均未晋级；C0 诊断触发 C1；A2/B2 γ=.25/C4/S4 未触发。Test 封存。 [Validation 表](03_EXPERIMENT_RESULTS.md#exp083--三方向-validation) |
+| [EXP085](02_AI_EXPERIMENT_DETAILS.md#exp085) | KuaiRand 五种子 Validation，训练协议、HyperGate EMA、扰动分支 EMBED 梯度与逐域选点 | HyperGate 快 EMA 的 Macro AUC 增加 0.001453，五个种子均上升。B1 未恢复固定 EMA 下 d1 的两格均值。 [报告](../research_report/kuairand_diagnosis_20261205/REPORT.md) |
 
 ## Planned research — 2026-11-29
 

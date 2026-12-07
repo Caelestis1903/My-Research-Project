@@ -39,3 +39,7 @@ RCF-v1 把普通锚定微调、目标域重拟合、本地和池化读出加入�
 ## 以上结果支持的研究取舍
 
 固定 EMA 继续作为强内部对照。MovieLens 保留 Gaussian D0＋固定 EMA 的整体排序收益；KuaiRand 保留条件历史相对同 PAIR 的排序增量，以及完成权重降低 LogLoss 的结果。新方法从正常训练中已观测到的域任务损害出发，检验相同条件下简单方案与新设计的修复效果，并用最强发表模型、clean＋EMA 和匹配组件对照分别评估整套方案和新增组件。
+
+## EXP085 · KuaiRand 五种子 Validation 诊断
+
+HyperGate 快 EMA 的五种子 Macro AUC 平均增加 0.001453。匹配训练协议后，d0 平均差距从 0.011071 缩至 0.001021，两任务的残差方向相反。切断扰动分支 EMBED 梯度后，固定 EMA 下 d1 两格的均值仍低于 Clean。 [数据、区间与四项决策](../research_report/kuairand_diagnosis_20261205/REPORT.md)

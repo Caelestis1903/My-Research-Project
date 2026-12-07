@@ -1244,3 +1244,15 @@ A0、A1、A2、A3 各用五个训练 seed，online 与 shadow 共享对应训练
 ## 2026-11-23 · 条件历史与共享更新
 
 A21（static PAIR，λ=.05，S_DENSE，fixed EMA），seeds 2022–2026。selected Test Macro AUC / LogLoss：MovieLens .778474 / .494491，KuaiRand .680766 / .435339。相对已冻结最强发表对照的 ΔAUC / ΔLogLoss：ML +.003284 / −.000400，KR −.001347 / −.005250；匹配同 PAIR Adam 的 ΔAUC：ML −.000083，KR +.004062。 [完整报告](https://github.com/Caelestis1903/My-Research-Project/blob/9df48737dd6693f892b85db2344cdee76fb05d6f/research_reports/conditional_history_shared_update_20261122/FINAL_REPORT.md)
+
+## EXP085 · KuaiRand 五种子 Validation 诊断
+
+| 指标或比较 | 五种子结果 |
+|---|---:|
+| HyperGate Online / 等效 EMA / 快 EMA 的选点 Macro AUC | 0.695600 / 0.696135 / 0.697054 |
+| 快 EMA − Online 的 Macro AUC | +0.001453，逐项 95% 配对区间 [+0.000294, +0.002613]，5/5 |
+| Online d0 总差距 / 匹配协议增量 / 匹配后残差 | +0.011071 / +0.010051 / +0.001021 |
+| B1 / B2 相对 Clean 固定 EMA 的 Macro AUC | −0.000002 / −0.001305 |
+| HyperGate 快 EMA 的按域独立选点增量上界（Validation 均值） | +0.00206 |
+
+[逐种子与六格配对统计](../research_report/kuairand_diagnosis_20261205/paired_summary.csv) · [逐轮指标](../research_report/kuairand_diagnosis_20261205/validation_epochs.csv)

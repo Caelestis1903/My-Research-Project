@@ -4229,3 +4229,7 @@ RCF 的冻结效果、作用域和移交见 [EXP081](#exp081)。早期分析中�
 | `research_context/experiments/Experimental_Hypothesis_History.md` | 同名记录章节、[快照独有的 C05 记录](#快照独有的-c05-记录) | [原版本](https://github.com/Caelestis1903/My-Research-Project/blob/9df48737dd6693f892b85db2344cdee76fb05d6f/research_context/experiments/Experimental_Hypothesis_History.md) |
 | `research_context/experiments/Experimental_Open_Questions.md` | 同名记录章节、[快照独有的 C05 记录](#快照独有的-c05-记录) | [原版本](https://github.com/Caelestis1903/My-Research-Project/blob/9df48737dd6693f892b85db2344cdee76fb05d6f/research_context/experiments/Experimental_Open_Questions.md) |
 | `research_context/experiments/Experimental_Stable_Findings.md` | 同名记录章节、[快照独有的 C05 记录](#快照独有的-c05-记录) | [原版本](https://github.com/Caelestis1903/My-Research-Project/blob/9df48737dd6693f892b85db2344cdee76fb05d6f/research_context/experiments/Experimental_Stable_Findings.md) |
+
+## EXP085
+
+KuaiRand-Pure 原始冻结 80/10/10 划分，seeds 2022–2026，正式比较仅用 Validation。每条训练 50 轮。新增 B1/B2 的扰动分支 EMBED detach、A1 的 M3oE 匹配协议和 A2 的原生 HyperGate 加双 shadow，各五条轨迹。复用 Clean、EXP069 G-D0，并从归档提取 G-D02 作同覆盖对照。A2 Online 全部 250 个轮次复现 EXP068。按种子和读出选择六格 Macro AUC 最高的最早轮。四组算法比较、逐域峰值、阶段曲线、时间及可追溯的原始行均已归档。 [完整报告](../research_report/kuairand_diagnosis_20261205/REPORT.md) · [运行记录](../research_report/kuairand_diagnosis_20261205/RUNNER_REPORT.md)
