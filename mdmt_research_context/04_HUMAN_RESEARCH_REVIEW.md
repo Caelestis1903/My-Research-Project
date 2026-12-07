@@ -43,3 +43,7 @@ RCF-v1 把普通锚定微调、目标域重拟合、本地和池化读出加入�
 ## EXP085 · KuaiRand 五种子 Validation 诊断
 
 HyperGate 快 EMA 的五种子 Macro AUC 平均增加 0.001453。匹配训练协议后，d0 平均差距从 0.011071 缩至 0.001021，两任务的残差方向相反。切断扰动分支 EMBED 梯度后，固定 EMA 下 d1 两格的均值仍低于 Clean。 [数据、区间与四项决策](../research_report/kuairand_diagnosis_20261205/REPORT.md)
+
+## EXP086 · KuaiRand-Pure 冻结 Validation
+
+五种子上，M3oE 单用 WD 的 Fast 峰值最高（0.697741），相对 HyperGate Online +0.002140，3/5 胜，区间跨零。迁移至 HyperGate 的 Perturb Fast 达 0.694237，未达到相对 Online +0.003 的目标。Test 访问 0。[两路线报告](../research_report/kuairand_step2_20261207/REPORT.md)

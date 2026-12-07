@@ -65,3 +65,7 @@ AI 先用本索引的实验编号、干预对象、匹配对照和主终点检�
 | 研究计划 | 状态 | 核心问题 | 与既有实验的区别 |
 |---|---|---|---|
 | [随机输入视图梯度噪声结构及其对 Adam 的影响](../research_plans/26-11-29_gradient_noise_structure/README.md) | `PLANNED_NOT_EXECUTED` | 识别 EXP075 AXIS-IID2 相对 AXIS-EVEN 的随机梯度残差中，哪些统计结构影响 Adam 的实际更新；通过固定状态诊断与 shadow Adam 逐层确定最低充分噪声匹配 | 不重训 EXP075、不重做 EMA/PAIR/梯度历史机制；先做固定状态 MC 梯度诊断和真实 Adam state 虚拟更新，只有有决策价值时才触发最小噪声训练。Test 未访问；未启动训练 |
+
+### 续录 · EXP086
+
+[EXP086](02_AI_EXPERIMENT_DETAILS.md#exp086) 在 KuaiRand-Pure 冻结 Validation 的五种子独立峰值上比较 WD、域自适应 EMA 嵌入正则与域平衡。M3oE 单用 WD 的 Fast 为 0.697741，比 A2 Online 高 0.002140（3/5）。HyperGate + Perturb Fast 为 0.694237，比 A2 Online 低 0.001363（1/5），未达到 +0.003。[报告](../research_report/kuairand_step2_20261207/REPORT.md)

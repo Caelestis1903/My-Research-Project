@@ -4233,3 +4233,7 @@ RCF 的冻结效果、作用域和移交见 [EXP081](#exp081)。早期分析中�
 ## EXP085
 
 KuaiRand-Pure 原始冻结 80/10/10 划分，seeds 2022–2026，正式比较仅用 Validation。每条训练 50 轮。新增 B1/B2 的扰动分支 EMBED detach、A1 的 M3oE 匹配协议和 A2 的原生 HyperGate 加双 shadow，各五条轨迹。复用 Clean、EXP069 G-D0，并从归档提取 G-D02 作同覆盖对照。A2 Online 全部 250 个轮次复现 EXP068。按种子和读出选择六格 Macro AUC 最高的最早轮。四组算法比较、逐域峰值、阶段曲线、时间及可追溯的原始行均已归档。 [完整报告](../research_report/kuairand_diagnosis_20261205/REPORT.md) · [运行记录](../research_report/kuairand_diagnosis_20261205/RUNNER_REPORT.md)
+
+## EXP086
+
+KuaiRand-Pure，沿用 EXP085 的自然 Train、冻结 Validation 与种子 2022–2026。复用 A1 Fast、A2 Online 和 A2 Fast 原标量，对 10 条历史轨迹零重训。阶段 2.1 在 M3oE fixed1 的小批协议上恢复 wd=1e−5，比较单用 WD、Trust、Perturb、DOMBAL+Trust，并按 Perturb−Trust 的实测均差 +0.170758（5/5 胜）补跑 DOMBAL+Perturb。阶段 2.2 将两个正则中更高的 Perturb 接入原生 wd=0 的 HyperGate。DOMBAL+Perturb 对 Perturb 为 −0.004597（1/5），未触发 HyperGate 平衡臂。共完成 30 条新训练，独立选取 Online / Fast（ρ=0.999）的六格等权 Macro AUC 峰值，Test 访问 0。M3oE + WD 的均值超过 A2 Online，但该配对区间跨零；HyperGate + Perturb 未达到 +0.003。[设计](../research_report/kuairand_step2_20261207/DESIGN_SPECIFICATION.md) · [报告](../research_report/kuairand_step2_20261207/REPORT.md)

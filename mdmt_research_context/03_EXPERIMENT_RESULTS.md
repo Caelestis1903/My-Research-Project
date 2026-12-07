@@ -1256,3 +1256,19 @@ A21（static PAIR，λ=.05，S_DENSE，fixed EMA），seeds 2022–2026。select
 | HyperGate 快 EMA 的按域独立选点增量上界（Validation 均值） | +0.00206 |
 
 [逐种子与六格配对统计](../research_report/kuairand_diagnosis_20261205/paired_summary.csv) · [逐轮指标](../research_report/kuairand_diagnosis_20261205/validation_epochs.csv)
+
+## EXP086 · KuaiRand-Pure 两路线核心机制验证
+
+以下为 2022–2026 五种子、逐种子独立选峰的 Validation 比较。M3 正则增量以 M3 WD Fast 为参照，跨主干路线判据以 A2 Online 为参照。
+
+| Fast 候选 − 参照 | Macro AUC 均差 | 95% 配对 CI | 胜数 |
+| --- | ---: | ---: | ---: |
+| M3 WD − A1 Fast | +0.004393 | [−0.004667, +0.013453] | 3/5 |
+| M3 WD − A2 Online | +0.002140 | [−0.004798, +0.009079] | 3/5 |
+| M3 Trust − M3 WD | −0.176041 | [−0.185006, −0.167075] | 0/5 |
+| M3 Perturb − M3 WD | −0.005283 | [−0.013356, +0.002791] | 2/5 |
+| M3 DOMBAL+Perturb − M3 Perturb | −0.004597 | [−0.011316, +0.002121] | 1/5 |
+| HG Perturb − A2 Online | −0.001363 | [−0.006985, +0.004259] | 1/5 |
+| HG Perturb − A2 Fast | −0.002816 | [−0.008069, +0.002437] | 1/5 |
+
+路线 B 最高为 M3 WD 0.697741，路线 A 为 HG Perturb 0.694237，两者的 A2 Online 参照为 0.695600。A2 Fast 为 0.697054。六格、两个任务、Traffic、Pooled、Macro LL、逐种子选点与成本均见原表。[选点主表](../research_report/kuairand_step2_20261207/selected_summary.csv) · [逐种子](../research_report/kuairand_step2_20261207/selected_seed.csv) · [六格配对](../research_report/kuairand_step2_20261207/paired_summary.csv) · [成本](../research_report/kuairand_step2_20261207/trajectory_costs.csv)

@@ -1,0 +1,80 @@
+{
+  "stage": "stage21",
+  "seeds": [
+    2022,
+    2023,
+    2024,
+    2025,
+    2026
+  ],
+  "readout": "ema_fast",
+  "regularizer": "perturb",
+  "trust_minus_wd": {
+    "arm": "S2_M3_TRUST",
+    "readout": "ema_fast",
+    "reference_arm": "S2_M3_WD",
+    "reference_readout": "ema_fast",
+    "delta_mean": -0.17604055214136585,
+    "ci95_lo": -0.1850060158520208,
+    "ci95_hi": -0.1670750884307109,
+    "wins": "0/5"
+  },
+  "perturb_minus_wd": {
+    "arm": "S2_M3_PERTURB",
+    "readout": "ema_fast",
+    "reference_arm": "S2_M3_WD",
+    "reference_readout": "ema_fast",
+    "delta_mean": -0.00528260630223326,
+    "ci95_lo": -0.013356321876099544,
+    "ci95_hi": 0.0027911092716330255,
+    "wins": "2/5"
+  },
+  "both_under_wd": true,
+  "perturb_minus_trust": {
+    "arm": "S2_M3_PERTURB",
+    "readout": "ema_fast",
+    "reference_arm": "S2_M3_TRUST",
+    "reference_readout": "ema_fast",
+    "delta_mean": 0.1707579458391326,
+    "ci95_lo": 0.163441261410958,
+    "ci95_hi": 0.1780746302673072,
+    "wins": "5/5"
+  },
+  "run_dombal_perturb": true,
+  "reference_sha256": {
+    "validation_epochs.csv": "d5f11d8febb1f0419af2717d2160c801b173b9ef9329ba4d8d8d1ac8d52ae692",
+    "trajectory_costs.csv": "cf61137ca6f01a91eb77674e09b5c0d1c3a80b22c2ad6333f88e4ef32594a9c4"
+  },
+  "test_access_count": 0,
+  "dombal_comparison": {
+    "arm": "S2_M3_DOMBAL_PERTURB",
+    "readout": "ema_fast",
+    "reference_arm": "S2_M3_PERTURB",
+    "reference_readout": "ema_fast",
+    "delta_mean": -0.00459724668092608,
+    "ci95_lo": -0.011315879346825639,
+    "ci95_hi": 0.0021213859849734777,
+    "wins": "1/5"
+  },
+  "run_hg_dombal": false,
+  "stage22_arms": [
+    "S2_HG_BEST_REG"
+  ],
+  "route_b": [
+    {
+      "arm": "S2_M3_WD",
+      "readout": "ema_fast",
+      "reference_arm": "A2_HG_SHADOW_EMA",
+      "reference_readout": "online",
+      "delta_mean": 0.00214033917347334,
+      "ci95_lo": -0.004797912627110458,
+      "ci95_hi": 0.009078590974057138,
+      "wins": "3/5",
+      "macro_auc": 0.6977406614134218,
+      "threshold": 0.0,
+      "inclusive": false,
+      "mean_meets_target": true,
+      "ci95_meets_target": false
+    }
+  ]
+}
