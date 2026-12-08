@@ -28,14 +28,20 @@ EXP085 = "ece7133ad3f262d99ea72a8ed3604496dbcdacbb"
 EXP086 = "872037a92ed70f0751736646745cdcf3f79316f0"
 SEEDS, EPOCHS = previous.SEEDS, previous.EPOCHS
 A_SEEDS, B_SEEDS = SEEDS[:3], SEEDS[3:]
-# Exact source maps from the 5ba645fcf Stage 1A launch, reviewed in REVIEW_R1.md.
-RELEASED_1A_FILES = {
-    "experiments/direction_a_phase1_20261208/dispatch.py": "880c321f75dbea7b7eaf69ad682d3767584001a282b40f97a036065267588299",
-    "experiments/direction_a_phase1_20261208/build_tables.py": "38bc7add8b52218a438ef7ce5d0cc99b75606475582a22d84731f87a2d48fecc",
-}
-RELEASED_1A_HASHES = {
-    WD: "5dc346b9f63c13fac633d41cd00646a2b03fe2de1cdc9eff944b8c3b9d66dfa8",
-    A2: "d842be8d52d100df201e79f75130615471a603d8dc7b57a37ae75604067c42f2",
+# Per-file and full-closure digests for the reviewed Stage 1A releases.
+RELEASED_1A = {
+    "5ba645fcf568fa6aac9e0745610c7fd2756528b3": (
+        {"dispatch.py": "880c321f75dbea7b7eaf69ad682d3767584001a282b40f97a036065267588299",
+         "build_tables.py": "38bc7add8b52218a438ef7ce5d0cc99b75606475582a22d84731f87a2d48fecc"},
+        {WD: "5dc346b9f63c13fac633d41cd00646a2b03fe2de1cdc9eff944b8c3b9d66dfa8",
+         A2: "d842be8d52d100df201e79f75130615471a603d8dc7b57a37ae75604067c42f2"},
+    ),
+    "6ceb4985737d080cdbddc0e7c8a9b53f897f274c": (
+        {"dispatch.py": "d935585547a9a1de06b83e9712d3e45823780b9acfa6106c6e5002cec2d73fb7",
+         "build_tables.py": "f87a87c0c68bbf65d0878ac6a0322c9a3e131bf50383a4c785aee31eb09e661a"},
+        {WD: "936a0314b200641813bd04a1c260b3a9d6707034b06739db3f089ffc7a126428",
+         A2: "104ebc0b053634c8635cdcc7e8ed475ea80d25f29857a9016c0bb590f46540e5"},
+    ),
 }
 READOUTS = (ONLINE, FAST)
 IDENTITY = ("arm", "seed", "dataset", "split", "data_hash", "source_hash", "config_hash",
@@ -66,8 +72,11 @@ def matches_source_closure(recorded, current, arm, seed):
         return True
     if seed not in A_SEEDS:
         return False
-    released = current | RELEASED_1A_FILES
-    return recorded == released and digest(released) == RELEASED_1A_HASHES[BASE[arm]]
+    for files, closures in RELEASED_1A.values():
+        released = current | {f"experiments/direction_a_phase1_20261208/{name}": sha for name, sha in files.items()}
+        if recorded == released and digest(released) == closures[BASE[arm]]:
+            return True
+    return False
 
 
 def validate_run(path, arm, seed, reference=None, sources=None):

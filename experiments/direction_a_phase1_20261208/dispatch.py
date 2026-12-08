@@ -1,5 +1,6 @@
 """Run one supervised Direction A stage. Reissue the same command to resume it."""
 import argparse
+import ctypes
 import fcntl
 import json
 import math
@@ -12,6 +13,7 @@ import time
 from dataclasses import dataclass
 from datetime import datetime
 from pathlib import Path
+from uuid import UUID
 
 VERSION = Path(__file__).resolve().parent
 ROOT = VERSION.parents[1]
@@ -29,7 +31,6 @@ DATA = CONTROL / "artifacts/history_information_20261124"
 ARMS = ("D1_M3_NO_EMB_WD", "D2_M3_LOWRANK_STAR", "D3_M3_SHARED_HEAD",
         "D4_HG_NO_AUX", "D5_HG_FUSION_ONLY")
 HG = ARMS[3:]
-BUDGET = 8192
 MIB = 1024 ** 2
 # Round up the largest full-run peak RSS among the five paired EXP086/085 workers.
 HISTORICAL_RSS = {arm: math.ceil((1753747456 if arm in HG else 1764622336) / MIB) for arm in ARMS}
@@ -145,6 +146,28 @@ def gpu_demand(arm, peaks, calibrated, retries):
     return max(measured, oom_peak)
 
 
+def cuda_usable_mib():
+    # The CUDA driver can query capacities by device without allocating a context.
+    lib = ctypes.CDLL("libcuda.so.1")
+
+    def query(name, *args):
+        if getattr(lib, name)(*args):
+            raise RuntimeError(f"CUDA hardware query failed: {name}")
+
+    count = ctypes.c_int()
+    query("cuInit", ctypes.c_uint(0))
+    query("cuDeviceGetCount", ctypes.byref(count))
+    capacities = {}
+    for index in range(count.value):
+        device, total = ctypes.c_int(), ctypes.c_size_t()
+        uuid = ctypes.create_string_buffer(16)
+        query("cuDeviceGet", ctypes.byref(device), ctypes.c_int(index))
+        query("cuDeviceGetUuid_v2", ctypes.byref(uuid), device)
+        query("cuDeviceTotalMem_v2", ctypes.byref(total), device)
+        capacities[f"GPU-{UUID(bytes=uuid.raw)}"] = total.value // MIB
+    return capacities
+
+
 def admission(uuid, card, ram_used, ram_total, workers, gpu_peaks, calibrated, rss_peaks, key, retries):
     arm, _ = key
     group = [w for w in workers if w.gpu == uuid]
@@ -158,9 +181,9 @@ def admission(uuid, card, ram_used, ram_total, workers, gpu_peaks, calibrated, r
         reason = "host_ram"
     elif card["used_mib"] >= .85 * card["total_mib"] or card["power_w"] >= .85 * card["limit_w"]:
         reason = "current_card_memory_or_power"
-    elif session_mib + growth + needed > BUDGET:
-        reason = "session_gpu_budget"
     elif growth + needed > card["free_mib"]:
+        reason = "physical_fit"
+    elif key in retries and card["used_mib"] + growth + needed > card["cuda_usable_mib"]:
         reason = "physical_fit"
     elif any(w.gpu_mib == 0 or w.needs_probe for w in group):
         reason = "pending_pid_allocation_or_first_train_and_validation"
@@ -240,14 +263,19 @@ def supervise(stage, lock):
     total_kib = int(next(s.split()[1] for s in Path("/proc/meminfo").read_text().splitlines()
                          if s.startswith("MemTotal:")))
     total_mib = total_kib / 1024
-    event("phase", stage=stage, scheduled=len(tasks), pending=len(pending), budget_mib=BUDGET,
-          budget_scope="session_workers")
+    event("phase", stage=stage, scheduled=len(tasks), pending=len(pending))
+    capacities = {}
     telemetry_failure = None
     try:
         while (pending or workers) and not stopped():
             try:
                 cards, ram = sample()
+                if cards.keys() - capacities.keys():
+                    capacities = cuda_usable_mib()
+                for uuid, card in cards.items():
+                    card["cuda_usable_mib"] = capacities.get(uuid, 0)
                 if not all(c["total_mib"] > 0 and c["limit_w"] > 0 and math.isfinite(c["power_w"])
+                           and c["cuda_usable_mib"] > 0
                            for c in cards.values()):
                     raise ValueError("Invalid card telemetry")
                 telemetry_failure = None
@@ -259,6 +287,7 @@ def supervise(stage, lock):
                     raise RuntimeError("GPU telemetry unavailable for one minute") from error
                 time.sleep(2)
                 continue
+            max_capacity = max(c["cuda_usable_mib"] for c in cards.values())
             for w in workers.copy():
                 observe(w, cards[w.gpu], gpu_peaks, calibrated, rss_peaks)
                 code = w.proc.poll()
@@ -273,7 +302,7 @@ def supervise(stage, lock):
                 key = w.arm, w.seed
                 if "out of memory" in message.lower():
                     needed = oom_demand(message, w, gpu_demand(w.arm, gpu_peaks, calibrated, retries))
-                    if needed <= BUDGET and needed > retries.get(key, 0):
+                    if needed <= max_capacity and needed > retries.get(key, 0):
                         retries[key] = needed
                         event("cuda_oom_retry", expected_mib=needed, error=message, **w.record())
                         pending.insert(0, key)
@@ -281,43 +310,36 @@ def supervise(stage, lock):
                 failures.append(key)
                 event("failed", exit_code=code, error=message, **w.record())
             ram_used = total_mib * ram
-            victims = []
-            session_mib = {}
-            for uuid in cards:
-                local = [w for w in workers if w.gpu == uuid]
-                session_mib[uuid] = sum(w.gpu_mib for w in local)
-                if session_mib[uuid] > BUDGET:
-                    victims.append((local[-1], "session_gpu_over_budget"))
-            if workers and ram >= .90 and not victims:
-                victims.append((workers[-1], "host_ram_over_budget"))
-            if victims:
+            if workers and ram >= .90:
+                w = workers[-1]
                 event("sample", ram_used=ram, ram_total_mib=total_mib, cards=cards,
                       jobs=[w.record() for w in workers], decisions="release_and_resample")
-                for w, why in victims:
-                    event("release", reason=why, **w.record())
-                    if w.proc.poll() is None:
-                        w.proc.kill()
-                    w.proc.wait()
-                    workers.remove(w)
-                    if successful(w.path, w.arm, w.seed):
-                        event("completed", **w.record())
-                    elif w.gpu_peak > BUDGET or w.rss_peak >= .9 * total_mib:
-                        failures.append((w.arm, w.seed))
-                        event("failed", error="measured single-worker demand exceeds resource ceiling", **w.record())
-                    else:
-                        pending.append((w.arm, w.seed))
+                event("release", reason="host_ram_over_budget", **w.record())
+                if w.proc.poll() is None:
+                    w.proc.kill()
+                w.proc.wait()
+                workers.remove(w)
+                if successful(w.path, w.arm, w.seed):
+                    event("completed", **w.record())
+                elif w.rss_peak >= .9 * total_mib:
+                    failures.append((w.arm, w.seed))
+                    event("failed", error="measured single-worker demand exceeds host RAM ceiling", **w.record())
+                else:
+                    pending.append((w.arm, w.seed))
                 time.sleep(2)
                 continue
 
             for key in pending.copy():
                 arm, seed = key
-                if gpu_demand(arm, gpu_peaks, calibrated, retries) > BUDGET or rss_peaks[arm] >= .9 * total_mib:
+                if (gpu_demand(arm, gpu_peaks, calibrated, retries) > max_capacity
+                        or rss_peaks[arm] >= .9 * total_mib):
                     pending.remove(key)
                     failures.append(key)
                     event("unschedulable", arm=arm, seed=seed, gpu_peak=gpu_peaks.get(arm), rss_peak=rss_peaks[arm])
             decisions, candidate = {}, None
             active = {w.arm for w in workers}
             order = sorted(pending, key=lambda k: (k not in retries, k[0] in active or k[0] in calibrated))
+            session_mib = {uuid: sum(w.gpu_mib for w in workers if w.gpu == uuid) for uuid in cards}
             for uuid in sorted(cards, key=lambda u: (session_mib[u], cards[u]["index"])):
                 decisions[uuid] = {}
                 for key in order:

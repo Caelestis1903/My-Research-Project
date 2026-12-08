@@ -94,29 +94,32 @@ def check_products(folder):
     assert t.previous.read_csv(files / "paired.csv") == []
 
 
-def released_sources(sources):
-    return sources | {
-        key: hashlib.sha256(subprocess.check_output(
-            ["git", "cat-file", "blob", f"5ba645fcf:{key}"], cwd=t.REPO)).hexdigest()
-        for key in t.RELEASED_1A_FILES
-    }
+def released_sources(sources, commit):
+    paths = [f"experiments/direction_a_phase1_20261208/{name}" for name in ("dispatch.py", "build_tables.py")]
+    return sources | {key: hashlib.sha256(subprocess.check_output(
+        ["git", "cat-file", "blob", f"{commit}:{key}"], cwd=t.REPO)).hexdigest() for key in paths}
 
 
 def check_source_releases(reference_path):
     for arm, hg in ((t.D1, False), (t.D4, True)):
         current = worker.verify_sources(reference_path, hg)
-        old = released_sources(current)
         assert t.matches_source_closure(current, current, arm, 2022)
         assert t.matches_source_closure(current, current, arm, 2025)
-        assert t.matches_source_closure(old, current, arm, 2022)
-        assert not t.matches_source_closure(old, current, arm, 2025)
-        for key in t.RELEASED_1A_FILES:
-            assert not t.matches_source_closure(old | {key: current[key]}, current, arm, 2022)
-        assert not t.matches_source_closure(old | {str(reference_path.relative_to(t.REPO)): "0"*64},
-                                            current, arm, 2022)
+        original, capped = [released_sources(current, commit) for commit in ("5ba645fcf", "6ceb49857")]
+        for released in (original, capped):
+            assert all(t.matches_source_closure(released, current, arm, seed) for seed in t.A_SEEDS)
+            assert not any(t.matches_source_closure(released, current, arm, seed) for seed in t.B_SEEDS)
+            changed = [key for key in current if current[key] != released[key]]
+            assert len(changed) == 2
+            for key in changed:
+                assert not t.matches_source_closure(released | {key: current[key]}, current, arm, 2022)
+            reference_key = str(reference_path.relative_to(t.REPO))
+            assert not t.matches_source_closure(released | {reference_key: "0"*64}, current, arm, 2022)
+        for key in changed:
+            assert not t.matches_source_closure(original | {key: capped[key]}, current, arm, 2022)
 
 
-def check_receipt(folder, reference_path, released=False):
+def check_receipt(folder, reference_path, release=None):
     # Exercise the worker contract with synthetic metrics, state hashes and diagnostics.
     arm, seed = t.D1, 2022
     path = folder / "runs" / arm / f"s{seed}" / "attempt1"
@@ -127,7 +130,7 @@ def check_receipt(folder, reference_path, released=False):
                            eval_batch_size=40960, epochs=50, lr=.001, weight_decay=1e-5, dropout=.3, rho=.999)
     cfg = worker.configuration(args)
     sources = worker.verify_sources(reference_path, False)
-    recorded_sources = released_sources(sources) if released else sources
+    recorded_sources = released_sources(sources, release) if release else sources
     identity = dict(arm=arm, seed=seed, dataset="kuairand", split="validation", data_hash=ref["data_hash"],
                     source_hash=t.digest(recorded_sources), config_hash=t.digest(cfg), init_hash=ref["init_hash"],
                     test_access_count=0)
@@ -216,7 +219,8 @@ def main():
         refs = t.build(folder, "references")
         check_table_source_pin(refs)
         check_receipt(folder, refs)
-        check_receipt(folder / "released", released_reference, released=True)
+        for commit in ("5ba645fcf", "6ceb49857"):
+            check_receipt(folder / commit, released_reference, release=commit)
         altered = t.previous.read_json(refs)
         altered["references"][t.WD]["2022"]["init_hash"] = "0"*64
         t.previous.write_json(refs, altered)
