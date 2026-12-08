@@ -69,3 +69,7 @@ AI 先用本索引的实验编号、干预对象、匹配对照和主终点检�
 ### 续录 · EXP086
 
 [EXP086](02_AI_EXPERIMENT_DETAILS.md#exp086) 在 KuaiRand-Pure 冻结 Validation 的五种子独立峰值上比较 WD、域自适应 EMA 嵌入正则与域平衡。M3oE 单用 WD 的 Fast 为 0.697741，比 A2 Online 高 0.002140（3/5）。HyperGate + Perturb Fast 为 0.694237，比 A2 Online 低 0.001363（1/5），未达到 +0.003。[报告](../research_report/kuairand_step2_20261207/REPORT.md)
+
+### 续录 · EXP087
+
+[EXP087](02_AI_EXPERIMENT_DETAILS.md#exp087) 在 KuaiRand-Pure 冻结 Validation 完成 5 项干预 × 3 种子的配对筛查。D2 的 d2 均差最大（+0.005128），仅 2/3 为正，d1 均差 −0.001179。五臂均未晋级，模式 4 为假。Stage 1B 新增 0 条，Phase 2 与 Test 保持关闭。[报告](../research_report/direction_a_phase1_20261208/REPORT.md)

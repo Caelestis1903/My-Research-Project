@@ -4237,3 +4237,7 @@ KuaiRand-Pure 原始冻结 80/10/10 划分，seeds 2022–2026，正式比较仅
 ## EXP086
 
 KuaiRand-Pure，沿用 EXP085 的自然 Train、冻结 Validation 与种子 2022–2026。复用 A1 Fast、A2 Online 和 A2 Fast 原标量，对 10 条历史轨迹零重训。阶段 2.1 在 M3oE fixed1 的小批协议上恢复 wd=1e−5，比较单用 WD、Trust、Perturb、DOMBAL+Trust，并按 Perturb−Trust 的实测均差 +0.170758（5/5 胜）补跑 DOMBAL+Perturb。阶段 2.2 将两个正则中更高的 Perturb 接入原生 wd=0 的 HyperGate。DOMBAL+Perturb 对 Perturb 为 −0.004597（1/5），未触发 HyperGate 平衡臂。共完成 30 条新训练，独立选取 Online / Fast（ρ=0.999）的六格等权 Macro AUC 峰值，Test 访问 0。M3oE + WD 的均值超过 A2 Online，但该配对区间跨零；HyperGate + Perturb 未达到 +0.003。[设计](../research_report/kuairand_step2_20261207/DESIGN_SPECIFICATION.md) · [报告](../research_report/kuairand_step2_20261207/REPORT.md)
+
+## EXP087
+
+Direction A Phase 1，2026-12-08。M3oE 的 D1 去嵌入 WD，D2 联合改变 STAR 秩、共享初值与 dropout，D3 联合改变任务塔、FiLM 与域专家混合，均配对 EXP086 S2_M3_WD。HyperGate 的 D4 删除两项辅助损失，D5 共同旁路嵌入门、偏置门，两者均配对 EXP085 A2。种子 2022–2024，各训练 50 轮，按 Fast 六格 Macro AUC 逐种子择峰，E50 固定读出。无臂通过，五种子确认及后续干预均未启动。D2 峰值时 d2 域调制范数接近零，残差的独立作用仍未识别。[执行设计](../research_report/direction_a_phase1_20261208/DESIGN_SPECIFICATION.md) · [报告](../research_report/direction_a_phase1_20261208/REPORT.md)

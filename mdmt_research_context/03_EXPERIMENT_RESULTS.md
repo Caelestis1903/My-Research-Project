@@ -1272,3 +1272,15 @@ A21（static PAIR，λ=.05，S_DENSE，fixed EMA），seeds 2022–2026。select
 | HG Perturb − A2 Fast | −0.002816 | [−0.008069, +0.002437] | 1/5 |
 
 路线 B 最高为 M3 WD 0.697741，路线 A 为 HG Perturb 0.694237，两者的 A2 Online 参照为 0.695600。A2 Fast 为 0.697054。六格、两个任务、Traffic、Pooled、Macro LL、逐种子选点与成本均见原表。[选点主表](../research_report/kuairand_step2_20261207/selected_summary.csv) · [逐种子](../research_report/kuairand_step2_20261207/selected_seed.csv) · [六格配对](../research_report/kuairand_step2_20261207/paired_summary.csv) · [成本](../research_report/kuairand_step2_20261207/trajectory_costs.csv)
+
+## EXP087 · KuaiRand-Pure 冻结 Validation 三种子机制筛查
+
+下表为 2022–2024 同种子 Fast 峰值的候选减主参照均值。D1–D3 对 M3 WD，D4–D5 对 HG A2。阶段 1A 完成 15/15，阶段 1B 补充 0 条，Test 访问 0 次。[六格与端点](../research_report/direction_a_phase1_20261208/tables/stage1a/endpoints.csv) · [阶段判定](../research_report/direction_a_phase1_20261208/tables/stage1a/ruling.json)
+
+| 臂 | Δd1 AUC | Δd2 AUC | d2 正 / 负 | ΔMacro AUC | ΔMacro LogLoss |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| D1 | −0.006442 | +0.002957 | 2 / 1 | −0.002432 | +0.000100 |
+| D2 | −0.001179 | +0.005128 | 2 / 1 | −0.002640 | −0.000499 |
+| D3 | −0.005340 | −0.000017 | 1 / 2 | −0.004333 | +0.000557 |
+| D4 | −0.003801 | −0.004521 | 1 / 2 | −0.004284 | +0.003394 |
+| D5 | +0.001407 | +0.002633 | 2 / 1 | −0.000706 | +0.005602 |

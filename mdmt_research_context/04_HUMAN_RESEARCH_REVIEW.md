@@ -47,3 +47,7 @@ HyperGate 快 EMA 的五种子 Macro AUC 平均增加 0.001453。匹配训练协
 ## EXP086 · KuaiRand-Pure 冻结 Validation
 
 五种子上，M3oE 单用 WD 的 Fast 峰值最高（0.697741），相对 HyperGate Online +0.002140，3/5 胜，区间跨零。迁移至 HyperGate 的 Perturb Fast 达 0.694237，未达到相对 Online +0.003 的目标。Test 访问 0。[两路线报告](../research_report/kuairand_step2_20261207/REPORT.md)
+
+## EXP087 · 2026-12-08 · Direction A Phase 1
+
+五项干预都停在三种子筛查。D2 的 d2 平均 AUC 提升 0.005128，主要来自 2023，移除该种子后均值为 +0.001031。峰值处三个种子的 d2 残差调制均接近零，解释这一变化还需区分共享初值、dropout 和早期残差更新。D4 删除辅助损失后 d2 平均下降，D5 旁路双门后 d2 平均上升，两者的 Macro LogLoss 均在三个种子增加。Phase 2 保持关闭，Test 访问 0 次。[正式报告](../research_report/direction_a_phase1_20261208/REPORT.md)
