@@ -1,4 +1,6 @@
 """Exercise receipt validation, full readout selection and registered routing with scalar fixtures."""
+import hashlib
+import subprocess
 from decimal import Decimal
 from pathlib import Path
 from tempfile import TemporaryDirectory
@@ -92,7 +94,29 @@ def check_products(folder):
     assert t.previous.read_csv(files / "paired.csv") == []
 
 
-def check_receipt(folder, reference_path):
+def released_sources(sources):
+    return sources | {
+        key: hashlib.sha256(subprocess.check_output(
+            ["git", "cat-file", "blob", f"5ba645fcf:{key}"], cwd=t.REPO)).hexdigest()
+        for key in t.RELEASED_1A_FILES
+    }
+
+
+def check_source_releases(reference_path):
+    for arm, hg in ((t.D1, False), (t.D4, True)):
+        current = worker.verify_sources(reference_path, hg)
+        old = released_sources(current)
+        assert t.matches_source_closure(current, current, arm, 2022)
+        assert t.matches_source_closure(current, current, arm, 2025)
+        assert t.matches_source_closure(old, current, arm, 2022)
+        assert not t.matches_source_closure(old, current, arm, 2025)
+        for key in t.RELEASED_1A_FILES:
+            assert not t.matches_source_closure(old | {key: current[key]}, current, arm, 2022)
+        assert not t.matches_source_closure(old | {str(reference_path.relative_to(t.REPO)): "0"*64},
+                                            current, arm, 2022)
+
+
+def check_receipt(folder, reference_path, released=False):
     # Exercise the worker contract with synthetic metrics, state hashes and diagnostics.
     arm, seed = t.D1, 2022
     path = folder / "runs" / arm / f"s{seed}" / "attempt1"
@@ -103,14 +127,15 @@ def check_receipt(folder, reference_path):
                            eval_batch_size=40960, epochs=50, lr=.001, weight_decay=1e-5, dropout=.3, rho=.999)
     cfg = worker.configuration(args)
     sources = worker.verify_sources(reference_path, False)
+    recorded_sources = released_sources(sources) if released else sources
     identity = dict(arm=arm, seed=seed, dataset="kuairand", split="validation", data_hash=ref["data_hash"],
-                    source_hash=t.digest(sources), config_hash=t.digest(cfg), init_hash=ref["init_hash"],
+                    source_hash=t.digest(recorded_sources), config_hash=t.digest(cfg), init_hash=ref["init_hash"],
                     test_access_count=0)
     identity["trajectory_id"] = t.digest(identity)
     manifest = dict(**identity, config=cfg, inputs=t.LOCK["data"], data_root=str(args.data_root),
                     attempt=str(path.resolve()), train_rows=t.previous.EXPOSURE, validation_rows=sum(t.previous.COUNTS),
                     train_domain_rows=t.LOCK["data"]["train_domain_counts"], validation_domain_rows=list(t.previous.COUNTS),
-                    local_sources=sources, reference_arm=t.WD, reference_trajectory_id=ref["trajectory_id"],
+                    local_sources=recorded_sources, reference_arm=t.WD, reference_trajectory_id=ref["trajectory_id"],
                     reference_init_hash=ref["init_hash"], references_sha256=ref["manifest_sha256"], readouts=list(t.READOUTS))
     t.previous.write_json(path / t.FILES[0], manifest)
     embedding_groups = {}
@@ -183,17 +208,20 @@ def check_table_source_pin(reference_path):
 
 def main():
     check_gates()
+    released_reference = t.REPORT / "reference_manifest.json"
+    check_source_releases(released_reference)
     with TemporaryDirectory() as directory:
         folder = Path(directory)
         check_products(folder)
         refs = t.build(folder, "references")
         check_table_source_pin(refs)
         check_receipt(folder, refs)
+        check_receipt(folder / "released", released_reference, released=True)
         altered = t.previous.read_json(refs)
         altered["references"][t.WD]["2022"]["init_hash"] = "0"*64
         t.previous.write_json(refs, altered)
         rejects(t.load_reference, refs, t.WD, 2022)
-    print("PASS: 15 frozen references, both model source pins, same-seed receipts, embedding diagnostics, "
+    print("PASS: 15 frozen references, both model source pins, current and released receipts, embedding diagnostics, "
           "peak/E50, paired summaries and gates")
 
 

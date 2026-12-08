@@ -28,6 +28,15 @@ EXP085 = "ece7133ad3f262d99ea72a8ed3604496dbcdacbb"
 EXP086 = "872037a92ed70f0751736646745cdcf3f79316f0"
 SEEDS, EPOCHS = previous.SEEDS, previous.EPOCHS
 A_SEEDS, B_SEEDS = SEEDS[:3], SEEDS[3:]
+# Exact source maps from the 5ba645fcf Stage 1A launch, reviewed in REVIEW_R1.md.
+RELEASED_1A_FILES = {
+    "experiments/direction_a_phase1_20261208/dispatch.py": "880c321f75dbea7b7eaf69ad682d3767584001a282b40f97a036065267588299",
+    "experiments/direction_a_phase1_20261208/build_tables.py": "38bc7add8b52218a438ef7ce5d0cc99b75606475582a22d84731f87a2d48fecc",
+}
+RELEASED_1A_HASHES = {
+    WD: "5dc346b9f63c13fac633d41cd00646a2b03fe2de1cdc9eff944b8c3b9d66dfa8",
+    A2: "d842be8d52d100df201e79f75130615471a603d8dc7b57a37ae75604067c42f2",
+}
 READOUTS = (ONLINE, FAST)
 IDENTITY = ("arm", "seed", "dataset", "split", "data_hash", "source_hash", "config_hash",
             "init_hash", "test_access_count", "trajectory_id")
@@ -50,6 +59,15 @@ def choose(rows):
     rows.sort(key=lambda r: r["epoch"])
     require(tuple(r["epoch"] for r in rows) == EPOCHS, "Missing or duplicate Validation epoch")
     return previous.peak(rows, "macro_auc")
+
+
+def matches_source_closure(recorded, current, arm, seed):
+    if recorded == current:
+        return True
+    if seed not in A_SEEDS:
+        return False
+    released = current | RELEASED_1A_FILES
+    return recorded == released and digest(released) == RELEASED_1A_HASHES[BASE[arm]]
 
 
 def validate_run(path, arm, seed, reference=None, sources=None):
@@ -85,7 +103,8 @@ def validate_run(path, arm, seed, reference=None, sources=None):
     if reference:
         from . import worker
         args = SimpleNamespace(**(config | dict(arm=arm, data_root=Path(manifest["data_root"]))))
-        require(manifest["config_hash"] == digest(worker.configuration(args)) and manifest["local_sources"] == sources,
+        require(manifest["config_hash"] == digest(worker.configuration(args))
+                and matches_source_closure(manifest["local_sources"], sources, arm, seed),
                 f"{tag}: configuration or source closure differs from registered worker")
         require(manifest["attempt"] == str(path.resolve()) and manifest["readouts"] == list(READOUTS)
                 and manifest["train_rows"] == previous.EXPOSURE and manifest["validation_rows"] == sum(previous.COUNTS)

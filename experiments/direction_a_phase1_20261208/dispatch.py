@@ -148,6 +148,7 @@ def gpu_demand(arm, peaks, calibrated, retries):
 def admission(uuid, card, ram_used, ram_total, workers, gpu_peaks, calibrated, rss_peaks, key, retries):
     arm, _ = key
     group = [w for w in workers if w.gpu == uuid]
+    session_mib = sum(w.gpu_mib for w in group)
     growth = sum(max(0, max(w.gpu_peak, gpu_demand(w.arm, gpu_peaks, calibrated, retries))
                      - w.gpu_mib) for w in group)
     needed = gpu_demand(arm, gpu_peaks, calibrated, retries)
@@ -157,8 +158,8 @@ def admission(uuid, card, ram_used, ram_total, workers, gpu_peaks, calibrated, r
         reason = "host_ram"
     elif card["used_mib"] >= .85 * card["total_mib"] or card["power_w"] >= .85 * card["limit_w"]:
         reason = "current_card_memory_or_power"
-    elif card["used_mib"] + growth + needed > BUDGET:
-        reason = "whole_card_budget"
+    elif session_mib + growth + needed > BUDGET:
+        reason = "session_gpu_budget"
     elif growth + needed > card["free_mib"]:
         reason = "physical_fit"
     elif any(w.gpu_mib == 0 or w.needs_probe for w in group):
@@ -167,8 +168,8 @@ def admission(uuid, card, ram_used, ram_total, workers, gpu_peaks, calibrated, r
         reason = "isolated_oom_retry"
     else:
         reason = "admit"
-    return dict(reason=reason, gpu_growth_mib=growth, candidate_mib=needed, rss_growth_mib=rss_growth,
-                candidate_rss_mib=rss_peaks[arm], projected_ram_mib=projected_ram)
+    return dict(reason=reason, session_gpu_mib=session_mib, gpu_growth_mib=growth, candidate_mib=needed,
+                rss_growth_mib=rss_growth, candidate_rss_mib=rss_peaks[arm], projected_ram_mib=projected_ram)
 
 
 def recover_estimates():
@@ -239,7 +240,8 @@ def supervise(stage, lock):
     total_kib = int(next(s.split()[1] for s in Path("/proc/meminfo").read_text().splitlines()
                          if s.startswith("MemTotal:")))
     total_mib = total_kib / 1024
-    event("phase", stage=stage, scheduled=len(tasks), pending=len(pending), budget_mib=BUDGET)
+    event("phase", stage=stage, scheduled=len(tasks), pending=len(pending), budget_mib=BUDGET,
+          budget_scope="session_workers")
     telemetry_failure = None
     try:
         while (pending or workers) and not stopped():
@@ -279,12 +281,13 @@ def supervise(stage, lock):
                 failures.append(key)
                 event("failed", exit_code=code, error=message, **w.record())
             ram_used = total_mib * ram
-            # External allocations may rise between admissions. Release only our newest workers.
             victims = []
-            for uuid, card in cards.items():
+            session_mib = {}
+            for uuid in cards:
                 local = [w for w in workers if w.gpu == uuid]
-                if local and card["used_mib"] > BUDGET:
-                    victims.append((local[-1], "whole_card_over_budget"))
+                session_mib[uuid] = sum(w.gpu_mib for w in local)
+                if session_mib[uuid] > BUDGET:
+                    victims.append((local[-1], "session_gpu_over_budget"))
             if workers and ram >= .90 and not victims:
                 victims.append((workers[-1], "host_ram_over_budget"))
             if victims:
@@ -315,7 +318,7 @@ def supervise(stage, lock):
             decisions, candidate = {}, None
             active = {w.arm for w in workers}
             order = sorted(pending, key=lambda k: (k not in retries, k[0] in active or k[0] in calibrated))
-            for uuid in sorted(cards, key=lambda u: (cards[u]["used_mib"], cards[u]["index"])):
+            for uuid in sorted(cards, key=lambda u: (session_mib[u], cards[u]["index"])):
                 decisions[uuid] = {}
                 for key in order:
                     arm, seed = key
