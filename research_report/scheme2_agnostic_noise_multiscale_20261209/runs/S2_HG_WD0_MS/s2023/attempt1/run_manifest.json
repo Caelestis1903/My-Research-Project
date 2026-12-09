@@ -1,0 +1,730 @@
+{
+  "arm": "S2_HG_WD0_MS",
+  "seed": 2023,
+  "dataset": "kuairand",
+  "split": "validation",
+  "data_hash": "d04c8460dea7b817ff99f30e4bb38922dece4b284b86ff46502c98ea1f33dca3",
+  "source_hash": "b2af853ec81183474702893a053e541d47b840ff10b947b502597b3a7484cdc4",
+  "run_closure_sha256": "c911b90de25da3dcfe5ac259504d2bb8b7f04be80d27312638cb438c39d760fb",
+  "config_hash": "7106196e8950086a3a7027af95c9431b98015c46099a189a3f2498c9445456bb",
+  "init_hash": "0499f8a1f608769851dc123ebb46c1df3c590bc057935a0cb55865caf3910de7",
+  "test_access_count": 0,
+  "trajectory_id": "87e7c812db5bde42bf5aad96f4b6c2603eadb23f799e284cb070227fa01596a7",
+  "device": "cuda:0",
+  "device_name": "NVIDIA GeForce RTX 3090",
+  "device_uuid": "2a59fb49-6bef-5320-74ab-ffb24d056908",
+  "pid": 1996550,
+  "cuda_visible_devices": "GPU-2a59fb49-6bef-5320-74ab-ffb24d056908",
+  "cuda": "12.6",
+  "torch": "2.9.0+cu126",
+  "config": {
+    "model": "hypergate-a2",
+    "epochs": 50,
+    "batch_size": 1024,
+    "eval_batch_size": 512,
+    "lr": 0.001,
+    "weight_decay": 0.0,
+    "dropout": 0.3,
+    "rho_fast": 0.999,
+    "rho_slow": 0.999875,
+    "alpha": 0.5,
+    "betas": [
+      0.9,
+      0.999
+    ],
+    "eps": 1e-08,
+    "adam_backend": {},
+    "precision": "float32",
+    "amp": false,
+    "tf32": false,
+    "sensitivity": true,
+    "tail_batch": 116,
+    "steps_per_epoch": 1960,
+    "expected_updates": 98000,
+    "base_arm": "A2_HG_SHADOW_EMA",
+    "domains": [],
+    "regularizer": "none",
+    "dombal": false,
+    "historical_config_hash": "808fcb29efb5a8da3395970c5d28e9238f6f658fbc814c46006816bb9c8c3cfc",
+    "architecture": {
+      "activation": "relu",
+      "aug_dim": 16,
+      "aug_dims": [
+        64
+      ],
+      "aug_dropout": 0.0,
+      "batch_norm": false,
+      "batch_size": 1024,
+      "betas": [
+        0.9,
+        0.999
+      ],
+      "configuration_provenance": "UNVERIFIED_PROPOSAL",
+      "dropout": 0.3,
+      "embedding_dim": 16,
+      "epochs": 50,
+      "eps": 1e-08,
+      "eval_batch_size": 512,
+      "expert_dims": [
+        256,
+        256
+      ],
+      "expert_num": 4,
+      "gate_dims": [
+        256
+      ],
+      "gate_input_type": "augmented_embedding",
+      "gates": {
+        "embedding": true,
+        "expert_bias": true,
+        "fusion": true
+      },
+      "lambda_domain": 0.1,
+      "lambda_task": 0.1,
+      "lr": 0.001,
+      "recstudio_commit": "f08cca607e998e8be4c5e915a393346baffa71f6",
+      "source_commit": "fdc82e3f3feee23694a8123f91092615f977900e",
+      "tower_dims": [
+        256,
+        128
+      ],
+      "weight_decay": 0.0
+    }
+  },
+  "provenance": {
+    "runtime_sources": {
+      "/home_new/xzf/scheme2_agnostic_noise_multiscale_20261209/experiments/kuairand_diagnosis_20261205/SOURCE_LOCK.json": "8bfe0807f1fdbbec9b133e9abe19bf295822e66288d77b1fded46a1b15180558",
+      "/home_new/xzf/scheme2_agnostic_noise_multiscale_20261209/experiments/kuairand_diagnosis_20261205/_gaussian_objectives.py": "9dccfbebe95d5ed93b3fe6d479b555a097fd4d319bf60b506178c6098e833ea1",
+      "/home_new/xzf/scheme2_agnostic_noise_multiscale_20261209/experiments/kuairand_diagnosis_20261205/_hypergate.py": "95051b7f2eb7cfe7cbb58191e5c7a11030fc5daf061e31030e5c215a791f3489",
+      "/home_new/xzf/scheme2_agnostic_noise_multiscale_20261209/experiments/kuairand_diagnosis_20261205/build_tables.py": "9f23a0576169186c9f9fd6392d82364daf2e5bfdf5c742b2be6ff37acb056c08",
+      "/home_new/xzf/scheme2_agnostic_noise_multiscale_20261209/experiments/kuairand_diagnosis_20261205/provenance.py": "3601440e017e0e291a28a91ebac1b51ac0a834c19f2d91bd098ff4ed5a57d178",
+      "/home_new/xzf/scheme2_agnostic_noise_multiscale_20261209/experiments/kuairand_diagnosis_20261205/sources.py": "07d8a8f39f470c8d5763b4764da0271b584f466342be6ac9bd1d42319e7a76c6",
+      "/home_new/xzf/scheme2_agnostic_noise_multiscale_20261209/experiments/kuairand_diagnosis_20261205/train.py": "0b4906768f8fe42b90bdbf5eb36f8d7712b161f82b1c1144717ff696a95dc220",
+      "/home_new/xzf/scheme2_agnostic_noise_multiscale_20261209/experiments/kuairand_step2_20261207/examples/train.py": "be2c47fb9d1751da1943c5b8dc770b93e23e298cd48ac959cf5966bd83d06b28",
+      "/home_new/xzf/scheme2_agnostic_noise_multiscale_20261209/experiments/kuairand_step2_20261207/worker.py": "b04ddcc78b119632fdeb5368e5e2e767dcffd17d30d46f62bc1ef31b52e10764",
+      "/home_new/xzf/scheme2_agnostic_noise_multiscale_20261209/experiments/mdmt_history_information_20261103/__init__.py": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "/home_new/xzf/scheme2_agnostic_noise_multiscale_20261209/experiments/mdmt_history_information_20261103/vendor/__init__.py": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "/home_new/xzf/scheme2_agnostic_noise_multiscale_20261209/experiments/mdmt_history_information_20261103/vendor/v3/__init__.py": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "/home_new/xzf/scheme2_agnostic_noise_multiscale_20261209/experiments/mdmt_history_information_20261103/vendor/v3/vendor/__init__.py": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "/home_new/xzf/scheme2_agnostic_noise_multiscale_20261209/experiments/mdmt_history_information_20261103/vendor/v3/vendor/ema02/__init__.py": "2ecad115356982a13e6b7c99d4bd79212437ea848d8ffbd623ee5a915ab76dac",
+      "/home_new/xzf/scheme2_agnostic_noise_multiscale_20261209/experiments/mdmt_history_information_20261103/vendor/v3/vendor/ema02/evaluate.py": "c2c61beed0bd153d635176d7cb2a68ab0860cd5b91ae554fed6978799ef1192f",
+      "/home_new/xzf/scheme2_agnostic_noise_multiscale_20261209/experiments/mdmt_history_information_20261103/vendor/v3/vendor/ema02/protocol.py": "4ef91a2c5702e0ce2829fb48c9763dc37a33243c15aff58cf8df4560f1157d84",
+      "/home_new/xzf/scheme2_agnostic_noise_multiscale_20261209/experiments/mdmt_history_information_20261103/vendor/v3/vendor/ema02/vendor/__init__.py": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "/home_new/xzf/scheme2_agnostic_noise_multiscale_20261209/experiments/mdmt_history_information_20261103/vendor/v3/vendor/ema02/vendor/gradient_aug_20261031_v2/__init__.py": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "/home_new/xzf/scheme2_agnostic_noise_multiscale_20261209/experiments/mdmt_history_information_20261103/vendor/v3/vendor/ema02/vendor/gradient_aug_20261031_v2/objectives.py": "28eaa19444cb650ca46d28c4e22829771612920add6c27188b828d934ea5479c",
+      "/home_new/xzf/scheme2_agnostic_noise_multiscale_20261209/experiments/mdmt_history_information_20261103/vendor/v3/vendor/ema02/vendor/gradient_aug_20261031_v2/protocol.py": "1f6e345cf50d417285fde8100c1c99bf4ef3a71bddf4e256c3b3640186247ccd",
+      "/home_new/xzf/scheme2_agnostic_noise_multiscale_20261209/experiments/mdmt_history_information_20261103/vendor/v3/vendor/ema02/vendor/gradient_aug_20261031_v2/vendor_ga31/__init__.py": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "/home_new/xzf/scheme2_agnostic_noise_multiscale_20261209/experiments/mdmt_history_information_20261103/vendor/v3/vendor/ema02/vendor/gradient_aug_20261031_v2/vendor_ga31/audited_data.py": "c2a951e67a8c8002ccec5a47b67c51e6e0c8cae5b850ad3a83624d021a510fc2",
+      "/home_new/xzf/scheme2_agnostic_noise_multiscale_20261209/experiments/mdmt_history_information_20261103/vendor/v3/vendor/ema02/vendor/gradient_aug_20261031_v2/vendor_ga31/basic/__init__.py": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "/home_new/xzf/scheme2_agnostic_noise_multiscale_20261209/experiments/mdmt_history_information_20261103/vendor/v3/vendor/ema02/vendor/gradient_aug_20261031_v2/vendor_ga31/basic/activation.py": "152c5909e966055f83b7ec49de7634c853fbae8b029fbd37759371c14c921046",
+      "/home_new/xzf/scheme2_agnostic_noise_multiscale_20261209/experiments/mdmt_history_information_20261103/vendor/v3/vendor/ema02/vendor/gradient_aug_20261031_v2/vendor_ga31/basic/features.py": "116025a45517021bfe86447b8229e59cf04feb665549544ce30173d04421a2b0",
+      "/home_new/xzf/scheme2_agnostic_noise_multiscale_20261209/experiments/mdmt_history_information_20261103/vendor/v3/vendor/ema02/vendor/gradient_aug_20261031_v2/vendor_ga31/basic/initializers.py": "a9a6a2923eebeca7f541ffaddbccf2671a42e7f9b6a1ec8d38ba2872c53f6196",
+      "/home_new/xzf/scheme2_agnostic_noise_multiscale_20261209/experiments/mdmt_history_information_20261103/vendor/v3/vendor/ema02/vendor/gradient_aug_20261031_v2/vendor_ga31/basic/layers.py": "bfdb86084bac7478639c2e4e0b9ae87b9d0726480e0d12f90f30b2e10eb8449d",
+      "/home_new/xzf/scheme2_agnostic_noise_multiscale_20261209/experiments/mdmt_history_information_20261103/vendor/v3/vendor/ema02/vendor/gradient_aug_20261031_v2/vendor_ga31/metrics.py": "835b587ed9aa552db40bc1310458ceda6b8e65c0ae62252b1083314c6c756699",
+      "/home_new/xzf/scheme2_agnostic_noise_multiscale_20261209/experiments/mdmt_history_information_20261103/vendor/v3/vendor/ema02/vendor/gradient_aug_20261031_v2/vendor_ga31/model.py": "0b7a72654ddb0284688aaca9d41df5f6b41d38a1df28f44bc14bd73039a97dff",
+      "/home_new/xzf/scheme2_agnostic_noise_multiscale_20261209/experiments/mdmt_history_information_20261103/vendor/v3/vendor/ema02/vendor/gradient_aug_20261031_v2/vendor_ga31/protocol.py": "f71e0944cc08975597b2074ae4567c1fe817be830b6fdc67d8714f4662ad0c0f",
+      "/home_new/xzf/scheme2_agnostic_noise_multiscale_20261209/experiments/mdmt_history_information_20261103/vendor/v3/vendor/ema02/vendor/gradient_aug_20261031_v2/vendor_ga31/reference.py": "f86b9781afb3c227deb8c1c0cdd16450d1bfc90da83bc04ffc30c328540fc538",
+      "/home_new/xzf/scheme2_agnostic_noise_multiscale_20261209/experiments/mdmt_history_information_20261103/vendor/v3/vendor/ema02/vendor/gradient_aug_20261031_v2/vendor_ga31/resolved_protocol.json": "37c2455e63c97c46f72bcedf33a7e01a2c7b14c4e4f2711e64d313f25b4a133c",
+      "/home_new/xzf/scheme2_agnostic_noise_multiscale_20261209/experiments/mdmt_history_information_20261103/vendor/v3/vendor/ema02/vendor/gradient_aug_20261031_v2/vendor_ga31/source_protocol.py": "76ed4a851e6cdf15493be5628a08db4647a28eb3a2a11e4e1d7c1974a704218f",
+      "/home_new/xzf/scheme2_agnostic_noise_multiscale_20261209/experiments/mdmt_history_information_20261103/vendor/v3/vendor/ema02/vendor/gradient_aug_20261031_v2/vendor_ga31/utils/__init__.py": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "/home_new/xzf/scheme2_agnostic_noise_multiscale_20261209/experiments/mdmt_history_information_20261103/vendor/v3/vendor/ema02/vendor/gradient_aug_20261031_v2/vendor_ga31/utils/data.py": "71d08bd9487afc702473d8813449d21ffd85c223ed05457791486b6df708501a",
+      "/home_new/xzf/scheme2_agnostic_noise_multiscale_20261209/experiments/mdmt_history_information_20261103/vendor/v3/vendor/ema02/vendor/gradient_aug_20261031_v2/views.py": "cc83584fa43a57ffd8c9c176e14a668a5dc835e902086e378a8db15e2a75f44b",
+      "/home_new/xzf/scheme2_agnostic_noise_multiscale_20261209/experiments/scheme2_agnostic_noise_multiscale_20261209/build_tables.py": "d25c08fcd94c411e3ee80899abbe9d0b8995f2ee91b9bdf3642c45a0d42d210a",
+      "/home_new/xzf/scheme2_agnostic_noise_multiscale_20261209/experiments/scheme2_agnostic_noise_multiscale_20261209/config.py": "c0068fc6e98d64c745e51b8e65bef64ab586c4571bc52ffc8fad9975c5236479",
+      "/home_new/xzf/scheme2_agnostic_noise_multiscale_20261209/experiments/scheme2_agnostic_noise_multiscale_20261209/diagnostics.py": "2f1a948c5aa007812bf1cd4b379fd36b7a9ae27a6fa3ae2a900c936c7bf4ef51",
+      "/home_new/xzf/scheme2_agnostic_noise_multiscale_20261209/experiments/scheme2_agnostic_noise_multiscale_20261209/dispatch.py": "ad34d8a8b9ab1061aab3b5e903a996df8c1d3eba9318df240055032e1a076ed8",
+      "/home_new/xzf/scheme2_agnostic_noise_multiscale_20261209/experiments/scheme2_agnostic_noise_multiscale_20261209/examples/train.py": "131bdb0053e3b85ad3f3315443ecea62b74331a554067334f44d8eab1bfec982",
+      "/home_new/xzf/scheme2_agnostic_noise_multiscale_20261209/experiments/scheme2_agnostic_noise_multiscale_20261209/preconditioner.py": "c3af3e84726599f7af9dbad189571a280efb1588f149b53d184627be280b3192",
+      "/home_new/xzf/scheme2_agnostic_noise_multiscale_20261209/experiments/scheme2_agnostic_noise_multiscale_20261209/readouts.py": "5e27ed76288af463c18ecc70488a92f2ae16525ccc4164455c98f75985b59e1e",
+      "/home_new/xzf/scheme2_agnostic_noise_multiscale_20261209/experiments/scheme2_agnostic_noise_multiscale_20261209/source.py": "a27022a62011c081c7ae012f32000e92804241280c54fe9aee23bddd1a048931",
+      "/home_new/xzf/scheme2_agnostic_noise_multiscale_20261209/experiments/scheme2_agnostic_noise_multiscale_20261209/worker.py": "5ca7db20ae9054bf584f2d62fc36076551ca19ae3052b86bb4ca50926ed5fce7",
+      "/home/xzf/.cache/cct_20261130_v3/upstream/recstudio/recstudio/model/init.py": "e1c3612b02457071debe2cd885b2ac738948db9c7817f1e73ce8f7248c6b7320",
+      "/home/xzf/.cache/cct_20261130_v3/upstream/recstudio/recstudio/model/module/ctr.py": "63b1da6849837a4f8f391a67204da4ec6b793932a625ca268189632020d88bd4",
+      "/home/xzf/.cache/cct_20261130_v3/upstream/recstudio/recstudio/model/module/layers.py": "e52f255ec6a5cc341a35e1db6d0feffa7c74b7b1626a70359e921a43102fa2bc",
+      "/home/xzf/.cache/cct_20261130_v3/upstream/recstudio/recstudio/model/multitask/hypergate.py": "07dbcc9183ed2154a3897fb2dcb1b6796e6cfb41045bb72915f2aff7e60a2375",
+      "/home/xzf/Code/phase0-3_gaussian_coverage/experiments/overnight_ab_20261103/evaluation.py": "9c4b6a81a00ccc0d012ebb0b5834a3a0c1a8a00e6a6a0ad2e79af5ec3c861b0c",
+      "/home/xzf/Code/phase0-3_gaussian_coverage/experiments/overnight_ab_20261103/published_models.py": "24971c52df8101f7e934b13f360893b92ee0bf6dd705731eded4086b0c847172",
+      "/home/xzf/Code/phase0-3_gaussian_coverage/experiments/overnight_ab_20261103/published_training.py": "7e267465b54a596e1a4dc8fa46d13751303d6dcea9d2dc1008441051be816c0b",
+      "/home/xzf/Code/phase0-3_gaussian_coverage/experiments/overnight_ab_20261103/vendor/sota2526/SOURCE_MANIFEST.json": "70a069a1d44a541416aee02dbae7c47558f42a9fac751999260de8ccdef8a7c6",
+      "/home/xzf/Code/phase0-3_gaussian_coverage/experiments/overnight_ab_20261103/vendor/sota2526/hypergate.py": "95051b7f2eb7cfe7cbb58191e5c7a11030fc5daf061e31030e5c215a791f3489",
+      "/home/xzf/Code/phase0-3_gaussian_coverage/experiments/overnight_ab_20261103/vendor/sota2526/sources.py": "e3a1bb8f06f8cfd056ce84e714a3c6541f7198630f3f0efaa9ea4be932adbb2c",
+      "/home/xzf/Code/phase0-3_gaussian_coverage/research_plans/26-11-03_overnight_AB/protocol.json": "b366cceae5004953482384067982ffe754dd5ae4839d2c3f522fd43cb3fe59c2",
+      "/home/xzf/Code/phase0-3_gaussian_coverage/experiments/gaussian_domain_coverage_20261104/config.py": "392576de00a58811f795bb5c18f4513a40662170587cb8c43cc0f7aab6d375c0",
+      "/home/xzf/Code/phase0-3_gaussian_coverage/experiments/gaussian_domain_coverage_20261104/objectives.py": "9dccfbebe95d5ed93b3fe6d479b555a097fd4d319bf60b506178c6098e833ea1",
+      "/home/xzf/Code/phase0-3_gaussian_coverage/experiments/gaussian_domain_coverage_20261104/worker.py": "053dad1b1bc3677900d5a48670d852538f1194114ebd11bfaa30323be0134e7f"
+    },
+    "run_closure_sha256": "c911b90de25da3dcfe5ac259504d2bb8b7f04be80d27312638cb438c39d760fb",
+    "worktree_commits": {
+      "/home_new/xzf/scheme2_agnostic_noise_multiscale_20261209": "9e93c7aa3bb86ce66cfe9dd487ba52ad83c122d9",
+      "/home_new/xzf/kuairand_diagnosis_20261205": "2aa9fe513a4ab369d688465a34b89d19cb9c1aec",
+      "/home/xzf/Code/phase0-3_gaussian_coverage": "c8675ae2923c15b6965884b140b5b646690cd95e",
+      "/home/xzf/Code/phase0-3_overnight_ab": "92a592418d3f11a588f1e628fbe9364ceab71e18"
+    },
+    "historical_train_commits": {
+      "EXP085": "058a4be7b03315039480621c0052029c5e9826a0",
+      "EXP086": "279a4f30fcf8267684fcc278f988eff4294b45e2",
+      "RecStudio": "f08cca607e998e8be4c5e915a393346baffa71f6",
+      "HyperGate": "fdc82e3f3feee23694a8123f91092615f977900e"
+    },
+    "source_hash": "b2af853ec81183474702893a053e541d47b840ff10b947b502597b3a7484cdc4",
+    "data_manifest_sha256": "dcc4590fd4ddd7696b0a3e3d41a59ce6a0fb14ce1f855acb6cef94afed1f2119",
+    "movielens_input": {
+      "data_hash": "1cdbb70149262dd98ec8147132d8573ba4c8da9a4a12142a1df55da0f409da8b",
+      "encoding": {
+        "dataset": "movielens",
+        "columns": [
+          "user_id",
+          "movie_id",
+          "gender",
+          "age",
+          "occupation",
+          "zip",
+          "cate_id",
+          "domain_indicator"
+        ],
+        "dense_columns": [
+          "age"
+        ],
+        "sparse_columns": [
+          "user_id",
+          "movie_id",
+          "gender",
+          "occupation",
+          "zip",
+          "cate_id",
+          "domain_indicator"
+        ],
+        "vocab_sizes": {
+          "user_id": 5401,
+          "movie_id": 3663,
+          "gender": 3,
+          "occupation": 22,
+          "zip": 3201,
+          "cate_id": 19,
+          "domain_indicator": 3
+        },
+        "embedding_dim": 16,
+        "domain_column": "domain_indicator",
+        "encoder_hash": "05ab58ef6b9baf0589a3a476789006d8cc1b5c10eba53f1934c0c42d755f9e6b",
+        "scaler_hash": "b73c4a08a40b2059f892c72edc6f659baf2acdd430b6ca1a50068bcd0dde1c1e",
+        "oov_index": 0
+      },
+      "files": {
+        "train_x.npy": "d2f7ed6ac13360d2b2a1bd468bb6c3db4fc4beb98075c0cc6ba98d63c1e113c2",
+        "train_y.npy": "d69a0f802ca56182ff59393c69ce5fed89fdd647cd4c257a60129b6675912d8f",
+        "train_row_ids.npy": "cce56fbd1b15bb6708b3d6912aaf0056bedadeac388609c0d0c3f0bd310b2471",
+        "validation_x.npy": "e700a7dfc6912038f04e356cff2ca0f86e97ac973cd3653a163bc63750fb31fa",
+        "validation_y.npy": "dd79e306077a791e7395061d5045b9dc272020f650067afa66500d12786986fd",
+        "validation_row_ids.npy": "5930142ad14d8674fdd5af27188db1675466a5fa383d46f821b7ca232c173a51"
+      },
+      "summary": {
+        "train": {
+          "rows": [
+            155949,
+            318599,
+            325619
+          ],
+          "positives": [
+            [
+              87494,
+              36615
+            ],
+            [
+              179455,
+              70158
+            ],
+            [
+              196071,
+              78007
+            ]
+          ],
+          "negatives": [
+            [
+              68455,
+              119334
+            ],
+            [
+              139144,
+              248441
+            ],
+            [
+              129548,
+              247612
+            ]
+          ],
+          "joint": {
+            "0": {
+              "00": 68455,
+              "01": 0,
+              "10": 50879,
+              "11": 36615
+            },
+            "1": {
+              "00": 139144,
+              "01": 0,
+              "10": 109297,
+              "11": 70158
+            },
+            "2": {
+              "00": 129548,
+              "01": 0,
+              "10": 118064,
+              "11": 78007
+            }
+          },
+          "dense_ranges": {
+            "age": [
+              0.0,
+              1.0
+            ]
+          }
+        },
+        "validation": {
+          "rows": [
+            27111,
+            35523,
+            37387
+          ],
+          "positives": [
+            [
+              14634,
+              5781
+            ],
+            [
+              21027,
+              8541
+            ],
+            [
+              22148,
+              8889
+            ]
+          ],
+          "negatives": [
+            [
+              12477,
+              21330
+            ],
+            [
+              14496,
+              26982
+            ],
+            [
+              15239,
+              28498
+            ]
+          ],
+          "joint": {
+            "0": {
+              "00": 12477,
+              "01": 0,
+              "10": 8853,
+              "11": 5781
+            },
+            "1": {
+              "00": 14496,
+              "01": 0,
+              "10": 12486,
+              "11": 8541
+            },
+            "2": {
+              "00": 15239,
+              "01": 0,
+              "10": 13259,
+              "11": 8889
+            }
+          },
+          "dense_ranges": {
+            "age": [
+              0.0,
+              1.0
+            ]
+          }
+        }
+      }
+    },
+    "dedicated_validation_references": {
+      "/home/xzf/Code/phase0-3_gaussian_coverage/research_reports/2026-11-03_overnight_AB/VALIDATION_CURVES.csv.zst": "f402dcb76cdcb54892776fb520b2747d7c4906200d50959eac3ed2a01ad2d57d",
+      "/home/xzf/Code/phase0-3_gaussian_coverage/research_reports/2026-11-04_gaussian_domain_coverage/VALIDATION_CURVES.csv": "ac62eb75319b066e25af906445966c5e69dcab61272a6eaa5f934579a6772a71"
+    },
+    "historical_kuairand": {
+      "S2_M3_WD_MS": {
+        "2022": {
+          "path": "/home_new/xzf/kuairand_diagnosis_20261205/research_report/kuairand_step2_20261207/runs/S2_M3_WD/s2022/attempt1",
+          "source_hash": "b973bb0d71dde042e3dbc24b79bf9bb78209657548f4d6b4dd173d58f8cf61bc",
+          "archive_commit": "872037a92ed70f0751736646745cdcf3f79316f0",
+          "csv_sha256": "700f6f00f73d3d993b0d2867210ce5b00ee904504f97457aa7dab9f4316eea25",
+          "init_hash": "612c8306c152c8761c34b5e8590c04536c55608deda99163224a078484d94388"
+        },
+        "2023": {
+          "path": "/home_new/xzf/kuairand_diagnosis_20261205/research_report/kuairand_step2_20261207/runs/S2_M3_WD/s2023/attempt1",
+          "source_hash": "b973bb0d71dde042e3dbc24b79bf9bb78209657548f4d6b4dd173d58f8cf61bc",
+          "archive_commit": "872037a92ed70f0751736646745cdcf3f79316f0",
+          "csv_sha256": "440e49aa56ef68882d9ce4ba76cee3043b395e76cbe908d3ac1b4cb03ef75fce",
+          "init_hash": "c069a0d96bdd20c43115fa8c0927f05e09c723b6d7724219523ee5ccee965759"
+        },
+        "2024": {
+          "path": "/home_new/xzf/kuairand_diagnosis_20261205/research_report/kuairand_step2_20261207/runs/S2_M3_WD/s2024/attempt1",
+          "source_hash": "b973bb0d71dde042e3dbc24b79bf9bb78209657548f4d6b4dd173d58f8cf61bc",
+          "archive_commit": "872037a92ed70f0751736646745cdcf3f79316f0",
+          "csv_sha256": "5b1642cf77811d5b1935483a59fae03b4bbf6f8fbd7485c583ce468ef7622f30",
+          "init_hash": "5ead50f3a77e4845ebaaab91e774f90b6ebd84882d4c1b37b04e79e85885c4f4"
+        },
+        "2025": {
+          "path": "/home_new/xzf/kuairand_diagnosis_20261205/research_report/kuairand_step2_20261207/runs/S2_M3_WD/s2025/attempt1",
+          "source_hash": "b973bb0d71dde042e3dbc24b79bf9bb78209657548f4d6b4dd173d58f8cf61bc",
+          "archive_commit": "872037a92ed70f0751736646745cdcf3f79316f0",
+          "csv_sha256": "f4d12a83251dddbf5b919bdd91394553820d1a8b627329701172c69cbdb7c879",
+          "init_hash": "bb903b9bdc5e294d87fb74b080fad36b0bf8352a3980d723210905b1986c24e2"
+        },
+        "2026": {
+          "path": "/home_new/xzf/kuairand_diagnosis_20261205/research_report/kuairand_step2_20261207/runs/S2_M3_WD/s2026/attempt1",
+          "source_hash": "b973bb0d71dde042e3dbc24b79bf9bb78209657548f4d6b4dd173d58f8cf61bc",
+          "archive_commit": "872037a92ed70f0751736646745cdcf3f79316f0",
+          "csv_sha256": "40e0cbb2880bde2786af84073586f637b07b0c10dc0e9f46380fabcb70660dd6",
+          "init_hash": "397cca3bd338ae31e3f6615942c714a294b962251a436564f125a59843495d02"
+        }
+      },
+      "S2_HG_WD0_MS": {
+        "2022": {
+          "path": "/home_new/xzf/kuairand_diagnosis_20261205/research_report/kuairand_diagnosis_20261205/runs/A2_HG_SHADOW_EMA/s2022/attempt1",
+          "source_hash": "b8393052767af0f8520ef6565c48f8aa7c8ed7d8ca87352198960d3a2c8c6dc6",
+          "archive_commit": "ece7133ad3f262d99ea72a8ed3604496dbcdacbb",
+          "csv_sha256": "988c60e7e9530804a0fed804e0f0680615fa5f68d8a004c86eabddc3521c4ef6",
+          "init_hash": "79c5f61c13c227a94ee65fa29bff8ad08c26fe07985acfd4bd9058ff5d0fee0a"
+        },
+        "2023": {
+          "path": "/home_new/xzf/kuairand_diagnosis_20261205/research_report/kuairand_diagnosis_20261205/runs/A2_HG_SHADOW_EMA/s2023/attempt1",
+          "source_hash": "b8393052767af0f8520ef6565c48f8aa7c8ed7d8ca87352198960d3a2c8c6dc6",
+          "archive_commit": "ece7133ad3f262d99ea72a8ed3604496dbcdacbb",
+          "csv_sha256": "bbf6e39abf6355d35f3d19449b1f56e60dcb3532dc066f240f42c0d96d98a28b",
+          "init_hash": "0499f8a1f608769851dc123ebb46c1df3c590bc057935a0cb55865caf3910de7"
+        },
+        "2024": {
+          "path": "/home_new/xzf/kuairand_diagnosis_20261205/research_report/kuairand_diagnosis_20261205/runs/A2_HG_SHADOW_EMA/s2024/attempt1",
+          "source_hash": "b8393052767af0f8520ef6565c48f8aa7c8ed7d8ca87352198960d3a2c8c6dc6",
+          "archive_commit": "ece7133ad3f262d99ea72a8ed3604496dbcdacbb",
+          "csv_sha256": "f29f73b4366cdd6cb042754a77f16ad34645af0b5c95566e1b557275aaa07ddb",
+          "init_hash": "edb99ec0dbc989c4b39b1026e9c195866d6971be335afc7aed5c45c06f75c213"
+        },
+        "2025": {
+          "path": "/home_new/xzf/kuairand_diagnosis_20261205/research_report/kuairand_diagnosis_20261205/runs/A2_HG_SHADOW_EMA/s2025/attempt1",
+          "source_hash": "b8393052767af0f8520ef6565c48f8aa7c8ed7d8ca87352198960d3a2c8c6dc6",
+          "archive_commit": "ece7133ad3f262d99ea72a8ed3604496dbcdacbb",
+          "csv_sha256": "316e5f90d5bbd05a5c18d61f5f9ae4a80a51ea367d8ffc3a432ed5d5adef3b8b",
+          "init_hash": "c6450f2ad6f485b1ec3f494ea364636428ce8e6f05d4851dfa5e5ef251c92d9b"
+        },
+        "2026": {
+          "path": "/home_new/xzf/kuairand_diagnosis_20261205/research_report/kuairand_diagnosis_20261205/runs/A2_HG_SHADOW_EMA/s2026/attempt1",
+          "source_hash": "b8393052767af0f8520ef6565c48f8aa7c8ed7d8ca87352198960d3a2c8c6dc6",
+          "archive_commit": "ece7133ad3f262d99ea72a8ed3604496dbcdacbb",
+          "csv_sha256": "9cec89168c5743a0fa691afbe1315c08039b582f59b849259832183c8f4f1a9d",
+          "init_hash": "5d9c8e62674432942207774b33e111ee65b52c6e54d004e7cc6f63c67f2f7046"
+        }
+      }
+    },
+    "test_access_count": 0
+  },
+  "optimizer_flags": [
+    {
+      "lr": 0.001,
+      "betas": [
+        0.9,
+        0.999
+      ],
+      "eps": 1e-08,
+      "weight_decay": 0.0,
+      "amsgrad": false,
+      "maximize": false,
+      "foreach": null,
+      "capturable": false,
+      "differentiable": false,
+      "fused": null,
+      "decoupled_weight_decay": false
+    }
+  ],
+  "reference_source_hash": "b8393052767af0f8520ef6565c48f8aa7c8ed7d8ca87352198960d3a2c8c6dc6",
+  "reference_manifest": "/home_new/xzf/kuairand_diagnosis_20261205/research_report/kuairand_diagnosis_20261205/runs/A2_HG_SHADOW_EMA/s2023/attempt1/run_manifest.json",
+  "old_ema_equiv_rho": 0.9998746303457241,
+  "data_root": "/home/xzf/Code/phase0-3/artifacts/history_information_20261124",
+  "inputs": {
+    "array_hashes": {
+      "train_x": "ad562a0708316156dff5734a67fc0512ba1831c48c2436e9dee633c41288fa1a",
+      "train_y": "48a4db0faa150b89fb84634c4326deecef36178993d414916aff3507a7b4d024",
+      "val_x": "27cd0279622a61e8314211e360f4902e3deac0c56ee0886a64bea621be0ab952",
+      "val_y": "550cd056aaf891d63f835c38dea7a4ed580985e33036d577a18404ee531b0b0e"
+    },
+    "data_hash": "d04c8460dea7b817ff99f30e4bb38922dece4b284b86ff46502c98ea1f33dca3",
+    "encoder_hash": "58ff742e14eabc33ed001ad6ec2e4f74c6be375ab4b2a68028277b7b9bb3e33a",
+    "exp069_cache_sha256": {
+      "train_row_ids": "b62825be5f14d2101b631a01fb79a61d2812574c24b9f01bd3fc5d7817f11379",
+      "train_x": "fe65991f1c03fb2846919efa58c6236c716b5912c4d5ebe61a91642593c16aef",
+      "train_y": "42d1c3fcb442215be407a24edf0114c5949f2ddd2bada62702915ed4282efd4b",
+      "val_row_ids": "a2da298a767aefbc74313b4a4cdaad65054e8e7fe543bf6b31d2e4a8337bfdae",
+      "val_x": "f8cd7760663ee6ed9c2aada00fa18051c147d34948a8fea565734fb284cf28fb",
+      "val_y": "26c75d2a41a63b05d4a4842e56c9c12aa32474ff44cc062839275a05412063b3"
+    },
+    "exp069_data_hash": "5f517f805abf4fa475069a8e27b1ba0eca024f0945437382e8c4151fdd6f87f7",
+    "features": {
+      "columns": [
+        "user_active_degree",
+        "is_live_streamer",
+        "is_video_author",
+        "follow_user_num_range",
+        "fans_user_num_range",
+        "friend_user_num_range",
+        "register_days_range",
+        "onehot_feat0",
+        "onehot_feat1",
+        "onehot_feat2",
+        "onehot_feat3",
+        "onehot_feat4",
+        "onehot_feat5",
+        "onehot_feat6",
+        "onehot_feat7",
+        "onehot_feat8",
+        "onehot_feat9",
+        "onehot_feat10",
+        "onehot_feat11",
+        "onehot_feat12",
+        "onehot_feat13",
+        "onehot_feat14",
+        "onehot_feat15",
+        "onehot_feat16",
+        "onehot_feat17",
+        "video_type",
+        "upload_dt",
+        "upload_type",
+        "server_width",
+        "server_height",
+        "music_type",
+        "tag",
+        "counts",
+        "domain_indicator"
+      ],
+      "dataset": "kuairand",
+      "dense_columns": [],
+      "domain_column": "domain_indicator",
+      "embedding_dim": 16,
+      "encoder_hash": "58ff742e14eabc33ed001ad6ec2e4f74c6be375ab4b2a68028277b7b9bb3e33a",
+      "oov_index": 0,
+      "scaler_hash": "44136fa355b3678a1146ad16f7e8649e94fb4fc21fe77e8310c060f61caaff8a",
+      "sparse_columns": [
+        "user_active_degree",
+        "is_live_streamer",
+        "is_video_author",
+        "follow_user_num_range",
+        "fans_user_num_range",
+        "friend_user_num_range",
+        "register_days_range",
+        "onehot_feat0",
+        "onehot_feat1",
+        "onehot_feat2",
+        "onehot_feat3",
+        "onehot_feat4",
+        "onehot_feat5",
+        "onehot_feat6",
+        "onehot_feat7",
+        "onehot_feat8",
+        "onehot_feat9",
+        "onehot_feat10",
+        "onehot_feat11",
+        "onehot_feat12",
+        "onehot_feat13",
+        "onehot_feat14",
+        "onehot_feat15",
+        "onehot_feat16",
+        "onehot_feat17",
+        "video_type",
+        "upload_dt",
+        "upload_type",
+        "server_width",
+        "server_height",
+        "music_type",
+        "tag",
+        "counts",
+        "domain_indicator"
+      ],
+      "vocab_sizes": {
+        "counts": 126,
+        "domain_indicator": 3,
+        "fans_user_num_range": 10,
+        "follow_user_num_range": 9,
+        "friend_user_num_range": 8,
+        "is_live_streamer": 3,
+        "is_video_author": 3,
+        "music_type": 7,
+        "onehot_feat0": 3,
+        "onehot_feat1": 8,
+        "onehot_feat10": 6,
+        "onehot_feat11": 6,
+        "onehot_feat12": 4,
+        "onehot_feat13": 4,
+        "onehot_feat14": 4,
+        "onehot_feat15": 4,
+        "onehot_feat16": 4,
+        "onehot_feat17": 4,
+        "onehot_feat2": 50,
+        "onehot_feat3": 1461,
+        "onehot_feat4": 17,
+        "onehot_feat5": 35,
+        "onehot_feat6": 4,
+        "onehot_feat7": 119,
+        "onehot_feat8": 455,
+        "onehot_feat9": 8,
+        "register_days_range": 9,
+        "server_height": 121,
+        "server_width": 157,
+        "tag": 112,
+        "upload_dt": 4,
+        "upload_type": 15,
+        "user_active_degree": 10,
+        "video_type": 4
+      }
+    },
+    "preprocessing_fit": "train_only",
+    "raw_sha256": "a1872911e49cb9324a89faf84df1dbed2077357496edd760ba0ab7b8f4fc681f",
+    "scaler_hash": "44136fa355b3678a1146ad16f7e8649e94fb4fc21fe77e8310c060f61caaff8a",
+    "split_id": "original",
+    "split_row_fingerprints": {
+      "train": "d2855a27bbfb88e6e391e6b235b47dc3e5f01c51018cc0324f43c4464ac9c479",
+      "validation": "0e8f49a972a0c102b89329aa3b232b2a92f2b793c33a7459baa1d92a2dbe515d"
+    },
+    "split_row_id_hashes": {
+      "train": "e296205c2df6a61dd3108a0eefeec00904616ac07c8ce65253e9e7008c180d20",
+      "validation": "02b8690eb5184db4e4cd60c41f6c5156df4c068b0dbdd03cf368d73f139bc8bd"
+    },
+    "split_rows": {
+      "train": 2006132,
+      "validation": 250767
+    },
+    "train_domain_counts": [
+      172782,
+      1743898,
+      89452
+    ]
+  },
+  "input_support": {
+    "train": {
+      "rows": [
+        172782,
+        1743898,
+        89452
+      ],
+      "positives": [
+        [
+          15704,
+          7121
+        ],
+        [
+          658901,
+          446583
+        ],
+        [
+          55180,
+          43367
+        ]
+      ],
+      "negatives": [
+        [
+          157078,
+          165661
+        ],
+        [
+          1084997,
+          1297315
+        ],
+        [
+          34272,
+          46085
+        ]
+      ],
+      "joint": {
+        "0": {
+          "00": 157078,
+          "01": 0,
+          "10": 8583,
+          "11": 7121
+        },
+        "1": {
+          "00": 1084301,
+          "01": 696,
+          "10": 213014,
+          "11": 445887
+        },
+        "2": {
+          "00": 34195,
+          "01": 77,
+          "10": 11890,
+          "11": 43290
+        }
+      },
+      "dense_ranges": {}
+    },
+    "validation": {
+      "rows": [
+        2692,
+        246232,
+        1843
+      ],
+      "positives": [
+        [
+          245,
+          101
+        ],
+        [
+          51644,
+          27460
+        ],
+        [
+          1063,
+          829
+        ]
+      ],
+      "negatives": [
+        [
+          2447,
+          2591
+        ],
+        [
+          194588,
+          218772
+        ],
+        [
+          780,
+          1014
+        ]
+      ],
+      "joint": {
+        "0": {
+          "00": 2447,
+          "01": 0,
+          "10": 144,
+          "11": 101
+        },
+        "1": {
+          "00": 194544,
+          "01": 44,
+          "10": 24228,
+          "11": 27416
+        },
+        "2": {
+          "00": 777,
+          "01": 3,
+          "10": 237,
+          "11": 826
+        }
+      },
+      "dense_ranges": {}
+    }
+  },
+  "initial_rng_hash": "10edf29e990603c512efec5273b88fd5517f5f40e351c86c2d9dec17792c0eb3",
+  "readouts": [
+    "online",
+    "ema_fast",
+    "ms_param",
+    "ms_logit",
+    "ms_logit_07"
+  ],
+  "attempt": "/home_new/xzf/scheme2_agnostic_noise_multiscale_20261209/research_report/scheme2_agnostic_noise_multiscale_20261209/runs/S2_HG_WD0_MS/s2023/attempt1",
+  "attempt_started": 1796748086.755128
+}
