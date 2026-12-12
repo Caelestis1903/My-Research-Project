@@ -1,0 +1,75 @@
+{
+  "suite_slug": "mdmt_architecture_tournament",
+  "stage": 0,
+  "seeds_stage1": [
+    2022,
+    2023
+  ],
+  "seeds_stage2": [
+    2022,
+    2023,
+    2024,
+    2025,
+    2026
+  ],
+  "datasets": [
+    "kuairand",
+    "movielens"
+  ],
+  "data_hashes": {
+    "kuairand": "d04c8460dea7b817ff99f30e4bb38922dece4b284b86ff46502c98ea1f33dca3",
+    "movielens": "1cdbb70149262dd98ec8147132d8573ba4c8da9a4a12142a1df55da0f409da8b"
+  },
+  "test_access_count_required": 0,
+  "stage1": {
+    "trajectories_per_scheme": 8,
+    "total_scheme_trajectories": 24,
+    "arms": {
+      "scheme_1": [
+        "S1_DUAL_INTERACTION",
+        "S1_LINEAR_PAIR_REPLACE"
+      ],
+      "scheme_2": [
+        "S2_FUNCTION_ENSEMBLE",
+        "S2_EQUAL_CAPACITY_SINGLE_WIDE"
+      ],
+      "scheme_3": [
+        "S3_RANK_CAL_DECOUPLED",
+        "S3_RANK_CAL_COUPLED_GRAD"
+      ]
+    },
+    "gates": {
+      "both_datasets_mean_delta_vs_matched_control_min": 0.001,
+      "positive_seed_count_per_dataset_min": 2,
+      "at_least_one_dataset_mean_delta_min": 0.0015,
+      "valid_cell_mean_delta_min": -0.001,
+      "mean_delta_vs_strong_baseline_min": 0.0005,
+      "require_no_module_collapse": true
+    }
+  },
+  "stage2": {
+    "trajectories_per_scheme": 30,
+    "gates": {
+      "macro_auc_delta_vs_published_min": 0.003,
+      "paired_seed_wins_min": 4,
+      "leave_one_out_mean_delta_min": 0.0,
+      "valid_cell_mean_delta_min": -0.001,
+      "require_positive_vs_same_protocol_baseline": true,
+      "require_positive_vs_capacity_control": true
+    },
+    "advance_limit_default": 2
+  },
+  "per_scheme_status": {
+    "scheme_1": "BLOCKED_PREFLIGHT",
+    "scheme_2": "BLOCKED_PREFLIGHT",
+    "scheme_3": "BLOCKED_PREFLIGHT"
+  },
+  "artifact_write_allowlist": [
+    "run_manifest.json",
+    "epoch_NNN.json",
+    "validation_epochs.csv",
+    "_SUCCESS.json",
+    "diagnostic_scalars.csv",
+    "summary.csv"
+  ]
+}
