@@ -1,4 +1,4 @@
-# Coder implementation report
+# CODER IMPLEMENTATION REPORT
 
 ## Scope
 
@@ -17,20 +17,20 @@ Run after independent implementation review from the Scheme 2 suite directory.
 ```bash
 cd /home_new/xzf/scheme2_20261212/experiments/mdmt_architecture_tournament
 SCHEME2_PY=/home_new/xzf/envs/scheme2_20261212/phase0-3-env/bin/python
-"$SCHEME2_PY" -B -m common.dispatch stage0
-"$SCHEME2_PY" -B -m common.dispatch stage1
-"$SCHEME2_PY" -B -m common.tournament --stage 1
+"$SCHEME2_PY" -B -m common.dispatch stage0 &&
+  "$SCHEME2_PY" -B -m common.dispatch stage1 &&
+  "$SCHEME2_PY" -B -m common.tournament --stage 1
 ```
 
 After the tournament records `ADVANCE`, run the confirmation queue and replay its record.
 
 ```bash
-"$SCHEME2_PY" -B -m common.dispatch stage2
-"$SCHEME2_PY" -B -m common.tournament --stage 2
+"$SCHEME2_PY" -B -m common.dispatch stage2 &&
+  "$SCHEME2_PY" -B -m common.tournament --stage 2
 ```
 
 `common.dispatch` returns 0 on a completed queue, 1 on a technical pause and 130 on a stop. Invocation logs and receipts live under `research_report/mdmt_architecture_tournament/dispatch/stageN-*`. Each worker log is stored beside its attempt directory. The preflight and gate receipts live in `research_report/mdmt_architecture_tournament/`.
 
 ## Checks and open items
 
-Six focused CPU tests cover the Stage 0 roster and resolved CLI settings, restart paths, capacity thresholds, both stop controls, the Stage 1 and Stage 2 queues, carry-forward provenance, simulated scheduling with a busy card and CUDA OOM retry admission. Syntax and CLI help checks passed. Stage 0 CUDA compatibility, measured residency and throughput remain for the reviewed runner stage.
+The six dispatcher tests and six tournament tests passed on CPU. The dispatcher tests cover the Stage 0 roster and resolved CLI settings, restart paths, capacity thresholds, both stop controls, the Stage 1 and Stage 2 queues, carry-forward provenance, simulated scheduling with a busy card and CUDA OOM retry admission. Syntax and CLI help checks passed. Stage 0 CUDA compatibility, measured residency and throughput remain for the reviewed runner stage.
