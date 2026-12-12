@@ -7,6 +7,13 @@ from common import dispatch as d
 from common.config import parse_config
 
 
+GIB_IN_KIB = 1024 ** 2
+
+
+def host_ram(available_gib):
+    return d.HostRAM(60 * GIB_IN_KIB, available_gib * GIB_IN_KIB)
+
+
 def test_stage_zero_paths_and_explicit_worker_budget(tmp_path, monkeypatch):
     monkeypatch.setattr(d.tournament, "SUITE_ROOT", tmp_path)
     monkeypatch.setattr("common.config.SUITE_ROOT", tmp_path)
@@ -41,14 +48,17 @@ def test_stage_zero_paths_and_explicit_worker_budget(tmp_path, monkeypatch):
 def test_independent_gpu_ram_and_session_memory_limits():
     card = dict(used_mib=20399, total_mib=24000, free_mib=3601, power_w=254.9, limit_w=300,
                 pids={99999: 16000})
-    assert d.admission(card, .89, 1900, 6000, 2192) == "admit"
-    assert d.admission(card, .89, 1900, 6000, 2193) == "session_gpu_memory"
-    assert d.admission(card, .89, 1900, 6000, 100, starting=True) == "startup_or_calibration"
-    assert d.admission(card, .89, 1900, 6000, 0, active=True) == "startup_or_calibration"
-    assert d.admission(card, .90, 0, 0, 100) == "host_ram"
+    ram = host_ram(20)
+    assert d.admission(card, ram, 1900, 6000, 2192) == "admit"
+    assert d.admission(card, ram, 1900, 6000, 2193) == "session_gpu_memory"
+    assert d.admission(card, ram, 1900, 6000, 100, starting=True) == "startup_or_calibration"
+    assert d.admission(card, ram, 1900, 6000, 0, active=True) == "startup_or_calibration"
+    just_short = d.HostRAM(ram.total_kib, ram.available_kib - 1)
+    assert just_short.fraction < d.RAM_LIMIT
+    assert d.admission(card, just_short, 0, 0, 100) == "host_ram"
     for busy in (dict(card, used_mib=20400), dict(card, power_w=255)):
-        assert d.admission(busy, .89, 0, 0, 100) == "current_gpu_memory_or_power"
-    assert d.admission(card, .89, 0, 0, 3602) == "physical_gpu_memory"
+        assert d.admission(busy, ram, 0, 0, 100) == "current_gpu_memory_or_power"
+    assert d.admission(card, ram, 0, 0, 3602) == "physical_gpu_memory"
     memory = dict(nvml_process_bytes=d.MIB * 2000, current_cuda_reserved_bytes=d.MIB * 1800,
                   peak_cuda_reserved_bytes=d.MIB * 1850 + 1)
     assert d.full_peak_mib(memory) == 2051
@@ -223,7 +233,7 @@ def test_supervisor_fills_the_eligible_card_from_live_samples(tmp_path, monkeypa
         idle = dict(used_mib=0, total_mib=24000, free_mib=24000, power_w=50, limit_w=300, pids={})
         pids = {process.pid: 1000 for _, process in launches}
         return {"GPU-busy": dict(idle, power_w=255, pids={999: 500}),
-                "GPU-ready": dict(idle, pids=pids)}, .5
+                "GPU-ready": dict(idle, pids=pids)}, host_ram(30)
 
     def audit(row):
         return SimpleNamespace(path=d.tournament._row_parent(row) / "attempt1")
@@ -237,6 +247,54 @@ def test_supervisor_fills_the_eligible_card_from_live_samples(tmp_path, monkeypa
     assert [entry["peak_mib"] for entry in receipts] == [1000] * 3
 
 
+@pytest.mark.parametrize("abort", [False, True])
+def test_supervisor_resamples_ram_pressure_and_keeps_abort_limit(tmp_path, monkeypatch, abort):
+    monkeypatch.setattr(d.tournament, "SUITE_ROOT", tmp_path)
+    monkeypatch.setattr("common.config.SUITE_ROOT", tmp_path)
+    monkeypatch.setattr(d, "EXAMPLES", tmp_path / "examples")
+    monkeypatch.setattr(d, "STOP_FILES", ())
+    d.EXAMPLES.mkdir()
+    jobs = [d.Job(row) for row in d.tournament.load_matrix()["stage1"][:2]]
+    old_log = jobs[0].paths()[2]
+    old_log.parent.mkdir(parents=True)
+    old_log.write_text("Interrupted by the host RAM limit")
+    reason = "Retry after the host RAM pause"
+    supervisor = d.Supervisor(tmp_path, -1)
+    paths = {job.row["seed"]: job.paths()[1] for job in jobs}
+    launches, waits, terminated = [], [], []
+    samples = iter([19, 30, 6 if abort else 19, 30, 30])
+    card = dict(used_mib=0, total_mib=24000, free_mib=24000, power_w=50, limit_w=300, pids={})
+
+    def sample():
+        return {"GPU-a": card, "GPU-b": card}, host_ram(next(samples, 30))
+
+    def start(command, cwd, log, gpu):
+        job = jobs[len(launches)]
+        _, path, expected_log = job.paths()
+        assert cwd == d.EXAMPLES and log == expected_log
+        assert path == paths[job.row["seed"]]
+        assert command == job.command(path, reason if job == jobs[0] else None)
+        assert parse_config(command[3:])["batch_size"] == 1024
+        launches.append((gpu, path.name))
+        pid = len(launches)
+        return SimpleNamespace(pid=pid, poll=lambda: 0 if len(launches) == len(paths) else None,
+                               terminate=lambda: terminated.append(pid), wait=lambda: -15)
+
+    monkeypatch.setattr(d, "sample", sample)
+    monkeypatch.setattr(d.time, "sleep", waits.append)
+    monkeypatch.setattr(supervisor, "start", start)
+    monkeypatch.setattr(d.tournament, "audit_row", lambda row: SimpleNamespace(path=paths[row["seed"]]))
+    footprints = {job.kind: 1000 for job in jobs}
+    if abort:
+        with pytest.raises(RuntimeError, match="Active workers reached the host RAM limit"):
+            supervisor.supervise(jobs.copy(), footprints, reason)
+        assert waits == [5] and launches == [("GPU-a", "attempt2")] and terminated == [1]
+    else:
+        receipts = supervisor.supervise(jobs.copy(), footprints, reason)
+        assert waits == [5, 1] and launches == [("GPU-a", "attempt2"), ("GPU-b", "attempt1")]
+        assert len(receipts) == 2 and terminated == []
+
+
 def test_documented_cuda_oom_requires_diagnosis_before_retry(tmp_path, monkeypatch):
     monkeypatch.setattr(d.tournament, "SUITE_ROOT", tmp_path)
     job = d.Job(d.tournament.load_matrix()["stage1"][0])
@@ -247,7 +305,7 @@ def test_documented_cuda_oom_requires_diagnosis_before_retry(tmp_path, monkeypat
     assert d.oom_demand_mib(log) == 8704
     supervisor = d.Supervisor(tmp_path, -1)
     monkeypatch.setattr(d, "STOP_FILES", ())
-    monkeypatch.setattr(d, "sample", lambda: ({"GPU": dict(pids={})}, .5))
+    monkeypatch.setattr(d, "sample", lambda: ({"GPU": dict(pids={})}, host_ram(30)))
     with pytest.raises(RuntimeError, match="Review the CUDA OOM"):
         supervisor.supervise([job], {job.kind: 1000}, None)
     with pytest.raises(RuntimeError, match="above the 8192 MiB budget"):

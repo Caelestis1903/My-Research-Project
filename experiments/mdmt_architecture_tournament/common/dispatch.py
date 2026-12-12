@@ -29,6 +29,9 @@ STOP_FILES = tuple(root / "experiments" / SUITE_ROOT.name / "tournament/STOP.jso
                    for root in (ORIGINAL_ROOT, WORKSPACE_ROOT))
 SESSION_MIB = 8192
 MIB = 1024 ** 2
+RAM_LIMIT = .90
+# Allow 2 GiB per startup on two cards, 2 GiB for runtime growth, and 8 GiB for other host load.
+RAM_ADMISSION_RESERVE_KIB = (2 * 2 + 2 + 8) * 1024 ** 2
 CUDA_OOM = re.compile(r"CUDA.{0,50}out of memory", re.IGNORECASE)
 
 
@@ -97,9 +100,22 @@ def stage0_jobs():
             for dataset in DATA_HASHES for arm in arms]
 
 
+@dataclass(frozen=True)
+class HostRAM:
+    total_kib: int
+    available_kib: int
+
+    @property
+    def fraction(self):
+        return 1 - self.available_kib / self.total_kib
+
+    def can_start(self):
+        return self.available_kib >= (1 - RAM_LIMIT) * self.total_kib + RAM_ADMISSION_RESERVE_KIB
+
+
 def host_ram():
     memory = dict(line.split(":", 1) for line in Path("/proc/meminfo").read_text().splitlines())
-    return 1 - int(memory["MemAvailable"].split()[0]) / int(memory["MemTotal"].split()[0])
+    return HostRAM(int(memory["MemTotal"].split()[0]), int(memory["MemAvailable"].split()[0]))
 
 
 def sample():
@@ -131,7 +147,7 @@ def sample():
 
 
 def admission(card, ram, resident, reserved, demand, *, active=False, starting=False):
-    if ram >= .90:
+    if not ram.can_start():
         return "host_ram"
     if card["used_mib"] >= .85 * card["total_mib"] or card["power_w"] >= .85 * card["limit_w"]:
         return "current_gpu_memory_or_power"
@@ -233,7 +249,8 @@ class Supervisor:
         while True:
             self.check_stop()
             cards, ram = sample() if gpu else ({}, host_ram())
-            if ram < .90 and (not gpu or admission(cards[gpu], ram, 0, 0, 0) == "admit"):
+            ready = admission(cards[gpu], ram, 0, 0, 0) == "admit" if gpu else ram.can_start()
+            if ready:
                 break
             time.sleep(2)
         proc = self.start([str(PYTHON), "-B", *args], SUITE_ROOT, log, gpu)
@@ -241,7 +258,7 @@ class Supervisor:
             while proc.poll() is None:
                 self.check_stop()
                 cards, ram = sample() if gpu else ({}, host_ram())
-                if ram >= .90 or (gpu and cards[gpu]["pids"].get(proc.pid, 0) > SESSION_MIB):
+                if ram.fraction >= RAM_LIMIT or (gpu and cards[gpu]["pids"].get(proc.pid, 0) > SESSION_MIB):
                     raise RuntimeError(f"{name} reached a session resource limit")
                 time.sleep(.5)
             if proc.returncode:
@@ -267,7 +284,7 @@ class Supervisor:
             while pending or active:
                 self.check_stop()
                 cards, ram = sample()
-                if active and ram >= .90:
+                if active and ram.fraction >= RAM_LIMIT:
                     raise RuntimeError("Active workers reached the host RAM limit")
                 for worker in active:
                     worker.observe(cards[worker.gpu])
@@ -334,7 +351,7 @@ class Supervisor:
                     if candidate:
                         break
                 if candidate or time.monotonic() - last_sample >= 15:
-                    self.event("sample", host_ram_fraction=ram, pending=len(pending), decisions=decisions,
+                    self.event("sample", host_ram_fraction=ram.fraction, pending=len(pending), decisions=decisions,
                                cards={uuid: {k: v for k, v in card.items() if k != "pids"}
                                       for uuid, card in cards.items()})
                     last_sample = time.monotonic()
