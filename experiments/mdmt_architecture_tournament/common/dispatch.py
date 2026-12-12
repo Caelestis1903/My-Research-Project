@@ -30,6 +30,9 @@ STOP_FILES = tuple(root / "experiments" / SUITE_ROOT.name / "tournament/STOP.jso
                    for root in (ORIGINAL_ROOT, WORKSPACE_ROOT))
 MIB = 1024 ** 2
 SESSION_MIB = 8192
+HOST_RAM_LIMIT = .90
+# The failed Stage 1 dispatch saw a 4,088 MiB rise between logged host samples.
+HOST_PRESSURE_KIB = 4096 * 1024
 ROWS = {
     ("kuairand", HOLDOUT): (1905825, 100307),
     ("kuairand", OFFICIAL): (2006132, 250767),
@@ -158,9 +161,26 @@ def jobs_for_stage(stage):
     return jobs
 
 
+@dataclass(frozen=True)
+class HostRam:
+    total_kib: int
+    available_kib: int
+
+    @property
+    def fraction(self):
+        return 1 - self.available_kib / self.total_kib
+
+    @property
+    def headroom_kib(self):
+        return self.available_kib - self.total_kib / 10
+
+    def fits(self, demand_kib):
+        return HOST_PRESSURE_KIB + demand_kib < self.headroom_kib
+
+
 def host_ram():
     memory = dict(line.split(":", 1) for line in Path("/proc/meminfo").read_text().splitlines())
-    return 1 - int(memory["MemAvailable"].split()[0]) / int(memory["MemTotal"].split()[0])
+    return HostRam(*(int(memory[key].split()[0]) for key in ("MemTotal", "MemAvailable")))
 
 
 def sample():
@@ -188,11 +208,11 @@ def sample():
             cards[uuid]["pids"][int(pid)] = int(used)
     if not cards:
         raise RuntimeError("nvidia-smi found no RTX 3090")
-    return cards, host_ram()
+    return cards
 
 
 def admission(card, ram, current_mib, reserved_mib, candidate_mib, starting, active, usable_mib):
-    if ram >= .90:
+    if ram >= HOST_RAM_LIMIT:
         return "host_ram"
     if card["used_mib"] >= .85 * card["total_mib"] or card["power_w"] >= .85 * card["limit_w"]:
         return "current_gpu_memory_or_power"
@@ -247,6 +267,9 @@ class Active:
     sampled_mib: int = 0
     peak_mib: int = 0
     epoch: int = 0
+    host_current_kib: int = 0
+    host_peak_kib: int = 0
+    host_stop: bool = False
 
     def observe(self, card):
         self.current_mib = card["pids"].get(self.process.pid, 0)
@@ -256,6 +279,24 @@ class Active:
             while (path := self.path / f"epoch_{self.epoch + 1:03d}.json").is_file():
                 self.epoch += 1
                 self.peak_mib = max(self.peak_mib, full_peak_mib(read_json(path)["memory"], self.sampled_mib))
+
+        try:
+            lines = Path(f"/proc/{self.process.pid}/status").read_text().splitlines()
+        except (FileNotFoundError, ProcessLookupError):
+            return
+        rss = {key: int(line.split()[1]) for line in lines
+               if (key := line.partition(":")[0]) in ("VmRSS", "VmHWM")}
+        self.host_current_kib = rss.get("VmRSS", 0)
+        self.host_peak_kib = max(self.host_peak_kib, self.host_current_kib, rss.get("VmHWM", 0))
+
+    def poll(self):
+        if self.process.returncode is None:
+            # Reap here to capture validation peaks even if the worker exits between samples.
+            pid, status, usage = os.wait4(self.process.pid, os.WNOHANG)
+            if pid:
+                self.process.returncode = os.waitstatus_to_exitcode(status)
+                self.host_peak_kib = max(self.host_peak_kib, usage.ru_maxrss)
+        return self.process.returncode
 
 
 class Stopped(Exception):
@@ -312,8 +353,10 @@ class Supervisor:
         log = self.directory / f"{name}.log"
         while True:
             self.check_stop()
-            cards, ram = sample() if gpu else ({}, host_ram())
-            if ram < .90 and (not gpu or admission(cards[gpu], ram, 0, 0, 0, False, False, 0) == "admit"):
+            cards = sample() if gpu else {}
+            ram = host_ram()
+            if ram.fits(HOST_PRESSURE_KIB) and (
+                    not gpu or admission(cards[gpu], ram.fraction, 0, 0, 0, False, False, 0) == "admit"):
                 break
             time.sleep(2)
         process = self.start_process([str(PYTHON), "-B", *arguments], SUITE_ROOT, log, gpu, extra_env)
@@ -322,13 +365,11 @@ class Supervisor:
             while process.poll() is None:
                 self.check_stop()
                 if gpu:
-                    cards, ram = sample()
+                    cards = sample()
                     peak = max(peak, cards[gpu]["pids"].get(process.pid, 0))
                     if peak > SESSION_MIB:
                         raise RuntimeError(f"{name} exceeded the GPU residency budget")
-                else:
-                    ram = host_ram()
-                if ram >= .90:
+                if host_ram().fraction >= HOST_RAM_LIMIT:
                     raise RuntimeError(f"{name} reached the host RAM limit")
                 time.sleep(.5)
             if process.returncode:
@@ -340,18 +381,22 @@ class Supervisor:
         self.event("check", name=name, **result)
         return result
 
-    def supervise(self, pending, footprints, usable, reason, demands=None):
+    def supervise(self, pending, footprints, usable, reason, demands=None, host_peaks=None):
         active, completed = [], []
+        requeued = set()
+        host_peaks = dict(host_peaks or dict.fromkeys(DATA_HASHES, HOST_PRESSURE_KIB))
         demands = demands or {}
         require_physical_fit = bool(demands)
         last_sample = 0.0
         try:
             while pending or active:
                 self.check_stop()
-                cards, ram = sample()
+                cards = sample()
                 for worker in active:
                     worker.observe(cards[worker.gpu])
                     footprints[worker.job.kind] = max(footprints.get(worker.job.kind, 0), worker.peak_mib)
+                    dataset = worker.job.dataset
+                    host_peaks[dataset] = max(host_peaks[dataset], worker.host_peak_kib)
                 for uuid, card in cards.items():
                     group = [w for w in active if w.gpu == uuid]
                     resident = sum(w.current_mib for w in group)
@@ -359,18 +404,24 @@ class Supervisor:
                         raise RuntimeError(f"GPU {uuid} reached {resident} MiB of session residency")
                     if sum(w.peak_mib for w in group) > SESSION_MIB:
                         raise RuntimeError(f"GPU {uuid} exceeded the combined measured residency budget")
-                if active and ram >= .90:
-                    raise RuntimeError("Active workers reached the host RAM limit")
-
                 for worker in active.copy():
-                    code = worker.process.poll()
+                    code = worker.poll()
                     if code is None:
+                        continue
+                    job, path = worker.job, worker.path
+                    host_peaks[job.dataset] = max(host_peaks[job.dataset], worker.host_peak_kib)
+                    if worker.host_stop and code in (-signal.SIGTERM, 130):
+                        pending.append(job)
+                        requeued.add(job)
+                        active.remove(worker)
+                        self.event("host_ram_requeued", job=job.row(), output=str(path), log=str(worker.log),
+                                   pid=worker.process.pid, exit_code=code, host_peak_kib=worker.host_peak_kib)
                         continue
                     if code:
                         self.event("failed", job=worker.job.row(), output=str(worker.path), log=str(worker.log),
-                                   exit_code=code, gpu_uuid=worker.gpu, full_peak_mib=worker.peak_mib)
+                                   exit_code=code, gpu_uuid=worker.gpu, full_peak_mib=worker.peak_mib,
+                                   host_peak_kib=worker.host_peak_kib)
                         raise RuntimeError(f"{worker.job.row()} exited {code}. See {worker.log}")
-                    job, path = worker.job, worker.path
                     if job.mode == "formal":
                         from .tournament import audit_row
                         run = audit_row(job.row())
@@ -386,11 +437,23 @@ class Supervisor:
                         raise RuntimeError(f"{job.kind} measured above the session GPU limit")
                     evidence = {**evidence, "job": job.row(), "worker_mode": job.mode, "output": str(path),
                                 "log": str(worker.log), "gpu_uuid": worker.gpu,
-                                "sampled_peak_mib": worker.sampled_mib, "full_peak_mib": worker.peak_mib}
+                                "sampled_peak_mib": worker.sampled_mib, "full_peak_mib": worker.peak_mib,
+                                "host_peak_kib": worker.host_peak_kib}
                     completed.append(evidence)
                     self.event("completed", **evidence)
                     active.remove(worker)
 
+                ram = host_ram()
+                stopping_for_ram = any(w.host_stop for w in active)
+                if active and ram.fraction >= HOST_RAM_LIMIT and not stopping_for_ram:
+                    worker = active[-1]
+                    worker.host_stop = stopping_for_ram = True
+                    self.event("host_ram_shed", job=worker.job.row(), output=str(worker.path),
+                               log=str(worker.log), gpu_uuid=worker.gpu, pid=worker.process.pid,
+                               host_ram_fraction=ram.fraction, host_current_kib=worker.host_current_kib,
+                               host_peak_kib=worker.host_peak_kib, reason="host RAM reached 90%")
+                    worker.process.terminate()
+                host_reserved = sum(max(0, host_peaks[w.job.dataset] - w.host_current_kib) for w in active)
                 candidate, decisions = None, {}
                 for uuid, card in cards.items():
                     group = [w for w in active if w.gpu == uuid]
@@ -405,24 +468,31 @@ class Supervisor:
                         ) else 0
                         if demand > SESSION_MIB:
                             raise RuntimeError(f"{job.kind} needs {demand} MiB under an {SESSION_MIB} MiB limit")
-                        decision = admission(card, ram, current, reserved, demand, startup, bool(group),
+                        host_demand = host_peaks[job.dataset]
+                        decision = admission(card, ram.fraction, current, reserved, demand, startup, bool(group),
                                              usable[uuid] if physical_fit else 0)
+                        if decision == "admit" and (stopping_for_ram or not ram.fits(host_reserved + host_demand)):
+                            decision = "host_ram_headroom"
                         decisions[uuid] = {"job": job.row(), "decision": decision, "session_mib": current,
-                                           "reserved_mib": reserved, "candidate_mib": demand}
+                                           "reserved_mib": reserved, "candidate_mib": demand,
+                                           "candidate_host_peak_kib": host_demand}
                         if decision == "admit":
                             candidate = job, uuid
                             break
                     if candidate:
                         break
                 if candidate or time.monotonic() - last_sample >= 15:
-                    self.event("sample", host_ram_fraction=ram, pending=len(pending), decisions=decisions,
+                    self.event("sample", host_ram_fraction=ram.fraction, host_total_kib=ram.total_kib,
+                               host_available_kib=ram.available_kib, host_reserved_kib=host_reserved,
+                               host_pressure_kib=HOST_PRESSURE_KIB, host_peaks_kib=host_peaks,
+                               pending=len(pending), decisions=decisions,
                                cards={uuid: {k: v for k, v in card.items() if k != "pids"}
                                       for uuid, card in cards.items()})
                     last_sample = time.monotonic()
                 if candidate:
                     job, uuid = candidate
                     number, path, log = job.paths()
-                    explanation = reason
+                    explanation = "retry after host RAM pressure at 90%" if job in requeued else reason
                     if job.mode != "formal" and job not in demands and not explanation:
                         explanation = "repeat bounded Stage 0 preflight"
                     if number > 1 and not explanation:
@@ -489,6 +559,7 @@ def checked_bounded_worker(job, entry, devices):
     sampled = entry["sampled_peak_mib"]
     if (uuid not in devices or entry["log"] != str(log) or log.resolve() != log
             or type(sampled) is not int or sampled < 0
+            or type(entry["host_peak_kib"]) is not int or entry["host_peak_kib"] <= 0
             or any(entry[key] != value for key, value in record.items())):
         raise ValueError(f"Invalid bounded Stage 0 worker evidence at {path}")
     with log.open(encoding="utf-8") as stream:
@@ -502,7 +573,7 @@ def checked_bounded_worker(job, entry, devices):
 
 def bounded_summary(entries, devices):
     missing = set(jobs_for_stage(0))
-    footprints, per_dataset = {}, {}
+    footprints, host_peaks, per_dataset = {}, {}, {}
     for entry in entries:
         job = Job(**entry["job"], mode=entry["worker_mode"])
         if job not in missing:
@@ -510,6 +581,7 @@ def bounded_summary(entries, devices):
         item, peak = checked_bounded_worker(job, entry, devices)
         missing.remove(job)
         footprints[job.kind] = max(footprints.get(job.kind, 0), peak)
+        host_peaks[job.dataset] = max(host_peaks.get(job.dataset, 0), entry["host_peak_kib"])
         if job.mode == "bench":
             fit_rows, eval_rows = ROWS[job.dataset, job.split_protocol]
             epoch = (fit_rows / item["train_rows_per_second"] + 2 * eval_rows / item["validation_rows_per_second"]
@@ -520,6 +592,7 @@ def bounded_summary(entries, devices):
     serial = sum(per_dataset[job.dataset] for job in jobs_for_stage(1))
     return (
         {dataset: {arm: footprints[dataset, arm] for arm in FAMILIES} for dataset in DATA_HASHES},
+        host_peaks,
         {"per_run_seconds_by_dataset": per_dataset, "serial_gpu_seconds": serial,
          "balanced_seconds": serial / len(devices),
          "assumptions": "Stage 0 primary rate applied to each same-dataset arm; "
@@ -545,8 +618,9 @@ def checked_preflight(evidence, fingerprint, cards):
                 or device["name"] != cards[uuid]["name"]
                 or not 0 < device["usable_mib"] <= cards[uuid]["total_mib"]):
             raise ValueError(f"Invalid CUDA capacity evidence for {uuid}")
-    footprints, eta = bounded_summary(evidence["bounded_workers"], devices)
-    if evidence["footprints_mib"] != footprints or evidence["stage1_eta"] != eta:
+    footprints, host_peaks, eta = bounded_summary(evidence["bounded_workers"], devices)
+    if (evidence["footprints_mib"] != footprints or evidence["host_peaks_kib"] != host_peaks
+            or evidence["stage1_eta"] != eta):
         raise ValueError("Stage 0 footprint or timing summary differs from the bounded evidence")
 
 
@@ -615,18 +689,19 @@ def preflight(sup, fingerprint, cards, ram, reason=None):
             {**job.row(), "worker_mode": job.mode, "demand_mib": demand} for job, demand in demands.items()
         ])
     bounded.extend(sup.supervise(pending, footprints, usable, reason, demands))
-    footprints, eta = bounded_summary(bounded, devices)
+    footprints, host_peaks, eta = bounded_summary(bounded, devices)
     receipt = {
         "status": "PASS", "source_id": fingerprint, "test_access_count": 0, "python": str(PYTHON),
         "cpu_pytest": cpu, "cuda_deterministic_pytest": deterministic, "devices": devices,
-        "initial_host_ram_fraction": ram, "initial_cards": {
+        "initial_host_ram_fraction": ram.fraction, "initial_cards": {
             uuid: {key: value for key, value in card.items() if key != "pids"} for uuid, card in cards.items()
         },
         "bounded_workers": bounded,
         "enforcement": {"current_gpu_memory_below": .85, "current_gpu_power_below": .85,
-                        "current_host_ram_below": .90, "session_pid_mib_per_gpu": SESSION_MIB,
+                        "current_host_ram_below": HOST_RAM_LIMIT, "host_pressure_kib": HOST_PRESSURE_KIB,
+                        "session_pid_mib_per_gpu": SESSION_MIB,
                         "startup_resample": True, "events": str(sup.directory / "events.jsonl")},
-        "footprints_mib": footprints, "stage1_eta": eta,
+        "footprints_mib": footprints, "host_peaks_kib": host_peaks, "stage1_eta": eta,
     }
     sup.check_stop()
     if source_id() != fingerprint:
@@ -695,6 +770,23 @@ def stage2_eta(pending, previous, gpu_count):
                            "Primary timing estimates the no-condition arm."}
 
 
+def formal_footprints(evidence, stage):
+    primary = {(entry["job"]["dataset"], entry["worker_mode"]): entry["full_peak_mib"]
+               for entry in evidence["bounded_workers"] if entry["job"]["arm"] == PRIMARY}
+    footprints = {}
+    for dataset, arms in evidence["footprints_mib"].items():
+        bounded_protocol = HOLDOUT if dataset == "kuairand" else OFFICIAL
+        bounded_rows = ROWS[dataset, bounded_protocol][1]
+        target_rows = ROWS[dataset, OFFICIAL if stage == 2 else bounded_protocol][1]
+        # The two float32 scores per validation row share a batched GPU allocation per pass.
+        smoke_growth = max(primary[dataset, "bench"] - primary[dataset, "smoke"],
+                           math.ceil((bounded_rows - BATCH_SIZE) * 8 / MIB))
+        extra_rows_mib = math.ceil((target_rows - bounded_rows) * 8 / MIB)
+        for arm, value in arms.items():
+            footprints[dataset, arm] = value + (0 if arm == PRIMARY else smoke_growth) + extra_rows_mib
+    return footprints
+
+
 def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("stage", choices=("stage0", "stage1", "stage2"))
@@ -718,7 +810,7 @@ def main(argv=None):
         try:
             sup.check_stop()
             fingerprint = source_id()
-            cards, ram = sample()
+            cards, ram = sample(), host_ram()
             try:
                 evidence = read_json(PREFLIGHT)
                 checked_preflight(evidence, fingerprint, cards)
@@ -737,8 +829,7 @@ def main(argv=None):
                 receipt["eta"] = (evidence["stage1_eta"] if stage == 1 else
                                   stage2_eta(pending, previous, len(cards)))
                 sup.event("queue", pending=len(pending), audited_existing=len(reused), eta=receipt["eta"])
-                footprints = {(dataset, arm): value for dataset, arms in evidence["footprints_mib"].items()
-                              for arm, value in arms.items()}
+                footprints = formal_footprints(evidence, stage)
                 for item in reused:
                     for epoch in Path(item["path"]).glob("epoch_*.json"):
                         kind = item["job"]["dataset"], item["job"]["arm"]
@@ -755,7 +846,8 @@ def main(argv=None):
                         for (dataset, arm), demand in oom_by_kind.items()
                     ])
                 demands = {job: oom_by_kind.get(job.kind, 0) for job in pending} if oom_by_kind else None
-                receipt["completed"] = sup.supervise(pending, footprints, usable, args.attempt_reason, demands)
+                receipt["completed"] = sup.supervise(pending, footprints, usable, args.attempt_reason, demands,
+                                                      evidence["host_peaks_kib"])
             sup.check_stop()
         except Stopped as error:
             receipt.update(status="USER_STOPPED", reason=str(error))
