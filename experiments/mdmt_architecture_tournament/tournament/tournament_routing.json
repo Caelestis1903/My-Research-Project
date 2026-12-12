@@ -1,0 +1,103 @@
+{
+  "suite_slug": "mdmt_architecture_tournament",
+  "stage": 0,
+  "seeds": [
+    2022,
+    2023,
+    2024,
+    2025,
+    2026
+  ],
+  "datasets": [
+    "kuairand",
+    "movielens"
+  ],
+  "arms": {
+    "primary": "S2_FUNCTION_ENSEMBLE",
+    "matched_control": "S2_EQUAL_CAPACITY_SINGLE_WIDE",
+    "core_ablation": "S2_NO_ROUTER"
+  },
+  "paired_control": {
+    "S2_FUNCTION_ENSEMBLE": "S2_EQUAL_CAPACITY_SINGLE_WIDE"
+  },
+  "baseline_ids": {
+    "stage1_same_protocol": {
+      "kuairand": [
+        "BASE_M3_WD",
+        "BASE_HYPERGATE_WD"
+      ],
+      "movielens": [
+        "BASE_M3_WD",
+        "BASE_HYPERGATE_WD"
+      ]
+    },
+    "stage2_same_protocol": {
+      "kuairand": [
+        "S2_M3_WD",
+        "S2_HG_WD1E5_MS"
+      ],
+      "movielens": [
+        "BASE_M3_WD",
+        "BASE_HYPERGATE_WD"
+      ]
+    },
+    "stage2_published": {
+      "kuairand": [
+        "S2_M3_WD",
+        "A2_HG_SHADOW_EMA",
+        "S2_HG_WD1E5_MS"
+      ],
+      "movielens": []
+    }
+  },
+  "stage1_gates": {
+    "both_datasets_mean_delta_vs_matched_control_min": 0.001,
+    "at_least_one_dataset_mean_delta_min": 0.0015,
+    "valid_cell_mean_delta_strict_min": -0.001,
+    "mean_delta_vs_strong_baseline_min": 0.0005,
+    "require_no_module_collapse": true
+  },
+  "stage2_gates": {
+    "macro_auc_delta_vs_published_min": 0.003,
+    "valid_cell_mean_delta_min": -0.001,
+    "require_positive_vs_same_protocol_baseline": true,
+    "require_positive_vs_capacity_control": true
+  },
+  "advance_limit": 1,
+  "per_scheme_status": {
+    "scheme_2": "BLOCKED_PREFLIGHT"
+  },
+  "test_access_count_required": 0,
+  "data_hashes": {
+    "kuairand": "d04c8460dea7b817ff99f30e4bb38922dece4b284b86ff46502c98ea1f33dca3",
+    "movielens": "1cdbb70149262dd98ec8147132d8573ba4c8da9a4a12142a1df55da0f409da8b"
+  },
+  "artifact_write_allowlist": [
+    "run_manifest.json",
+    "epoch_NNN.json",
+    "validation_epochs.csv",
+    "diagnostic_scalars.csv",
+    "_SUCCESS.json",
+    "preflight.json",
+    "stage_0_preflight.json",
+    "stage_1_screening_summary.json",
+    "stage_2_confirmation_summary.json",
+    "paired_comparison.csv",
+    "diagnostic_alerts.csv",
+    "final_decision.json",
+    "final_comparison.csv",
+    "_IMPORT.json"
+  ],
+  "diagnostic_thresholds": {
+    "cosine_max": 0.995,
+    "cosine_consecutive_epochs": 5,
+    "entropy_max": 0.999,
+    "weight_min": 0.0001,
+    "router_consecutive_epochs": 3,
+    "private_ratio_min": 0.0001,
+    "private_ratio_first_epoch": 6,
+    "member_e10_min": 0.5,
+    "assignment_deviation_max": 0.03,
+    "clip_fraction_max": 0.2
+  }
+}

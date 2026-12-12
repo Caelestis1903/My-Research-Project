@@ -1,0 +1,33 @@
+family: scheme_2
+seeds: [2022, 2023, 2024, 2025, 2026]
+epochs: 50
+batch_size: 1024
+precision: fp32
+disable_amp: true
+disable_tf32: true
+ema_rho: 0.999
+dropout: 0.3
+member_count: 3
+joint_period: 4
+wide_width:
+  kuairand: 320
+  movielens: 336
+optimizer:
+  name: Adam
+  lr: 0.001
+  betas: [0.9, 0.999]
+  eps: 0.00000001
+  grad_clip: 5.0
+  weight_decay:
+    kuairand: 0.00001
+    movielens: 0.0001
+stage_1:
+  arms: [S2_FUNCTION_ENSEMBLE, S2_EQUAL_CAPACITY_SINGLE_WIDE]
+  split_protocols:
+    kuairand: kr_holdout_20261212
+    movielens: official
+stage_2:
+  arms: [S2_FUNCTION_ENSEMBLE, S2_EQUAL_CAPACITY_SINGLE_WIDE, S2_NO_ROUTER]
+  split_protocols:
+    kuairand: official
+    movielens: official

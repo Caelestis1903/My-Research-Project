@@ -1,0 +1,492 @@
+"""Supervise one reviewed Scheme 2 stage in the runner's foreground."""
+
+import argparse
+import csv
+from dataclasses import dataclass
+from datetime import datetime, timezone
+import fcntl
+import json
+import math
+import os
+from pathlib import Path
+import re
+import signal
+import subprocess
+import sys
+import tempfile
+import time
+
+from . import tournament
+from .config import (
+    BATCH_SIZE, CONTROL, DATA_HASHES, DATA_MANIFEST, EMA_RHO, EPOCHS, HOLDOUT, JOINT_PERIOD,
+    MEMBER_COUNT, NO_ROUTER, OFFICIAL, ORIGINAL_ROOT, PRIMARY, REPORT_ROOT, SEEDS, SUITE_ROOT,
+    WORKSPACE_ROOT,
+)
+
+PYTHON = Path("/home_new/xzf/envs/scheme2_20261212/phase0-3-env/bin/python")
+EXAMPLES = SUITE_ROOT / "scheme_2/examples"
+STOP_FILES = tuple(root / "experiments" / SUITE_ROOT.name / "tournament/STOP.json"
+                   for root in (ORIGINAL_ROOT, WORKSPACE_ROOT))
+SESSION_MIB = 8192
+MIB = 1024 ** 2
+CUDA_OOM = re.compile(r"CUDA.{0,50}out of memory", re.IGNORECASE)
+
+
+def read_json(path):
+    return json.loads(path.read_text(encoding="utf-8"))
+
+
+@dataclass(frozen=True)
+class Job:
+    row: dict
+    mode: str = "formal"
+
+    @property
+    def kind(self):
+        return self.row["dataset"], self.row["arm"]
+
+    @property
+    def seed_path(self):
+        return tournament._row_parent(self.row)
+
+    @property
+    def stem(self):
+        return {"formal": "formal", "smoke": "stage0_smoke", "benchmark": "stage0_bench"}[self.mode]
+
+    def paths(self):
+        stem = self.stem
+        latest = 0
+        for path in self.seed_path.glob("attempt*"):
+            if match := re.fullmatch(rf"attempt([1-9][0-9]*)\.{stem}\.execution\.log", path.name):
+                latest = max(latest, int(match[1]))
+            elif match := re.fullmatch(r"attempt([1-9][0-9]*)", path.name):
+                if self.mode == "formal":
+                    children = list(path.iterdir()) if path.is_dir() and not path.is_symlink() else []
+                    used = not children or any(item.name not in ("stage0_smoke", "stage0_bench")
+                                               or item.is_symlink() or not item.is_dir() for item in children)
+                else:
+                    used = (path / stem).exists()
+                if used:
+                    latest = max(latest, int(match[1]))
+        attempt = self.seed_path / f"attempt{latest + 1}"
+        return latest + 1, attempt if self.mode == "formal" else attempt / stem, attempt.with_suffix(
+            f".{stem}.execution.log"
+        )
+
+    def command(self, path, reason=None):
+        command = [
+            str(PYTHON), "-B", "train.py", "--dataset", self.row["dataset"], "--arm", self.row["arm"],
+            "--stage", str(self.row["stage"]), "--seed", str(self.row["seed"]), "--device", "cuda:0",
+            "--epochs", str(EPOCHS), "--batch-size", str(BATCH_SIZE), "--lr", "1e-3", "--ema-rho", str(EMA_RHO),
+            "--precision", "fp32", "--disable-amp", "--disable-tf32", "--joint-period", str(JOINT_PERIOD),
+            "--member-count", str(MEMBER_COUNT), "--data-manifest", str(DATA_MANIFEST), "--output", str(path),
+        ]
+        if self.mode == "smoke":
+            command.append("--smoke")
+        elif self.mode == "benchmark":
+            command.extend(("--preflight-steps", "200"))
+        if reason:
+            command.extend(("--attempt-reason", reason))
+        return command
+
+
+def stage0_jobs():
+    return [Job(dict(dataset=dataset, arm=arm, stage=0, seed=SEEDS[0], import_shared=False,
+                     split_protocol=HOLDOUT if dataset == "kuairand" else OFFICIAL), mode)
+            for mode, arms in (("smoke", (PRIMARY, CONTROL, NO_ROUTER)), ("benchmark", (PRIMARY,)))
+            for dataset in DATA_HASHES for arm in arms]
+
+
+def host_ram():
+    memory = dict(line.split(":", 1) for line in Path("/proc/meminfo").read_text().splitlines())
+    return 1 - int(memory["MemAvailable"].split()[0]) / int(memory["MemTotal"].split()[0])
+
+
+def sample():
+    def query(group, fields):
+        raw = subprocess.check_output(
+            ["nvidia-smi", f"--query-{group}={fields}", "--format=csv,noheader,nounits"],
+            text=True, timeout=10,
+        )
+        return csv.reader(raw.splitlines(), skipinitialspace=True)
+
+    cards = {}
+    for uuid, name, used, total, free, power, limit in query(
+        "gpu", "uuid,name,memory.used,memory.total,memory.free,power.draw,power.limit",
+    ):
+        if not name.endswith("RTX 3090"):
+            continue
+        used, total, free, power, limit = int(used), int(total), int(free), float(power), float(limit)
+        if not (0 <= used <= total and 0 <= free <= total and total > 0
+                and 0 <= power < math.inf and 0 < limit < math.inf):
+            raise RuntimeError(f"Invalid GPU telemetry for {uuid}")
+        cards[uuid] = dict(used_mib=used, total_mib=total, free_mib=free,
+                           power_w=power, limit_w=limit, pids={})
+    if not cards:
+        raise RuntimeError("nvidia-smi found no RTX 3090")
+    for uuid, pid, used in query("compute-apps", "gpu_uuid,pid,used_gpu_memory"):
+        if uuid in cards:
+            cards[uuid]["pids"][int(pid)] = int(used)
+    return cards, host_ram()
+
+
+def admission(card, ram, resident, reserved, demand, *, active=False, starting=False):
+    if ram >= .90:
+        return "host_ram"
+    if card["used_mib"] >= .85 * card["total_mib"] or card["power_w"] >= .85 * card["limit_w"]:
+        return "current_gpu_memory_or_power"
+    if starting or (not demand and active):
+        return "startup_or_calibration"
+    if resident >= SESSION_MIB or max(resident, reserved) + demand > SESSION_MIB:
+        return "session_gpu_memory"
+    if demand > card["free_mib"]:
+        return "physical_gpu_memory"
+    return "admit"
+
+
+def full_peak_mib(memory):
+    # Account for allocator growth that occurred between NVML samples.
+    extra = max(0, memory["peak_cuda_reserved_bytes"] - memory["current_cuda_reserved_bytes"])
+    return math.ceil((memory["nvml_process_bytes"] + extra) / MIB)
+
+
+def oom_demand_mib(log):
+    text = log.read_text(encoding="utf-8", errors="replace")
+    if not (error := CUDA_OOM.search(text)):
+        return 0
+    scale = {"kib": 1 / 1024, "mib": 1, "gib": 1024}
+    sizes = re.findall(r"(?:this process has|tried to allocate) ([\d.]+) (KiB|MiB|GiB)",
+                       text[error.start():], re.IGNORECASE)
+    return max(1, math.ceil(sum(float(size) * scale[unit.lower()] for size, unit in sizes)))
+
+
+@dataclass
+class Active:
+    job: Job
+    path: Path
+    log: Path
+    gpu: str
+    process: subprocess.Popen
+    resident: int = 0
+    peak: int = 0
+    epoch: int = 0
+
+    def observe(self, card):
+        self.resident = card["pids"].get(self.process.pid, 0)
+        self.peak = max(self.peak, self.resident)
+        if self.job.mode == "formal":
+            while (path := self.path / f"epoch_{self.epoch + 1:03d}.json").is_file():
+                self.peak = max(self.peak, full_peak_mib(read_json(path)["memory"]))
+                self.epoch += 1
+
+
+class Stopped(Exception):
+    pass
+
+
+class Supervisor:
+    def __init__(self, directory, lock):
+        self.directory = directory
+        self.lock = lock
+        self.signal = None
+
+    def on_signal(self, signum, _frame):
+        self.signal = signal.Signals(signum).name
+
+    def check_stop(self):
+        if self.signal:
+            raise Stopped(self.signal)
+        for path in STOP_FILES:
+            if path.is_file() and read_json(path).get("stop") is True:
+                raise Stopped(str(path))
+
+    def event(self, event, **fields):
+        line = json.dumps({"time": datetime.now(timezone.utc).isoformat(), "event": event, **fields})
+        with (self.directory / "events.jsonl").open("a", encoding="utf-8") as stream:
+            stream.write(line + "\n")
+        if event != "sample":
+            print(line, flush=True)
+
+    def start(self, command, cwd, log, gpu=None):
+        self.check_stop()
+        env = dict(os.environ, CUDA_VISIBLE_DEVICES=gpu or "", PYTHONUNBUFFERED="1",
+                   PYTHONPATH=os.pathsep.join(map(str, (SUITE_ROOT, WORKSPACE_ROOT))))
+        with log.open("x", encoding="utf-8") as stream:
+            stream.write(json.dumps(dict(cwd=str(cwd), gpu_uuid=gpu, command=command)) + "\n")
+            stream.flush()
+            # Child holds the dispatch lock until exit and receives TERM if the supervisor dies.
+            return subprocess.Popen(
+                ["/usr/bin/setpriv", "--pdeathsig", "TERM", "--", *command], cwd=cwd, env=env,
+                pass_fds=(self.lock,), process_group=0, stdin=subprocess.DEVNULL,
+                stdout=stream, stderr=subprocess.STDOUT,
+            )
+
+    def join(self, processes):
+        for process in processes:
+            if process.poll() is None:
+                process.terminate()
+        for process in processes:
+            self.event("joined", pid=process.pid, exit_code=process.wait())
+
+    def check(self, name, args, gpu=None):
+        log = self.directory / f"{name}.log"
+        while True:
+            self.check_stop()
+            cards, ram = sample() if gpu else ({}, host_ram())
+            if ram < .90 and (not gpu or admission(cards[gpu], ram, 0, 0, 0) == "admit"):
+                break
+            time.sleep(2)
+        proc = self.start([str(PYTHON), "-B", *args], SUITE_ROOT, log, gpu)
+        try:
+            while proc.poll() is None:
+                self.check_stop()
+                cards, ram = sample() if gpu else ({}, host_ram())
+                if ram >= .90 or (gpu and cards[gpu]["pids"].get(proc.pid, 0) > SESSION_MIB):
+                    raise RuntimeError(f"{name} reached a session resource limit")
+                time.sleep(.5)
+            if proc.returncode:
+                raise RuntimeError(f"{name} exited {proc.returncode}. See {log}")
+        finally:
+            if proc.poll() is None:
+                self.join([proc])
+        self.event("check", name=name, log=str(log))
+
+    def supervise(self, pending, footprints, reason):
+        oom_demands = {}
+        for job in pending:
+            demand = max((oom_demand_mib(log) for log in job.seed_path.glob(f"attempt*.{job.stem}.execution.log")),
+                         default=0)
+            if demand:
+                if not reason:
+                    raise RuntimeError(f"Review the CUDA OOM at {job.seed_path} and supply --attempt-reason")
+                oom_demands[job.seed_path, job.mode] = demand
+                self.event("oom_retry", row=job.row, mode=job.mode, measured_demand_mib=demand, reason=reason)
+        active, completed = [], []
+        last_sample = 0.0
+        try:
+            while pending or active:
+                self.check_stop()
+                cards, ram = sample()
+                if active and ram >= .90:
+                    raise RuntimeError("Active workers reached the host RAM limit")
+                for worker in active:
+                    worker.observe(cards[worker.gpu])
+                    footprints[worker.job.kind] = max(footprints.get(worker.job.kind, 0), worker.peak)
+                    if worker.peak > SESSION_MIB:
+                        raise RuntimeError(f"{worker.path} reached {worker.peak} MiB of worker residency")
+                for uuid in cards:
+                    total = sum(worker.resident for worker in active if worker.gpu == uuid)
+                    if total > SESSION_MIB:
+                        raise RuntimeError(f"GPU {uuid} reached {total} MiB of session residency")
+
+                finished = False
+                for worker in active.copy():
+                    code = worker.process.poll()
+                    if code is None:
+                        continue
+                    if code:
+                        self.check_stop()
+                        self.event("failed", row=worker.job.row, path=str(worker.path), log=str(worker.log),
+                                   gpu_uuid=worker.gpu, peak_mib=worker.peak, exit_code=code,
+                                   cuda_oom_demand_mib=oom_demand_mib(worker.log))
+                        raise RuntimeError(f"{worker.path} exited {code}. See {worker.log}")
+                    if worker.job.mode == "formal":
+                        run = tournament.audit_row(worker.job.row)
+                        audited_path = run.path
+                    else:
+                        record = tournament._preflight_record(*worker.job.kind, worker.job.mode)
+                        audited_path = Path(record["path"])
+                        worker.peak = max(worker.peak, full_peak_mib(record))
+                        if worker.peak > SESSION_MIB:
+                            raise RuntimeError(f"{worker.path} reached {worker.peak} MiB of worker residency")
+                    if audited_path != worker.path:
+                        raise RuntimeError(f"Audit selected {audited_path} instead of {worker.path}")
+                    receipt = dict(row=worker.job.row, mode=worker.job.mode, path=str(worker.path),
+                                   log=str(worker.log), gpu_uuid=worker.gpu, peak_mib=worker.peak)
+                    self.event("completed", **receipt)
+                    completed.append(receipt)
+                    active.remove(worker)
+                    finished = True
+                if finished:
+                    continue
+
+                candidate, decisions = None, {}
+                for uuid, card in cards.items():
+                    group = [worker for worker in active if worker.gpu == uuid]
+                    resident = sum(worker.resident for worker in group)
+                    reserved = sum(footprints[worker.job.kind] for worker in group)
+                    starting = any(not worker.resident or not (worker.path / "run_manifest.json").is_file()
+                                   for worker in group)
+                    # A Stage 0 mode calibrates in isolation before any formal admission uses its footprint.
+                    for job in pending:
+                        demand = oom_demands.get((job.seed_path, job.mode), 0)
+                        if job.mode == "formal":
+                            demand = max(demand, footprints[job.kind])
+                        if demand > SESSION_MIB:
+                            raise RuntimeError(f"{job.kind} measured above the {SESSION_MIB} MiB budget")
+                        decision = admission(card, ram, resident, reserved, demand,
+                                             active=bool(group), starting=starting or (job.mode != "formal" and group))
+                        decisions[uuid] = dict(decision=decision, resident_mib=resident,
+                                               reserved_mib=reserved, candidate_mib=demand)
+                        if decision == "admit":
+                            candidate = job, uuid
+                            break
+                    if candidate:
+                        break
+                if candidate or time.monotonic() - last_sample >= 15:
+                    self.event("sample", host_ram_fraction=ram, pending=len(pending), decisions=decisions,
+                               cards={uuid: {k: v for k, v in card.items() if k != "pids"}
+                                      for uuid, card in cards.items()})
+                    last_sample = time.monotonic()
+                if candidate:
+                    job, uuid = candidate
+                    number, path, log = job.paths()
+                    explanation = reason
+                    if job.mode != "formal" and not reason:
+                        explanation = "repeat bounded Stage 0 preflight"
+                    if number > 1 and not explanation:
+                        raise RuntimeError(f"Supply --attempt-reason for {path}")
+                    if path.resolve() != path or log.resolve() != log:
+                        raise ValueError(f"Noncanonical attempt path {path}")
+                    log.parent.mkdir(parents=True, exist_ok=True)
+                    for directory in ("output", "model_para"):
+                        (EXAMPLES / directory).mkdir(exist_ok=True)
+                    process = self.start(job.command(path, explanation if number > 1 else None), EXAMPLES, log, uuid)
+                    active.append(Active(job, path, log, uuid, process))
+                    pending.remove(job)
+                    self.event("started", row=job.row, mode=job.mode, path=str(path), log=str(log),
+                               gpu_uuid=uuid, pid=process.pid)
+                elif pending or active:
+                    time.sleep(1 if active else 5)
+        finally:
+            self.join([worker.process for worker in active])
+        return completed
+
+
+def stage0(supervisor, reason):
+    supervisor.check("cpu-pytest", ["-m", "pytest", "-q", "-p", "no:cacheprovider", "common/tests", "scheme_2/tests"])
+    cards, _ = sample()
+    for uuid in cards:
+        supervisor.check(f"cuda-probe-{uuid}", ["-c", (
+            "import torch; assert torch.cuda.is_available() and torch.cuda.device_count() == 1; "
+            "print(torch.__version__, torch.version.cuda, torch.cuda.get_device_name(0))"
+        )], gpu=uuid)
+    pending = []
+    for job in stage0_jobs():
+        try:
+            record = tournament._preflight_record(*job.kind, job.mode)
+        except (OSError, ValueError, KeyError, TypeError, ArithmeticError):
+            pending.append(job)
+        else:
+            if full_peak_mib(record) > SESSION_MIB:
+                raise RuntimeError(f"{record['path']} measured above the {SESSION_MIB} MiB budget")
+            supervisor.event("audited_existing", row=job.row, mode=job.mode, path=record["path"])
+    return supervisor.supervise(pending, {}, reason)
+
+
+def audited_preflight():
+    # The tournament owns the bounded-record audit, benchmark estimates and READY decision.
+    path = REPORT_ROOT / "stage_0_preflight.json"
+    if tournament.main(["--stage", "0"]):
+        raise RuntimeError(f"Stage 0 preflight is incomplete. See {path}")
+    return read_json(path)
+
+
+def formal_queue(stage, matrix, footprints, reason):
+    previous, by_path = {}, {}
+    if stage == 2:
+        if tournament.main(["--stage", "1"]):
+            raise RuntimeError("Stage 2 requires a complete current Stage 1 replay")
+        path = REPORT_ROOT / "stage_1_screening_summary.json"
+        receipt = read_json(path) if path.is_file() else {}
+        if (receipt.get("status"), receipt.get("execution_status"), receipt.get("scheme"), receipt.get("stage")) != (
+            "ADVANCE", "COMPLETE", "scheme_2", 1,
+        ):
+            raise RuntimeError("Stage 2 requires the Scheme 2 Stage 1 ADVANCE receipt")
+        previous = {(row["dataset"], row["arm"], row["seed"]): row for row in matrix["stage1"]}
+        by_path = {item["path"]: item for item in receipt["runs"]}
+    pending, reused = [], []
+    for row in matrix[f"stage{stage}"]:
+        if row["import_shared"]:
+            continue
+        job = Job(row)
+        if row["reuse_stage1"]:
+            run = tournament._carry(tournament.audit_row(previous[(*job.kind, row["seed"])]), row)
+            registered = by_path.get(str(run.path), {})
+            if (registered.get("trajectory_id") != run.identity["trajectory_id"]
+                or registered.get("artifact_hashes") != run.artifact_hashes):
+                raise RuntimeError(f"Carry-forward differs from the Stage 1 ADVANCE receipt at {run.path}")
+        else:
+            try:
+                run = tournament.audit_row(row)
+            except ValueError as error:
+                if job.paths()[0] > 1 and not reason:
+                    raise RuntimeError(f"Supply --attempt-reason for a fresh attempt of {row}") from error
+                pending.append(job)
+                continue
+        footprints[job.kind] = max(footprints[job.kind], *(full_peak_mib(epoch["memory"]) for epoch in run.epochs))
+        reused.append(dict(row=row, path=str(run.path), trajectory_id=run.identity["trajectory_id"],
+                           reused_stage1=run.reused_stage1))
+    return pending, reused
+
+
+def main(argv=None):
+    parser = argparse.ArgumentParser(description=__doc__, allow_abbrev=False)
+    parser.add_argument("stage", choices=("stage0", "stage1", "stage2"))
+    parser.add_argument("--attempt-reason", help="Recorded reason for a fresh attempt")
+    args = parser.parse_args(argv)
+    if Path(sys.prefix) != PYTHON.parent.parent:
+        parser.error(f"Use {PYTHON} -B")
+    if args.attempt_reason is not None and not args.attempt_reason.strip():
+        parser.error("--attempt-reason must be nonempty")
+    stage = int(args.stage[-1])
+    root = REPORT_ROOT / "dispatch"
+    if root.resolve() != root:
+        parser.error(f"Noncanonical dispatch root {root}")
+    root.mkdir(parents=True, exist_ok=True)
+    lock = os.open(root, os.O_RDONLY | os.O_DIRECTORY)
+    handlers = {}
+    try:
+        try:
+            fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
+        except BlockingIOError:
+            parser.exit(1, "Scheme 2 dispatch is already active\n")
+        directory = Path(tempfile.mkdtemp(prefix=f"stage{stage}-", dir=root))
+        supervisor = Supervisor(directory, lock)
+        handlers = {sig: signal.signal(sig, supervisor.on_signal) for sig in (signal.SIGINT, signal.SIGTERM)}
+        receipt = dict(stage=stage, status="COMPLETE", events=str(directory / "events.jsonl"))
+        try:
+            supervisor.check_stop()
+            if stage == 0:
+                receipt["completed"] = stage0(supervisor, args.attempt_reason)
+                supervisor.check_stop()
+                receipt["preflight"] = audited_preflight()
+            else:
+                evidence = audited_preflight()
+                peaks = {(record["dataset"], record["arm"], record["mode"]): full_peak_mib(record)
+                         for record in evidence["records"]}
+                # The full-split primary benchmark covers validation memory missing from each smoke.
+                footprints = {(dataset, arm): max(peaks[dataset, arm, "smoke"],
+                                                  peaks[dataset, PRIMARY, "benchmark"])
+                              for dataset in DATA_HASHES for arm in (PRIMARY, CONTROL, NO_ROUTER)}
+                pending, reused = formal_queue(stage, tournament.load_matrix(), footprints, args.attempt_reason)
+                receipt.update(queue=[job.row for job in pending], audited_existing=reused,
+                               queue_estimate=evidence["queue_estimate"])
+                supervisor.event("queue", stage=stage, pending=len(pending), audited_existing=len(reused))
+                receipt["completed"] = supervisor.supervise(pending, footprints, args.attempt_reason)
+            supervisor.check_stop()
+        except Stopped as error:
+            receipt.update(status="USER_STOPPED", reason=str(error))
+        except (Exception, SystemExit) as error:
+            receipt.update(status="PAUSED", reason=str(error))
+        tournament._write_json(directory / "dispatch.json", receipt)
+        supervisor.event("closure", status=receipt["status"], reason=receipt.get("reason"), receipt=str(directory))
+        return {"COMPLETE": 0, "USER_STOPPED": 130, "PAUSED": 1}[receipt["status"]]
+    finally:
+        for sig, handler in handlers.items():
+            signal.signal(sig, handler)
+        os.close(lock)
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())
