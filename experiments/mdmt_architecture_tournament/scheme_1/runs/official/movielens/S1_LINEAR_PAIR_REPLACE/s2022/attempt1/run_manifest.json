@@ -1,0 +1,342 @@
+{
+  "arm": "S1_LINEAR_PAIR_REPLACE",
+  "attempt_reason": null,
+  "batch_size": 1024,
+  "betas": [
+    0.9,
+    0.999
+  ],
+  "config_id": "4ae3e92379a9dfd80de5d9bce81000bb07ae0d60e8c82cfaa24aa4b8e36eae93",
+  "data_hash": "1cdbb70149262dd98ec8147132d8573ba4c8da9a4a12142a1df55da0f409da8b",
+  "data_manifest": "/home/xzf/Code/phase0-3/artifacts/history_information_20261124/DATA_MANIFEST.json",
+  "dataset": "movielens",
+  "device": "cuda:0",
+  "device_name": "NVIDIA GeForce RTX 3090",
+  "disable_amp": true,
+  "disable_tf32": true,
+  "dropout_seed": 9192980632064694591,
+  "ema_average_buffers": [],
+  "ema_rho": 0.999,
+  "epochs": 50,
+  "eps": 1e-08,
+  "eval_row_id_hash": "3cf4c7b1d5dab7ef3ef8d6783faecde7f580337bcdbe4e9c3af37fe1813bbea4",
+  "eval_rows": 100021,
+  "family": "scheme_1",
+  "feature_schema": {
+    "age_mean": 0.5295035138125266,
+    "age_std": 0.2138662715335237,
+    "columns": [
+      "user_id",
+      "movie_id",
+      "gender",
+      "age",
+      "occupation",
+      "zip",
+      "cate_id",
+      "domain_indicator"
+    ],
+    "dataset": "movielens",
+    "dense_columns": [
+      "age"
+    ],
+    "domain_column": "domain_indicator",
+    "embedding_dim": 16,
+    "encoder_hash": "05ab58ef6b9baf0589a3a476789006d8cc1b5c10eba53f1934c0c42d755f9e6b",
+    "oov_index": 0,
+    "scaler_hash": "b73c4a08a40b2059f892c72edc6f659baf2acdd430b6ca1a50068bcd0dde1c1e",
+    "sparse_columns": [
+      "user_id",
+      "movie_id",
+      "gender",
+      "occupation",
+      "zip",
+      "cate_id",
+      "domain_indicator"
+    ],
+    "vocab_sizes": {
+      "cate_id": 19,
+      "domain_indicator": 3,
+      "gender": 3,
+      "movie_id": 3663,
+      "occupation": 22,
+      "user_id": 5401,
+      "zip": 3201
+    }
+  },
+  "fit_row_id_hash": "a58f8ea1c284adad7bde05e3811c4055ba85db95613523048f613a220f93bcfe",
+  "fit_rows": 800167,
+  "grad_clip": 5.0,
+  "init_seed": 6836093317005219699,
+  "initial_state_hash": "c71acdb5b87a424cd7fe4f9eec51990ff34e6d349df5ff29de93bcca119fedb7",
+  "lr": 0.001,
+  "metric_protocol": "valid_cell_rank_auc_and_logloss_fp32_sigmoid_v1",
+  "metrics": {
+    "auc": "float64 average-tie ranks over FP32 sigmoid probabilities",
+    "logloss": "float64 probability log terms floored at -100",
+    "macro": "unweighted eligible cell means",
+    "pooled": "AUC per task, equal-task mean AUC, row-task weighted LogLoss",
+    "selection": "earliest full-precision online Macro AUC maximum; EMA read at same epoch",
+    "traffic": "natural-support weighted mean over 5 eligible cells"
+  },
+  "optimizer_groups": [
+    {
+      "name": "embedding_full",
+      "parameter_names": [
+        "embeddings.0.weight",
+        "embeddings.1.weight",
+        "embeddings.2.weight",
+        "embeddings.3.weight",
+        "embeddings.4.weight",
+        "embeddings.5.weight",
+        "embeddings.6.weight",
+        "age_weight"
+      ],
+      "parameters": 197008,
+      "tensors": 8,
+      "weight_decay": 0.0001
+    },
+    {
+      "name": "pair_coefficients",
+      "parameter_names": [
+        "pair_coefficients"
+      ],
+      "parameters": 448,
+      "tensors": 1,
+      "weight_decay": 0.0001
+    },
+    {
+      "name": "dense_weights",
+      "parameter_names": [
+        "conditioner.0.weight",
+        "shared_stream.linear.weight",
+        "shared_stream.projection.weight",
+        "shared_stream.block1.weight",
+        "shared_stream.block2.weight",
+        "conditional_stream.linear.weight",
+        "conditional_stream.projection.weight",
+        "conditional_stream.block1.weight",
+        "conditional_stream.block2.weight",
+        "gate.0.weight",
+        "gate.3.weight",
+        "towers.0.hidden.weight",
+        "towers.0.output.weight",
+        "towers.1.hidden.weight",
+        "towers.1.output.weight",
+        "towers.2.hidden.weight",
+        "towers.2.output.weight",
+        "towers.3.hidden.weight",
+        "towers.3.output.weight",
+        "towers.4.hidden.weight",
+        "towers.4.output.weight",
+        "towers.5.hidden.weight",
+        "towers.5.output.weight",
+        "aux_heads.0.weight",
+        "aux_heads.1.weight",
+        "aux_heads.2.weight",
+        "aux_heads.3.weight",
+        "aux_heads.4.weight",
+        "aux_heads.5.weight"
+      ],
+      "parameters": 294016,
+      "tensors": 29,
+      "weight_decay": 0.0001
+    },
+    {
+      "name": "no_decay",
+      "parameter_names": [
+        "domain_code.weight",
+        "task_code.weight",
+        "field_code.weight",
+        "age_bias",
+        "conditioner.0.bias",
+        "conditioner.1.weight",
+        "conditioner.1.bias",
+        "shared_stream.linear.bias",
+        "shared_stream.linear_norm.weight",
+        "shared_stream.linear_norm.bias",
+        "shared_stream.cross_norm.weight",
+        "shared_stream.cross_norm.bias",
+        "shared_stream.projection.bias",
+        "shared_stream.proj_norm.weight",
+        "shared_stream.proj_norm.bias",
+        "shared_stream.block1.bias",
+        "shared_stream.block_norm.weight",
+        "shared_stream.block_norm.bias",
+        "shared_stream.block2.bias",
+        "shared_stream.out_norm.weight",
+        "shared_stream.out_norm.bias",
+        "conditional_stream.linear.bias",
+        "conditional_stream.linear_norm.weight",
+        "conditional_stream.linear_norm.bias",
+        "conditional_stream.cross_norm.weight",
+        "conditional_stream.cross_norm.bias",
+        "conditional_stream.projection.bias",
+        "conditional_stream.proj_norm.weight",
+        "conditional_stream.proj_norm.bias",
+        "conditional_stream.block1.bias",
+        "conditional_stream.block_norm.weight",
+        "conditional_stream.block_norm.bias",
+        "conditional_stream.block2.bias",
+        "conditional_stream.out_norm.weight",
+        "conditional_stream.out_norm.bias",
+        "gate.0.bias",
+        "gate.1.weight",
+        "gate.1.bias",
+        "gate.3.bias",
+        "towers.0.hidden.bias",
+        "towers.0.norm.weight",
+        "towers.0.norm.bias",
+        "towers.0.output.bias",
+        "towers.1.hidden.bias",
+        "towers.1.norm.weight",
+        "towers.1.norm.bias",
+        "towers.1.output.bias",
+        "towers.2.hidden.bias",
+        "towers.2.norm.weight",
+        "towers.2.norm.bias",
+        "towers.2.output.bias",
+        "towers.3.hidden.bias",
+        "towers.3.norm.weight",
+        "towers.3.norm.bias",
+        "towers.3.output.bias",
+        "towers.4.hidden.bias",
+        "towers.4.norm.weight",
+        "towers.4.norm.bias",
+        "towers.4.output.bias",
+        "towers.5.hidden.bias",
+        "towers.5.norm.weight",
+        "towers.5.norm.bias",
+        "towers.5.output.bias",
+        "aux_heads.0.bias",
+        "aux_heads.1.bias",
+        "aux_heads.2.bias",
+        "aux_heads.3.bias",
+        "aux_heads.4.bias",
+        "aux_heads.5.bias"
+      ],
+      "parameters": 5484,
+      "tensors": 69,
+      "weight_decay": 0.0
+    },
+    {
+      "name": "condition_final",
+      "parameter_names": [
+        "conditioner.3.weight",
+        "conditioner.3.bias"
+      ],
+      "parameters": 2080,
+      "tensors": 2,
+      "weight_decay": 0.0
+    }
+  ],
+  "output": "/home_new/xzf/scheme1_20261212/experiments/mdmt_architecture_tournament/scheme_1/runs/official/movielens/S1_LINEAR_PAIR_REPLACE/s2022/attempt1",
+  "precision": "fp32",
+  "preflight_steps": null,
+  "provenance_lock": {
+    "DATA_MANIFEST.json": "dcc4590fd4ddd7696b0a3e3d41a59ce6a0fb14ce1f855acb6cef94afed1f2119",
+    "features.json": "7918f578ae4ace8f0a008634f0b42c019762a32aeb47d390507ef028440719f2",
+    "train_row_ids.npy": "cce56fbd1b15bb6708b3d6912aaf0056bedadeac388609c0d0c3f0bd310b2471",
+    "train_x.npy": "d2f7ed6ac13360d2b2a1bd468bb6c3db4fc4beb98075c0cc6ba98d63c1e113c2",
+    "train_y.npy": "d69a0f802ca56182ff59393c69ce5fed89fdd647cd4c257a60129b6675912d8f",
+    "validation_row_ids.npy": "5930142ad14d8674fdd5af27188db1675466a5fa383d46f821b7ca232c173a51",
+    "validation_x.npy": "e700a7dfc6912038f04e356cff2ca0f86e97ac973cd3653a163bc63750fb31fa",
+    "validation_y.npy": "dd79e306077a791e7395061d5045b9dc272020f650067afa66500d12786986fd"
+  },
+  "rng": {
+    "dropout_generator": "local_device",
+    "dropout_seed": 9192980632064694591,
+    "init_seed": 6836093317005219699,
+    "method": "mdmt_architecture_tournament|v1|dataset|family|seed|namespace",
+    "process_seed": 2022,
+    "row_order": "PCG64(SeedSequence([seed,1,1,1,epoch]))"
+  },
+  "seed": 2022,
+  "selection_view": "online",
+  "smoke": false,
+  "software": {
+    "cuda": "12.6",
+    "cudnn": 91002,
+    "numpy": "2.1.3",
+    "python": "3.13.5",
+    "torch": "2.9.0+cu126"
+  },
+  "source_hashes": {
+    "common/__init__.py": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "common/atomic_io.py": "2926671b4d0147fa367c98cef8ac01c9b8cb89cdd23ae47016ca87001d03025a",
+    "common/config.py": "16cf40fa88858c8752c5acc3a60e879fbdd6a3efc546ded51aa03ce7c3c57fb9",
+    "common/data_whitelist.py": "25b41c133f404ed504bfd0bde1800f6e9d227dda8a74f35755a46d8f7aefe598",
+    "common/ema.py": "bc9e9b4ab6ae62c1365639e59128421677217c9dee69c4a61cb1efe073781160",
+    "common/metrics.py": "fb420c75124bc387ffaa741906a151bebb9d376e1b913254da5f05cac872c0ea",
+    "common/model_api.py": "6e24c9cc4dfdb6b0e758e97498a924d4e9639ef15960af7304b25d924d36fbcf",
+    "common/row_order.py": "7f510a0bbcfce5f76a7d1106166c296651634f050c25870e3bfcf1d8081e5d4b",
+    "common/seed_streams.py": "70765e9ea8b9f577b08bd4eb2d5e97d3c7d219787bd73cd5493450d2a2436c05",
+    "common/selection.py": "d590d4f03374befc707f1b1ffa94e9637a579485468f227c070315369e8bc114",
+    "common/worker.py": "82a5657b8c24c6113afb376ea92eede6e1fe706a18ce383e7f7ab3dc34769cab",
+    "scheme_1/__init__.py": "0376db63d8f18de19cf4b79178085d3a4ebce6d72e42c24466c548c2cddc40b2",
+    "scheme_1/config.yaml": "c03f387e0227c9e38ce55af1391fa1f56164fe757b4648d3686cad2069a9b49c",
+    "scheme_1/diagnostics.py": "cf6681f557c9c653a42f8217399fe67f8043da9275bca11da57c2d5a891a819c",
+    "scheme_1/examples/train.py": "a670f275a65e1126a0068bf73a54c83092c20e06cf73fb1102dd21ea3f851fcc",
+    "scheme_1/losses.py": "f15b3eff894584e3b64c5c1a60bfd3c82866559c4e8cf8682a156d763ca61d44",
+    "scheme_1/model.py": "22e349077f45d89ae9856d8e9ba91dc68b67530fc1e146816f7079026e93c80e",
+    "scheme_1/optimizer.py": "78f7e90cafc95145918ebf76548b6c855d6b6e7879a5b9e76b8286f379e6040d"
+  },
+  "source_id": "2f1f797de10cf8e3ca7f48ddfd2fbb04798cbabd04e21478374674a8d4f5b62f",
+  "split_protocol": "official",
+  "stage": 1,
+  "supports": {
+    "evaluation": {
+      "d0t0": {
+        "positives": 14634,
+        "rows": 27111
+      },
+      "d1t0": {
+        "positives": 21027,
+        "rows": 35523
+      },
+      "d1t1": {
+        "positives": 8541,
+        "rows": 35523
+      },
+      "d2t0": {
+        "positives": 22148,
+        "rows": 37387
+      },
+      "d2t1": {
+        "positives": 8889,
+        "rows": 37387
+      }
+    },
+    "fit": {
+      "d0t0": {
+        "positives": 87494,
+        "rows": 155949
+      },
+      "d1t0": {
+        "positives": 179455,
+        "rows": 318599
+      },
+      "d1t1": {
+        "positives": 70158,
+        "rows": 318599
+      },
+      "d2t0": {
+        "positives": 196071,
+        "rows": 325619
+      },
+      "d2t1": {
+        "positives": 78007,
+        "rows": 325619
+      }
+    }
+  },
+  "test_access_count": 0,
+  "trajectory_id": "47bbc669559ace6a434913a419299fe2e14880b55459b6c075c794f35f0acda9",
+  "valid_cells": [
+    "d0t0",
+    "d1t0",
+    "d1t1",
+    "d2t0",
+    "d2t1"
+  ],
+  "weight_decay": 0.0001
+}
