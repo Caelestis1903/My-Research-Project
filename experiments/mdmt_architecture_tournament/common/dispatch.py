@@ -19,7 +19,7 @@ import tempfile
 import time
 
 from .config import (
-    BASELINES, CONTROL, DATA_HASHES, DATA_MANIFEST, FAMILIES, HOLDOUT, NO_CONDITION,
+    BASELINES, BATCH_SIZE, CONTROL, DATA_HASHES, DATA_MANIFEST, FAMILIES, HOLDOUT, NO_CONDITION,
     OFFICIAL, ORIGINAL_ROOT, PRIMARY, REPORT_ROOT, SEEDS, SUITE_ROOT, WORKSPACE_ROOT,
 )
 
@@ -36,6 +36,7 @@ ROWS = {
     ("movielens", OFFICIAL): (800167, 100021),
 }
 OOM = re.compile(r"CUDA.{0,50}out of memory|OutOfMemoryError", re.IGNORECASE)
+RECEIPT_ERRORS = (OSError, ValueError, KeyError, TypeError, ArithmeticError)
 
 
 def read_json(path):
@@ -96,8 +97,12 @@ class Job:
         return {name: getattr(self, name) for name in
                 ("stage", "dataset", "arm", "seed", "split_protocol", "reuse_stage1")}
 
+    @property
+    def execution_stem(self):
+        return "formal" if self.mode == "formal" else f"stage0_{self.mode}"
+
     def paths(self):
-        stem = "formal" if self.mode == "formal" else f"stage0_{self.mode}"
+        stem = self.execution_stem
         latest = 0
         for path in self.seed_path.glob("attempt*"):
             if match := re.fullmatch(rf"attempt(\d+)\.{stem}\.execution\.log", path.name):
@@ -207,10 +212,13 @@ def full_peak_mib(memory, sampled_mib):
     return max(sampled_mib, accounted)
 
 
-def previous_oom(job):
+def previous_oom(job, observed_peaks=None):
+    observed_peaks = observed_peaks or {}
     failed = 0
-    for path in job.seed_path.glob("attempt*.formal.execution.log"):
+    for path in job.seed_path.glob(f"attempt*.{job.execution_stem}.execution.log"):
         text = path.read_text(encoding="utf-8", errors="replace")
+        if text.startswith('{"cwd": '):
+            text = text.partition("\n")[2]
         match = OOM.search(text)
         if match:
             details = text[match.start():]
@@ -220,7 +228,11 @@ def previous_oom(job):
                 size = re.search(pattern, details, re.IGNORECASE)
                 amounts.append(float(size[1]) * {"kib": 1 / 1024, "mib": 1, "gib": 1024}[size[2].lower()]
                                if size else 0)
-            failed = max(failed, 1, math.ceil(sum(amounts)))
+            process_mib, requested_mib = amounts
+            sampled_mib = observed_peaks.get(str(path), 0)
+            if requested_mib <= 0 or max(process_mib, sampled_mib) <= 0:
+                raise RuntimeError(f"CUDA OOM lacks measured process demand at {path}")
+            failed = max(failed, sampled_mib, math.ceil((process_mib or sampled_mib) + requested_mib))
     return failed
 
 
@@ -387,11 +399,14 @@ class Supervisor:
                     startup = any(not w.current_mib or not (w.path / "run_manifest.json").is_file()
                                   for w in group)
                     for job in pending:
-                        demand = max(footprints.get(job.kind, 0), demands.get(job, 0)) if job.mode == "formal" else 0
+                        physical_fit = require_physical_fit and (job.mode == "formal" or job in demands)
+                        demand = max(footprints.get(job.kind, 0), demands.get(job, 0)) if (
+                            job.mode == "formal" or physical_fit
+                        ) else 0
                         if demand > SESSION_MIB:
                             raise RuntimeError(f"{job.kind} needs {demand} MiB under an {SESSION_MIB} MiB limit")
                         decision = admission(card, ram, current, reserved, demand, startup, bool(group),
-                                             usable[uuid] if require_physical_fit else 0)
+                                             usable[uuid] if physical_fit else 0)
                         decisions[uuid] = {"job": job.row(), "decision": decision, "session_mib": current,
                                            "reserved_mib": reserved, "candidate_mib": demand}
                         if decision == "admit":
@@ -407,7 +422,9 @@ class Supervisor:
                 if candidate:
                     job, uuid = candidate
                     number, path, log = job.paths()
-                    explanation = reason if job.mode == "formal" else "repeat bounded Stage 0 preflight"
+                    explanation = reason
+                    if job.mode != "formal" and job not in demands and not explanation:
+                        explanation = "repeat bounded Stage 0 preflight"
                     if number > 1 and not explanation:
                         raise RuntimeError(f"Supply --attempt-reason for {path}")
                     if path.resolve() != path or log.resolve() != log:
@@ -430,18 +447,107 @@ class Supervisor:
 
 
 def checked_smoke(job, path):
+    from .tournament import _current_sources
+
+    if (path.resolve() != path or path.name != job.execution_stem or path.parent.parent != job.seed_path
+            or not re.fullmatch(r"attempt[1-9][0-9]*", path.parent.name)):
+        raise ValueError(f"Unregistered bounded Stage 0 output {path}")
     record = read_json(path / "preflight.json")
     manifest = read_json(path / "run_manifest.json")
     steps = 1 if job.mode == "smoke" else 200
-    eval_rows = 1024 if job.mode == "smoke" else ROWS[job.dataset, job.split_protocol][1]
+    eval_rows = BATCH_SIZE if job.mode == "smoke" else ROWS[job.dataset, job.split_protocol][1]
+    identity = {**{key: getattr(job, key) for key in ("dataset", "arm", "seed", "split_protocol")},
+                "device": "cuda:0", "test_access_count": 0}
+    config = {**identity, "stage": 0, "batch_size": BATCH_SIZE, "output": str(path),
+              "smoke": job.mode == "smoke", "preflight_steps": None if job.mode == "smoke" else steps}
+    counts = {"steps": steps, "rows": BATCH_SIZE * steps, "validation_rows": 2 * eval_rows}
+    times = ("setup_seconds", "warmup_seconds", "train_seconds", "validation_seconds", "wall_seconds",
+             "train_rows_per_second", "validation_rows_per_second", "metric_seconds", "logging_seconds")
+    memory = ("peak_cuda_allocated_bytes", "peak_cuda_reserved_bytes", "current_cuda_reserved_bytes",
+              "nvml_process_bytes")
     if (record["mode"] != ("smoke" if job.mode == "smoke" else "benchmark")
-        or record["steps"] != steps or record["rows"] != 1024 * steps
-        or record["validation_rows"] != 2 * eval_rows
-        or record["device"] != "cuda:0" or record["nvml_process_bytes"] <= 0
-        or record["test_access_count"] != 0 or manifest["test_access_count"] != 0
-        or any(record[key] != getattr(job, key) for key in ("dataset", "arm", "seed", "split_protocol"))):
+            or any(record[key] != value for key, value in identity.items())
+            or any(manifest[key] != value for key, value in config.items())
+            or manifest["source_hashes"] != _current_sources(FAMILIES[job.arm])
+            or any(type(record[key]) is not int or record[key] != value for key, value in counts.items())
+            or not all(type(record[key]) in (int, float) and 0 < record[key] < math.inf for key in times)
+            or not all(type(record[key]) is int and record[key] > 0 for key in memory)
+            or record["peak_cuda_reserved_bytes"] < max(record["peak_cuda_allocated_bytes"],
+                                                       record["current_cuda_reserved_bytes"])
+            or not math.isclose(record["train_rows_per_second"], record["rows"] / record["train_seconds"])
+            or not math.isclose(record["validation_rows_per_second"],
+                                record["validation_rows"] / record["validation_seconds"])):
         raise ValueError(f"Invalid bounded Stage 0 record at {path}")
     return record
+
+
+def checked_bounded_worker(job, entry, devices):
+    path = Path(entry["output"])
+    record = checked_smoke(job, path)
+    uuid = entry["gpu_uuid"]
+    log = path.parent.with_suffix(f".{job.execution_stem}.execution.log")
+    sampled = entry["sampled_peak_mib"]
+    if (uuid not in devices or entry["log"] != str(log) or log.resolve() != log
+            or type(sampled) is not int or sampled < 0
+            or any(entry[key] != value for key, value in record.items())):
+        raise ValueError(f"Invalid bounded Stage 0 worker evidence at {path}")
+    with log.open(encoding="utf-8") as stream:
+        if json.loads(stream.readline())["gpu_uuid"] != uuid:
+            raise ValueError(f"Bounded Stage 0 launch GPU differs at {path}")
+    peak = full_peak_mib(record, sampled)
+    if peak != entry["full_peak_mib"] or not 0 < peak <= SESSION_MIB:
+        raise ValueError(f"Invalid bounded Stage 0 full-process residency at {path}")
+    return record, peak
+
+
+def bounded_summary(entries, devices):
+    missing = set(jobs_for_stage(0))
+    footprints, per_dataset = {}, {}
+    for entry in entries:
+        job = Job(**entry["job"], mode=entry["worker_mode"])
+        if job not in missing:
+            raise ValueError(f"Unexpected or duplicate bounded Stage 0 job {job}")
+        item, peak = checked_bounded_worker(job, entry, devices)
+        missing.remove(job)
+        footprints[job.kind] = max(footprints.get(job.kind, 0), peak)
+        if job.mode == "bench":
+            fit_rows, eval_rows = ROWS[job.dataset, job.split_protocol]
+            epoch = (fit_rows / item["train_rows_per_second"] + 2 * eval_rows / item["validation_rows_per_second"]
+                     + item["metric_seconds"] + item["logging_seconds"])
+            per_dataset[job.dataset] = item["setup_seconds"] + epoch * 50
+    if missing:
+        raise ValueError("Stage 0 receipt lacks required benchmarks or CUDA smokes")
+    serial = sum(per_dataset[job.dataset] for job in jobs_for_stage(1))
+    return (
+        {dataset: {arm: footprints[dataset, arm] for arm in FAMILIES} for dataset in DATA_HASHES},
+        {"per_run_seconds_by_dataset": per_dataset, "serial_gpu_seconds": serial,
+         "balanced_seconds": serial / len(devices),
+         "assumptions": "Stage 0 primary rate applied to each same-dataset arm; "
+                        "one worker per card for the balanced estimate."},
+    )
+
+
+def checked_preflight(evidence, fingerprint, cards):
+    devices = evidence["devices"]
+    if (evidence["status"] != "PASS" or evidence["source_id"] != fingerprint
+            or evidence["test_access_count"] != 0 or evidence["python"] != str(PYTHON)
+            or set(devices) != cards.keys()):
+        raise ValueError("Stage 0 receipt source or device identity differs")
+    for check in (evidence["cpu_pytest"], evidence["cuda_deterministic_pytest"]):
+        if check["exit_code"] != 0 or not Path(check["path"]).is_file():
+            raise ValueError("Stage 0 receipt lacks a passing pytest check")
+    for uuid, device in devices.items():
+        probe = device["probe"]
+        lines = Path(probe["path"]).read_text().splitlines()
+        measured = json.loads(lines[-1]) if len(lines) >= 2 else {}
+        if (probe["exit_code"] != 0 or not measured or json.loads(lines[0])["gpu_uuid"] != uuid
+                or {key: value for key, value in device.items() if key != "probe"} != measured
+                or device["name"] != cards[uuid]["name"]
+                or not 0 < device["usable_mib"] <= cards[uuid]["total_mib"]):
+            raise ValueError(f"Invalid CUDA capacity evidence for {uuid}")
+    footprints, eta = bounded_summary(evidence["bounded_workers"], devices)
+    if evidence["footprints_mib"] != footprints or evidence["stage1_eta"] != eta:
+        raise ValueError("Stage 0 footprint or timing summary differs from the bounded evidence")
 
 
 CUDA_PROBE = """
@@ -455,7 +561,7 @@ print(json.dumps(dict(name=properties.name, usable_mib=properties.total_memory /
 """
 
 
-def preflight(sup, fingerprint, cards, ram):
+def preflight(sup, fingerprint, cards, ram, reason=None):
     cpu = sup.check("cpu-pytest", ["-m", "pytest", "-q", "-p", "no:cacheprovider",
                                    "common/tests", "scheme_1/tests"])
     devices = {}
@@ -475,6 +581,7 @@ def preflight(sup, fingerprint, cards, ram):
     footprints = {}
     pending = jobs_for_stage(0)
     bounded = []
+    observed_peaks = {}
     inputs = {"source_id": fingerprint, "gpu_uuids": sorted(cards)}
     for directory in sorted(sup.directory.parent.glob("stage0-*")):
         metadata = directory / "preflight-inputs.json"
@@ -485,27 +592,30 @@ def preflight(sup, fingerprint, cards, ram):
             if not line.endswith("\n"):
                 continue
             entry = json.loads(line)
+            if entry["event"] == "failed":
+                observed_peaks[entry["log"]] = entry["full_peak_mib"]
             if entry["event"] != "completed":
                 continue
             job = Job(**entry["job"], mode=entry["worker_mode"])
             if job in pending:
-                checked_smoke(job, Path(entry["output"]))
-                footprints[job.kind] = max(footprints.get(job.kind, 0), entry["full_peak_mib"])
+                try:
+                    _, peak = checked_bounded_worker(job, entry, devices)
+                except RECEIPT_ERRORS:
+                    continue
+                footprints[job.kind] = max(footprints.get(job.kind, 0), peak)
                 bounded.append(entry)
                 pending.remove(job)
     write_json(sup.directory / "preflight-inputs.json", inputs)
-    bounded.extend(sup.supervise(pending, footprints, {}, None))
-    stage1 = jobs_for_stage(1)
-    per_dataset = {}
-    for item in bounded:
-        if item["worker_mode"] != "bench":
-            continue
-        key = item["job"]["dataset"], item["job"]["split_protocol"]
-        fit_rows, eval_rows = ROWS[key]
-        epoch = (fit_rows / item["train_rows_per_second"] + 2 * eval_rows / item["validation_rows_per_second"]
-                 + item["metric_seconds"] + item["logging_seconds"])
-        per_dataset[key[0]] = item["setup_seconds"] + epoch * 50
-    serial_seconds = sum(per_dataset[j.dataset] for j in stage1)
+    usable = {uuid: device["usable_mib"] for uuid, device in devices.items()}
+    demands = {job: demand for job in pending if (demand := previous_oom(job, observed_peaks))}
+    if demands:
+        if not reason:
+            raise RuntimeError("Supply --attempt-reason for a fresh Stage 0 attempt after CUDA OOM")
+        sup.event("physical_fit_required", cuda_usable_mib=usable, measured_oom_demand_mib=[
+            {**job.row(), "worker_mode": job.mode, "demand_mib": demand} for job, demand in demands.items()
+        ])
+    bounded.extend(sup.supervise(pending, footprints, usable, reason, demands))
+    footprints, eta = bounded_summary(bounded, devices)
     receipt = {
         "status": "PASS", "source_id": fingerprint, "test_access_count": 0, "python": str(PYTHON),
         "cpu_pytest": cpu, "cuda_deterministic_pytest": deterministic, "devices": devices,
@@ -516,13 +626,7 @@ def preflight(sup, fingerprint, cards, ram):
         "enforcement": {"current_gpu_memory_below": .85, "current_gpu_power_below": .85,
                         "current_host_ram_below": .90, "session_pid_mib_per_gpu": SESSION_MIB,
                         "startup_resample": True, "events": str(sup.directory / "events.jsonl")},
-        "footprints_mib": {dataset: {arm: footprints[dataset, arm] for arm in FAMILIES}
-                           for dataset in DATA_HASHES},
-        "stage1_eta": {"per_run_seconds_by_dataset": per_dataset,
-                       "serial_gpu_seconds": serial_seconds,
-                       "balanced_seconds": serial_seconds / len(devices),
-                       "assumptions": "Stage 0 primary rate applied to each same-dataset arm; "
-                                      "one worker per card for the balanced estimate."},
+        "footprints_mib": footprints, "stage1_eta": eta,
     }
     sup.check_stop()
     if source_id() != fingerprint:
@@ -532,7 +636,7 @@ def preflight(sup, fingerprint, cards, ram):
 
 
 def formal_roster(sup, stage, reason):
-    from .tournament import audit_row
+    from .tournament import _load_routing, _panels, _receipt, audit_row
 
     jobs = jobs_for_stage(stage)
     previous = []
@@ -541,12 +645,13 @@ def formal_roster(sup, stage, reason):
         route = read_json(route) if route.is_file() else {}
         if route.get("status") != "ADVANCE":
             raise RuntimeError("Stage 2 requires the Stage 1 ADVANCE routing receipt")
-        previous = [audit_row(job.row()) for job in jobs_for_stage(1)]
-        registered = {(item["path"], item["trajectory_id"]): item["endpoints"] for item in route["runs"]}
-        for run in previous:
-            endpoints = {key: run.endpoint(key) for key in ("selected", "e10", "e50")}
-            if registered.get((str(run.path), run.identity["trajectory_id"])) != endpoints:
-                raise RuntimeError("Stage 1 ADVANCE receipt differs from the currently audited trajectories")
+        panels, issues = _panels(job.row() for job in jobs_for_stage(1))
+        current, _, _ = _receipt(1, _load_routing(), panels, issues)
+        if current["status"] != "ADVANCE":
+            raise RuntimeError(f"Stage 2 requires current Stage 1 ADVANCE. Replay returned {current['status']}")
+        if current != route:
+            raise RuntimeError("Stage 1 ADVANCE receipt differs from the current replay")
+        previous = [run for panel in panels.values() for run in panel.values()]
     pending, reused = [], []
     for job in jobs:
         try:
@@ -593,7 +698,7 @@ def stage2_eta(pending, previous, gpu_count):
 def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("stage", choices=("stage0", "stage1", "stage2"))
-    parser.add_argument("--attempt-reason", help="Recorded reason for a fresh formal attempt")
+    parser.add_argument("--attempt-reason", help="Recorded reason for a fresh attempt")
     args = parser.parse_args(argv)
     if Path(sys.executable).resolve() != PYTHON.resolve():
         parser.error(f"Use {PYTHON} -B")
@@ -614,16 +719,18 @@ def main(argv=None):
             sup.check_stop()
             fingerprint = source_id()
             cards, ram = sample()
-            evidence = read_json(PREFLIGHT) if PREFLIGHT.is_file() else None
-            valid = (evidence and evidence["status"] == "PASS" and evidence["source_id"] == fingerprint
-                     and evidence["devices"].keys() == cards.keys())
+            try:
+                evidence = read_json(PREFLIGHT)
+                checked_preflight(evidence, fingerprint, cards)
+            except RECEIPT_ERRORS as error:
+                if stage != 0:
+                    raise RuntimeError(f"Complete reviewed Stage 0 for the current sources and GPUs: {error}") from error
+                evidence = None
             if stage == 0:
-                if not valid:
-                    preflight(sup, fingerprint, cards, ram)
+                if evidence is None:
+                    preflight(sup, fingerprint, cards, ram, args.attempt_reason)
                 receipt["preflight"] = str(PREFLIGHT)
             else:
-                if not valid:
-                    raise RuntimeError("Complete reviewed Stage 0 for the current sources and GPU UUIDs first")
                 pending, reused, previous = formal_roster(sup, stage, args.attempt_reason)
                 receipt["audited_existing"] = reused
                 receipt["queue"] = [job.row() for job in pending]

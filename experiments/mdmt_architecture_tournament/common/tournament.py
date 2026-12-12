@@ -207,6 +207,9 @@ def _validation_matches(csv_payload, records):
 
 
 def _audit_epochs(path, manifest):
+    epoch_files = [f"epoch_{epoch:03d}.json" for epoch in range(1, EPOCHS + 1)]
+    _require({item.name for item in path.glob("epoch_*.json")} == set(epoch_files),
+             f"Expected the exact {EPOCHS}-file epoch set")
     orders = _order_hashes(manifest["dataset"], manifest["split_protocol"], manifest["seed"])
     fit_rows = manifest["fit_rows"]
     fit_labels = sum(support["rows"] for support in manifest["supports"]["fit"].values())
@@ -221,8 +224,8 @@ def _audit_epochs(path, manifest):
         "hypergate_wd": {"loss", "predictive", "domain_aux", "task_aux"},
     }[manifest["family"]]
     records, streak = [], {}
-    for epoch, order in enumerate(orders, 1):
-        record = _json(path / f"epoch_{epoch:03d}.json")
+    for epoch, (name, order) in enumerate(zip(epoch_files, orders, strict=True), 1):
+        record = _json(path / name)
         _require(record["epoch"] == epoch and record["epoch_row_order_hash"] == order,
                  f"Epoch {epoch} row identity differs")
         for view in _VIEWS:
@@ -237,9 +240,14 @@ def _audit_epochs(path, manifest):
                  f"Epoch {epoch} has an invalid training objective")
         _require(all(_finite(train[key]) for key in ("grad_norm_pre_mean", "grad_norm_post_mean")),
                  f"Epoch {epoch} has an invalid gradient norm")
-        _require(record["timing"]["eval_rows"] == 2 * manifest["eval_rows"]
-                 and all(_finite(value) for value in record["timing"].values())
-                 and all(_finite(value) for value in record["memory"].values()),
+        timing, memory = record["timing"], record["memory"]
+        _require(isinstance(timing, dict) and isinstance(memory, dict)
+                 and timing.keys() >= {"eval_rows", "train_seconds", "eval_seconds", "metric_seconds", "wall_seconds"}
+                 and timing["eval_rows"] == 2 * manifest["eval_rows"]
+                 and all(_finite(value) for value in timing.values())
+                 and memory.keys() >= {"peak_cuda_allocated_bytes", "peak_cuda_reserved_bytes",
+                                       "current_cuda_reserved_bytes", "nvml_process_bytes"}
+                 and all(type(value) is int and value > 0 for value in memory.values()),
                  f"Epoch {epoch} has invalid runtime scalars")
         sums = record["diagnostics"].get("sums", {})
         _require(bool(sums) == (manifest["family"] == "scheme_1") and all(_finite(v) for v in sums.values()),

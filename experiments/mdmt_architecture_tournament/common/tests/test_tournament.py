@@ -6,7 +6,7 @@ from types import SimpleNamespace
 import numpy as np
 import pytest
 
-from common import atomic_io, config, tournament
+from common import atomic_io, config, dispatch, tournament
 from common.config import BASELINES, PRIMARY, SEEDS
 from common.worker import _diagnostics, _finish, _hash_json
 
@@ -98,6 +98,38 @@ def test_stage1_cell_boundary_is_strict(monkeypatch):
     assert receipt["datasets"]["kuairand"]["checks"]["matched_control_cells"] is False
 
 
+def test_stage2_dispatch_requires_matching_current_stage1_advance(monkeypatch, tmp_path):
+    monkeypatch.setattr(dispatch, "REPORT_ROOT", tmp_path)
+    monkeypatch.setattr(tournament, "audit_row", lambda row: _screening_run(row))
+    matrix, routing = tournament.load_matrix(), tournament._load_routing()
+    receipt, _, _ = tournament.replay(1, matrix, routing)
+    route = tmp_path / "stage_1_screening_summary.json"
+    dispatch.write_json(route, receipt)
+    sup = dispatch.Supervisor(tmp_path, -1)
+    assert [len(items) for items in dispatch.formal_roster(sup, 2, None)] == [0, 30, 40]
+
+    receipt["runs"][0]["trajectory_id"] = "stale"
+    dispatch.write_json(route, receipt)
+    with pytest.raises(RuntimeError, match="differs from the current replay"):
+        dispatch.formal_roster(sup, 2, None)
+
+    receipt, _, _ = tournament.replay(1, matrix, routing)
+    dispatch.write_json(route, receipt)
+    monkeypatch.setattr(tournament, "audit_row", lambda row: _screening_run(
+        row, collapse=row["stage"] == 1 and row["arm"] == PRIMARY and row["seed"] == 2026,
+    ))
+    collapsed, _, _ = tournament.replay(1, matrix, routing)
+    assert collapsed["runs"] == receipt["runs"]
+    with pytest.raises(RuntimeError, match="Replay returned STOP"):
+        dispatch.formal_roster(sup, 2, None)
+
+    monkeypatch.setattr(tournament, "audit_row", lambda row: _screening_run(row))
+    routing["stage1_gates"]["both_datasets_mean_delta_vs_matched_control_min"] = 0.003
+    monkeypatch.setattr(tournament, "_load_routing", lambda: routing)
+    with pytest.raises(RuntimeError, match="Replay returned STOP"):
+        dispatch.formal_roster(sup, 2, None)
+
+
 def test_stage2_formal_panel_completes_with_ml_published_unavailable(monkeypatch):
     def audited(row):
         if row["stage"] == 1:
@@ -185,7 +217,9 @@ def test_physical_success_receipt_and_exact_online_replay(monkeypatch, tmp_path)
             train=dict(rows=6, valid_labels=10, tail_rows=6, updates=1, forwards=1, backwards=1, ema_updates=1,
                        clipped_updates=0, clip_fraction=0.0, objectives=dict(loss=1, main=0.5, aux=0.5),
                        grad_norm_pre_mean=1, grad_norm_post_mean=1),
-            timing={"eval_rows": 12}, memory={"peak_cuda_allocated_bytes": 0},
+            timing=dict(eval_rows=12, train_seconds=1, eval_seconds=1, metric_seconds=1, wall_seconds=4),
+            memory=dict(peak_cuda_allocated_bytes=1, peak_cuda_reserved_bytes=2,
+                        current_cuda_reserved_bytes=2, nvml_process_bytes=3),
             diagnostics=diagnostics, alerts=flags, unexpected_collapse=collapse,
         )
         atomic_io.write_json(path / f"epoch_{epoch:03d}.json", record)
@@ -196,6 +230,22 @@ def test_physical_success_receipt_and_exact_online_replay(monkeypatch, tmp_path)
     assert run.endpoint("selected")["ema"]["macro_auc"] == 0.68
     carry = {**row, "stage": 2, "reuse_stage1": True}
     assert tournament.audit_row(carry).identity["trajectory_id"] == run.identity["trajectory_id"]
+
+    extra = path / "epoch_051.json"
+    extra.write_text("{}")
+    with pytest.raises(ValueError, match="exact 50-file epoch set"):
+        tournament.audit_row(row)
+    extra.unlink()
+    epoch3 = path / "epoch_003.json"
+    epoch3.unlink()
+    with pytest.raises(ValueError, match="exact 50-file epoch set"):
+        tournament.audit_row(row)
+    for group, key in (("timing", "train_seconds"), ("memory", "nvml_process_bytes")):
+        incomplete = {**records[2], group: {k: v for k, v in records[2][group].items() if k != key}}
+        atomic_io.write_json(epoch3, incomplete)
+        with pytest.raises(ValueError, match="Epoch 3 has invalid runtime scalars"):
+            tournament.audit_row(row)
+    atomic_io.write_json(epoch3, records[2])
 
     receipt_path = path / "_SUCCESS.json"
     receipt = json.loads(receipt_path.read_text())
