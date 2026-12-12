@@ -1,3 +1,5 @@
+import csv
+import json
 from pathlib import Path
 
 import pytest
@@ -98,6 +100,35 @@ def test_uniform_router_entropy_is_expected():
     assert decision is True
     assert alerts[0]["expected"] is True and alerts[0]["unexpected_collapse"] is False
     assert records[0]["epochs"][0]["validation_online_d0t1_member_cosine"] is None
+
+
+def test_replay_writes_trajectory_alert_and_decision(tmp_path, monkeypatch):
+    identity = {"split_protocol": routing.OFFICIAL, "trajectory_id": "uniform-trajectory"}
+    epochs = ({
+        "epoch": 3, "alerts": [{"code": "ROUTER_ENTROPY", "expected": True}],
+        "unexpected_collapse": False,
+    },)
+    run = routing.Run(identity, epochs, tmp_path / "attempt1", 1,
+                      artifact_hashes={"epoch_003.json": "digest"})
+    panels = {("movielens", NO_ROUTER): {SEEDS[0]: run}}
+    receipt = {"stage": 2, "status": "CONFIRMED", "execution_status": "COMPLETE"}
+    monkeypatch.setattr(routing, "load_matrix", lambda: {})
+    monkeypatch.setattr(routing, "_load_routing", lambda: {})
+    monkeypatch.setattr(routing, "REPORT_ROOT", tmp_path)
+    monkeypatch.setattr(routing, "_TOURNAMENT_ROOT", tmp_path)
+    monkeypatch.setattr(routing, "replay", lambda stage, *_: (receipt, [], routing._alerts(stage, panels)))
+
+    assert routing.main(["--stage", "2"]) == 0
+    with (tmp_path / "diagnostic_alerts.csv").open(newline="") as stream:
+        rows = list(csv.DictReader(stream))
+    assert rows == [{
+        "stage": "2", "dataset": "movielens", "arm": NO_ROUTER, "seed": str(SEEDS[0]),
+        "split_protocol": routing.OFFICIAL, "trajectory_id": "uniform-trajectory", "reused_stage1": "False",
+        "scope": "trajectory", "epoch": "3", "code": "ROUTER_ENTROPY",
+        "expected": "True", "unexpected_collapse": "False", "details": "",
+    }]
+    for name in ("stage_2_confirmation_summary.json", "final_decision.json"):
+        assert json.loads((tmp_path / name).read_text()) == receipt
 
 
 def test_stage_thresholds_have_different_cell_inequalities():

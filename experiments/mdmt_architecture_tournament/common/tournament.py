@@ -51,6 +51,7 @@ _PAIR_KEYS = (
 )
 _CONFIG_ID_EXCLUSIONS = {"stage", "output", "device", "attempt_reason"}
 _RECORD_ERRORS = (OSError, ValueError, KeyError, TypeError, ArithmeticError, csv.Error)
+_TIMING_PHASES = ("train_seconds", "eval_seconds", "metric_seconds")
 
 
 @dataclass(frozen=True)
@@ -353,8 +354,10 @@ def _audit_epochs(payloads, manifest):
                  f"Epoch {epoch} has an invalid training objective")
         _require(all(_finite(train[key]) for key in ("grad_norm_pre_mean", "grad_norm_post_mean")),
                  f"Epoch {epoch} has an invalid gradient norm")
-        _require(record["timing"]["eval_rows"] == 2 * manifest["eval_rows"]
-                 and all(_finite(value) for value in record["timing"].values())
+        timing = record["timing"]
+        _require(isinstance(timing, dict) and timing.keys() >= {"eval_rows", "wall_seconds", *_TIMING_PHASES}
+                 and timing["eval_rows"] == 2 * manifest["eval_rows"]
+                 and all(_finite(value) for value in timing.values())
                  and all(_finite(value) for value in record["memory"].values()),
                  f"Epoch {epoch} has invalid runtime scalars")
         if manifest["family"] == "scheme_2":
@@ -643,6 +646,20 @@ def _archive_panels(routing):
     return panels, archive_status
 
 
+def _timing_totals(run):
+    epochs = [record["timing"] for record in run.epochs]
+    return {
+        "fit_rows": run.identity["fit_rows"],
+        "eval_rows": run.identity["eval_rows"],
+        "train_seconds": sum(timing["train_seconds"] for timing in epochs),
+        "validation_seconds": sum(timing["eval_seconds"] + timing["metric_seconds"] for timing in epochs),
+        "overhead_seconds": sum(
+            max(0.0, timing["wall_seconds"] - sum(timing[key] for key in _TIMING_PHASES))
+            for timing in epochs
+        ),
+    }
+
+
 def _summarize_runs(panels):
     # Include archive record provenance and the identical trajectory ID of every carry-forward.
     return [
@@ -659,6 +676,8 @@ def _summarize_runs(panels):
             "import_source": str(run.import_source) if run.import_source else None,
             "artifact_hashes": run.artifact_hashes,
             "endpoints": {endpoint: run.endpoint(endpoint) for endpoint in _ENDPOINTS},
+            **({"timing": _timing_totals(run)}
+               if identity.get("stage") == 1 and identity["arm"] in (PRIMARY, CONTROL) else {}),
         }
         for panel in panels.values() for run in panel.values() for identity in (run.identity,)
     ]
@@ -669,10 +688,7 @@ def _alerts(stage, panels):
         {
             "stage": stage, "dataset": dataset, "arm": arm, "seed": seed,
             "split_protocol": run.identity["split_protocol"], "trajectory_id": run.identity["trajectory_id"],
-            "reused_stage1": run.reused_stage1,
-            "carry_forward_from_stage": 1 if run.reused_stage1 else None,
-            "import_source": str(run.import_source) if run.import_source else None,
-            "artifact_hashes": run.artifact_hashes, "epoch": epoch["epoch"],
+            "reused_stage1": run.reused_stage1, "scope": "trajectory", "epoch": epoch["epoch"],
             "code": alert["code"], "expected": alert["expected"],
             "unexpected_collapse": epoch["unexpected_collapse"],
         }

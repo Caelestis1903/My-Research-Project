@@ -393,18 +393,18 @@ def audited_preflight():
 
 
 def formal_queue(stage, matrix, footprints, reason):
+    stage1_receipt = None
     previous, by_path = {}, {}
     if stage == 2:
         if tournament.main(["--stage", "1"]):
             raise RuntimeError("Stage 2 requires a complete current Stage 1 replay")
         path = REPORT_ROOT / "stage_1_screening_summary.json"
-        receipt = read_json(path) if path.is_file() else {}
-        if (receipt.get("status"), receipt.get("execution_status"), receipt.get("scheme"), receipt.get("stage")) != (
-            "ADVANCE", "COMPLETE", "scheme_2", 1,
-        ):
+        stage1_receipt = read_json(path) if path.is_file() else {}
+        identity = tuple(stage1_receipt.get(key) for key in ("status", "execution_status", "scheme", "stage"))
+        if identity != ("ADVANCE", "COMPLETE", "scheme_2", 1):
             raise RuntimeError("Stage 2 requires the Scheme 2 Stage 1 ADVANCE receipt")
         previous = {(row["dataset"], row["arm"], row["seed"]): row for row in matrix["stage1"]}
-        by_path = {item["path"]: item for item in receipt["runs"]}
+        by_path = {item["path"]: item for item in stage1_receipt["runs"]}
     pending, reused = [], []
     for row in matrix[f"stage{stage}"]:
         if row["import_shared"]:
@@ -427,7 +427,31 @@ def formal_queue(stage, matrix, footprints, reason):
         footprints[job.kind] = max(footprints[job.kind], *(full_peak_mib(epoch["memory"]) for epoch in run.epochs))
         reused.append(dict(row=row, path=str(run.path), trajectory_id=run.identity["trajectory_id"],
                            reused_stage1=run.reused_stage1))
-    return pending, reused
+    return pending, reused, stage1_receipt
+
+
+def stage2_queue_estimate(pending, stage1_runs):
+    measured = {(run["dataset"], run["arm"], run["seed"]): run for run in stage1_runs}
+    by_dataset = {dataset: {"stage2_new_gpu_seconds": 0.0} for dataset in DATA_HASHES}
+    runs = []
+    for job in pending:
+        dataset, arm = job.kind
+        seed = job.row["seed"]
+        source_arm = PRIMARY if arm == NO_ROUTER else arm
+        source = measured[dataset, source_arm, seed]
+        timing = source["timing"]
+        target = tournament._bundle(dataset, job.row["split_protocol"])
+        seconds = (
+            timing["train_seconds"] * len(target.fit.indices) / timing["fit_rows"]
+            + timing["validation_seconds"] * len(target.evaluation.indices) / timing["eval_rows"]
+            + timing["overhead_seconds"]
+        )
+        by_dataset[dataset]["stage2_new_gpu_seconds"] += seconds
+        runs.append(dict(dataset=dataset, arm=arm, seed=seed, source_arm=source_arm,
+                         source_trajectory_id=source["trajectory_id"], gpu_seconds=seconds))
+    serial = sum(run["gpu_seconds"] for run in runs)
+    return dict(source_stage=1, by_dataset=by_dataset, runs=runs, stage2_new_gpu_seconds=serial,
+                balanced_two_gpu_wall_seconds=serial / 2)
 
 
 def main(argv=None):
@@ -469,10 +493,15 @@ def main(argv=None):
                 footprints = {(dataset, arm): max(peaks[dataset, arm, "smoke"],
                                                   peaks[dataset, PRIMARY, "benchmark"])
                               for dataset in DATA_HASHES for arm in (PRIMARY, CONTROL, NO_ROUTER)}
-                pending, reused = formal_queue(stage, tournament.load_matrix(), footprints, args.attempt_reason)
+                pending, reused, stage1_receipt = formal_queue(
+                    stage, tournament.load_matrix(), footprints, args.attempt_reason,
+                )
+                estimate = (stage2_queue_estimate(pending, stage1_receipt["runs"]) if stage == 2
+                            else evidence["queue_estimate"])
                 receipt.update(queue=[job.row for job in pending], audited_existing=reused,
-                               queue_estimate=evidence["queue_estimate"])
-                supervisor.event("queue", stage=stage, pending=len(pending), audited_existing=len(reused))
+                               queue_estimate=estimate)
+                supervisor.event("queue", stage=stage, pending=len(pending), audited_existing=len(reused),
+                                 queue_estimate=estimate)
                 receipt["completed"] = supervisor.supervise(pending, footprints, args.attempt_reason)
             supervisor.check_stop()
         except Stopped as error:

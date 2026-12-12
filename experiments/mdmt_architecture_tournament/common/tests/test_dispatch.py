@@ -100,8 +100,9 @@ def test_formal_queue_excludes_shared_and_audits_carry_forwards(tmp_path, monkey
     monkeypatch.setattr(d.tournament, "audit_row", audit)
     monkeypatch.setattr(d.tournament, "_carry", carry)
     footprints = {job.kind: 300 for job in d.stage0_jobs()}
-    queue, existing = d.formal_queue(1, matrix, footprints, None)
+    queue, existing, stage1 = d.formal_queue(1, matrix, footprints, None)
     assert len(queue) == len(existing) == 10
+    assert stage1 is None
     assert {job.row["seed"] for job in queue} == set(d.SEEDS)
     assert all(not record["reused_stage1"] for record in existing)
     with pytest.raises(RuntimeError, match="ADVANCE"):
@@ -115,8 +116,9 @@ def test_formal_queue_excludes_shared_and_audits_carry_forwards(tmp_path, monkey
             receipt["runs"].append(dict(path=str(result.path), trajectory_id=result.identity["trajectory_id"],
                                         artifact_hashes=result.artifact_hashes))
     receipt_path.write_text(json.dumps(receipt))
-    queue, existing = d.formal_queue(2, matrix, footprints, None)
+    queue, existing, stage1 = d.formal_queue(2, matrix, footprints, None)
     assert len(queue) == 20 and len(existing) == 10
+    assert stage1 == receipt
     assert all(record["reused_stage1"] for record in existing)
     assert {job.kind for job in queue} == {
         ("kuairand", d.PRIMARY), ("kuairand", d.CONTROL), ("kuairand", d.NO_ROUTER), ("movielens", d.NO_ROUTER),
@@ -129,6 +131,59 @@ def test_formal_queue_excludes_shared_and_audits_carry_forwards(tmp_path, monkey
     monkeypatch.setattr(d.tournament, "main", lambda _args: 1)
     with pytest.raises(RuntimeError, match="complete current Stage 1 replay"):
         d.formal_queue(2, matrix, footprints, None)
+
+
+def test_stage2_dispatch_records_measured_pending_queue_before_launch(tmp_path, monkeypatch):
+    monkeypatch.setattr(d, "REPORT_ROOT", tmp_path)
+    monkeypatch.setattr(d, "STOP_FILES", ())
+    records = [dict(dataset=job.row["dataset"], arm=job.row["arm"], mode=job.mode)
+               for job in d.stage0_jobs()]
+    evidence = {"records": records, "queue_estimate": {"stage2_new_gpu_seconds": 999}}
+    monkeypatch.setattr(d, "audited_preflight", lambda: evidence)
+    monkeypatch.setattr(d, "full_peak_mib", lambda _: 300)
+
+    def target(dataset, protocol):
+        assert protocol == d.OFFICIAL
+        fit_rows, eval_rows = (200, 30) if dataset == "kuairand" else (100, 10)
+        return SimpleNamespace(fit=SimpleNamespace(indices=range(fit_rows)),
+                               evaluation=SimpleNamespace(indices=range(eval_rows)))
+
+    monkeypatch.setattr(d.tournament, "_bundle", target)
+    matrix = d.tournament.load_matrix()
+    roster = [
+        ("kuairand", d.PRIMARY, 2022), ("kuairand", d.CONTROL, 2023),
+        ("kuairand", d.NO_ROUTER, 2023), ("movielens", d.NO_ROUTER, 2022),
+    ]
+    pending = [d.Job(row) for row in matrix["stage2"] if (row["dataset"], row["arm"], row["seed"]) in roster]
+    stage1_panels = {}
+    for (dataset, arm, seed), seconds in zip(
+        [roster[0], roster[1], ("kuairand", d.PRIMARY, 2023), ("movielens", d.PRIMARY, 2022)],
+        (10, 30, 20, 40), strict=True,
+    ):
+        identity = dict.fromkeys((*d.tournament._PAIR_KEYS, "source_id", "config_id", "initial_state_hash"))
+        identity.update(dataset=dataset, arm=arm, seed=seed, stage=1, trajectory_id=f"{dataset}-{arm}-{seed}",
+                        fit_rows=100, eval_rows=10)
+        timing = dict(train_seconds=seconds, eval_seconds=2, metric_seconds=3, wall_seconds=seconds + 9)
+        epochs = tuple(dict(epoch=epoch, timing=timing, online={}, ema={}) for epoch in range(1, 51))
+        stage1_panels.setdefault((dataset, arm), {})[seed] = d.tournament.Run(identity, epochs, tmp_path, 1)
+    stage1_receipt = {"runs": d.tournament._summarize_runs(stage1_panels)}
+    monkeypatch.setattr(d, "formal_queue", lambda *_: (pending, [], stage1_receipt))
+
+    def supervise(supervisor, jobs, *_):
+        assert jobs == pending
+        event = json.loads((supervisor.directory / "events.jsonl").read_text().splitlines()[-1])
+        estimate = event["queue_estimate"]
+        assert estimate["source_stage"] == 1
+        assert [run["gpu_seconds"] for run in estimate["runs"]] == [1950, 3950, 2950, 2450]
+        assert estimate["runs"][2]["source_trajectory_id"] == f"kuairand-{d.PRIMARY}-2023"
+        assert estimate["stage2_new_gpu_seconds"] == 11300
+        assert estimate["balanced_two_gpu_wall_seconds"] == 5650
+        return []
+
+    monkeypatch.setattr(d.Supervisor, "supervise", supervise)
+    assert d.main(["stage2"]) == 0
+    receipt, = (tmp_path / "dispatch").glob("stage2-*/dispatch.json")
+    assert d.read_json(receipt)["queue_estimate"]["stage2_new_gpu_seconds"] == 11300
 
 
 def test_supervisor_fills_the_eligible_card_from_live_samples(tmp_path, monkeypatch):
