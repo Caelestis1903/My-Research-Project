@@ -405,7 +405,6 @@ class Supervisor:
 
 
 def stage0(supervisor, reason):
-    supervisor.check("cpu-pytest", ["-m", "pytest", "-q", "-p", "no:cacheprovider", "common/tests", "scheme_3/tests"])
     pending = []
     for job in stage0_jobs():
         try:
@@ -425,6 +424,11 @@ def audited_preflight():
     if tournament.main(["--stage", "0"]):
         raise RuntimeError(f"Stage 0 preflight is incomplete. See {path}")
     return read_json(path)
+
+
+def blocked_preflight(reason):
+    return dict(stage=0, scheme="scheme_3", status="BLOCKED_PREFLIGHT", execution_status="INCOMPLETE",
+                issues=[{"mode": "dispatch", "details": reason}])
 
 
 def formal_queue(stage, matrix, footprints, reason):
@@ -512,12 +516,27 @@ def main(argv=None):
         supervisor = Supervisor(directory, lock)
         handlers = {sig: signal.signal(sig, supervisor.on_signal) for sig in (signal.SIGINT, signal.SIGTERM)}
         receipt = dict(stage=stage, status="COMPLETE", events=str(directory / "events.jsonl"))
+        preflight = None
+        preflight_path = REPORT_ROOT / "stage_0_preflight.json"
+        if stage == 0:
+            tournament._write_json(preflight_path, blocked_preflight(f"Stage 0 dispatch in progress at {directory}"))
         try:
             supervisor.check_stop()
             if stage == 0:
+                source_id = tournament._cpu_preflight_source_id()
+                log = supervisor.check("cpu-pytest", [
+                    "-m", "pytest", "-q", "-p", "no:cacheprovider", "common/tests", "scheme_3/tests",
+                ])
+                if source_id != tournament._cpu_preflight_source_id():
+                    raise RuntimeError("Stage 0 CPU suite source changed during execution")
+                receipt["cpu_pytest"] = dict(status="PASS", source_id=source_id,
+                                             log_sha256=tournament._evidence_sha256(log))
                 receipt["completed"] = stage0(supervisor, args.attempt_reason)
                 supervisor.check_stop()
-                receipt["preflight"] = audited_preflight()
+                preflight = tournament.preflight(tournament.load_matrix(), tournament._load_routing(),
+                                                 current_dispatch=(directory, receipt))
+                if preflight["status"] != "READY":
+                    raise RuntimeError(f"Stage 0 preflight is incomplete. See {preflight_path}")
             else:
                 evidence = audited_preflight()
                 peaks = {(record["dataset"], record["arm"], record["mode"]): full_peak_mib(record)
@@ -541,7 +560,13 @@ def main(argv=None):
             receipt.update(status="USER_STOPPED", reason=str(error), completed=supervisor.completed)
         except (Exception, SystemExit) as error:
             receipt.update(status="PAUSED", reason=str(error), completed=supervisor.completed)
+        if stage == 0:
+            if preflight is None or (preflight["status"] == "READY" and receipt["status"] != "COMPLETE"):
+                preflight = blocked_preflight(receipt["reason"])
+            receipt["preflight"] = preflight
         tournament._write_json(directory / "dispatch.json", receipt)
+        if stage == 0:
+            tournament._write_json(preflight_path, preflight)
         supervisor.event("closure", status=receipt["status"], reason=receipt.get("reason"), receipt=str(directory))
         return {"COMPLETE": 0, "USER_STOPPED": 130, "PAUSED": 1}[receipt["status"]]
     finally:

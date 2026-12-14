@@ -1042,7 +1042,45 @@ def _preflight_record(dataset, arm, mode):
     raise ValueError(f"No CUDA {mode} receipt for {dataset} {arm}")
 
 
-def preflight(matrix, routing):
+def _cpu_preflight_source_id():
+    files = [SUITE_ROOT / name for name in (
+        "common/baseline_lock.json", "scheme_3/config.yaml",
+        "tournament/run_matrix.json", "tournament/tournament_routing.json",
+    )]
+    for package in ("common", "scheme_3"):
+        root = SUITE_ROOT / package
+        files.extend(root.glob("*.py"))
+        files.extend((root / "examples").glob("*.py"))
+        files.extend((root / "tests").rglob("*.py"))
+    return _hash_json({str(path.relative_to(SUITE_ROOT)): _evidence_sha256(path) for path in files})
+
+
+def _evidence_sha256(path):
+    return hashlib.sha256(_read(path)).hexdigest()
+
+
+def _audit_cpu_preflight(current_dispatch):
+    if current_dispatch is None:
+        # An unfinished attempt supersedes any earlier pass.
+        attempts = (REPORT_ROOT / "dispatch").glob("stage0-*")
+        directory = max(attempts, key=lambda path: path.stat().st_mtime_ns, default=None)
+        _require(directory is not None, "Stage 0 dispatch is missing")
+        receipt = _json(directory / "dispatch.json")
+    else:
+        directory, receipt = current_dispatch
+    _require(isinstance(receipt, dict) and receipt.get("stage") == 0 and receipt.get("status") == "COMPLETE",
+             f"Stage 0 dispatch is incomplete. See {directory}")
+    cpu = receipt.get("cpu_pytest", {})
+    _require(isinstance(cpu, dict) and cpu.get("status") == "PASS",
+             f"Stage 0 CPU suite has no passing result. See {directory}")
+    _require(cpu.get("source_id") == _cpu_preflight_source_id(),
+             f"Stage 0 CPU suite source differs from the current code and tests. See {directory}")
+    log = directory / "cpu-pytest.log"
+    _require(cpu.get("log_sha256") == _evidence_sha256(log), f"Stage 0 CPU log differs. See {log}")
+    return {**cpu, "dispatch": str(directory / "dispatch.json"), "log": str(log)}
+
+
+def preflight(matrix, routing, *, current_dispatch=None):
     """Audit Stage 0 records and the shared-baseline contract before formal dispatch."""
     issues, records = [], []
     for dataset in routing["datasets"]:
@@ -1085,10 +1123,15 @@ def preflight(matrix, routing):
         for record in records if record["mode"] == "benchmark"
     }
     stage1_seconds = sum(value["stage1_gpu_seconds"] for value in estimates.values())
+    cpu = None
+    try:
+        cpu = _audit_cpu_preflight(current_dispatch)
+    except _RECORD_ERRORS as error:
+        issues.append({"mode": "cpu", "details": str(error)})
     return {
         "stage": 0, "scheme": "scheme_3", "status": "BLOCKED_PREFLIGHT" if issues else "READY",
         "execution_status": "INCOMPLETE" if issues else "COMPLETE",
-        "test_access_count": 0, "records": records, "issues": issues, "run_counts": counts,
+        "test_access_count": 0, "cpu_pytest": cpu, "records": records, "issues": issues, "run_counts": counts,
         "shared_baselines": baselines,
         "queue_estimate": {
             "by_dataset": estimates,

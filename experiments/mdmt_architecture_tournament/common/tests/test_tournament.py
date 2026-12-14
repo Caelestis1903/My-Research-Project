@@ -226,6 +226,7 @@ def test_preflight_requires_pinned_baselines_and_resource_fit(monkeypatch):
 
     monkeypatch.setattr(routing, "_preflight_record", receipt)
     monkeypatch.setattr(routing, "audit_row", baseline)
+    monkeypatch.setattr(routing, "_audit_cpu_preflight", lambda _: {"status": "PASS"})
     result = routing.preflight(matrix, routing._load_routing())
     assert result["status"] == "READY"
     assert result["run_counts"]["stage1_shared_baseline"] == len(result["shared_baselines"]) == 20

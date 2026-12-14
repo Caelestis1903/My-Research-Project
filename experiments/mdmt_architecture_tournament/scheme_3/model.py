@@ -191,11 +191,17 @@ class Scheme3(nn.Module):
         features = self.trunk(self.adapter(x), drop)
         features = SharedGradientBridge.apply(features, self.bridge_scales[domain, None])
         packed = features.index_select(0, step.trunk_rows)
-        groups = packed.split([sum(cell.anchor_counts) + sum(cell.pool_counts) for cell in step.cells])
-        step.scores = tuple(tower(group, drop) for tower, group in zip(self.towers.values(), groups, strict=True))
-        for scores in step.scores:
+        # Separate tower calls preserve the registered dropout order for anchors and label pools.
+        chunk_sizes = tuple((sum(cell.anchor_counts), *cell.pool_counts) for cell in step.cells)
+        groups = packed.split([sum(sizes) for sizes in chunk_sizes])
+        scores_by_cell = []
+        for tower, group, sizes in zip(self.towers.values(), groups, chunk_sizes, strict=True):
+            chunks = group.split(sizes)
+            scores = torch.cat([tower(chunk, drop) for chunk in chunks if chunk.size(0)])
             scores.retain_grad()
-        rank = torch.cat([scores[:sum(cell.anchor_counts)] for scores, cell in zip(step.scores, step.cells, strict=True)])
+            scores_by_cell.append(scores)
+        step.scores = tuple(scores_by_cell)
+        rank = torch.cat([scores[:sizes[0]] for scores, sizes in zip(step.scores, chunk_sizes, strict=True)])
         return rank.new_zeros(batch.y.numel()).index_copy_(0, step.output_rows, rank).view_as(batch.y)
 
     def calibration_forward(self, batch, step):

@@ -156,6 +156,43 @@ def test_sample_order_replacement_fit_membership_and_fallback(anchor_label):
     assert diagnostics["d1t0_pair_grad_finite"] == 2 * PAIR_K
 
 
+def test_ranking_tower_scores_anchors_then_each_label_pool():
+    bundle = _fixture("kuairand")
+    state, metadata = _state(bundle)
+    model = _model(bundle, metadata)
+    domains = bundle.fit.x[bundle.fit.indices, -1]
+    positions = np.flatnonzero(domains == 0)[:40]
+    batch, _ = _batch(bundle, state, positions)
+    trunk_outputs, tower_calls = [], []
+    model.trunk.register_forward_hook(lambda _, inputs, output: trunk_outputs.append(output))
+    for key, tower in model.towers.items():
+        tower.register_forward_hook(
+            lambda _, inputs, output, key=key: tower_calls.append((key, inputs[0], output))
+        )
+
+    output = backend.forward_batch(model, batch, training=True)
+    features, = trunk_outputs
+    expected = []
+    next_pool = len(positions)
+    for d, t in CELLS:
+        key = cell_name(d, t)
+        if d == 0:
+            expected.append((key, torch.arange(len(positions))))
+        for _ in (0, 1):
+            expected.append((key, torch.arange(next_pool, next_pool + PAIR_K)))
+            next_pool += PAIR_K
+    assert features.shape[0] == next_pool
+    for (key, inputs, _), (expected_key, rows) in zip(tower_calls, expected, strict=True):
+        assert key == expected_key
+        torch.testing.assert_close(inputs, features.index_select(0, rows), rtol=0, atol=0)
+
+    chunk_scores = tuple(scores for _, _, scores in tower_calls)
+    loss, _ = backend.compute_loss(output, batch, model, {}, batch.step_context)
+    gradients = torch.autograd.grad(loss, chunk_scores)
+    assert all(torch.isfinite(gradient).all() and gradient.count_nonzero() == gradient.numel()
+               for gradient in gradients)
+
+
 def test_logistic_pair_has_two_live_vertices():
     negative, positive = torch.tensor(0.25, requires_grad=True), torch.tensor(0.75, requires_grad=True)
     cell = CellStep((1, 0), (0, 1), (torch.tensor([0]), torch.empty(0, dtype=torch.long)))

@@ -78,6 +78,73 @@ def test_stop_controls_in_both_workspaces(tmp_path, monkeypatch):
         path.unlink()
 
 
+def test_formal_dispatch_requires_latest_current_stage0_cpu_pass(tmp_path, monkeypatch):
+    monkeypatch.setattr(d, "REPORT_ROOT", tmp_path)
+    monkeypatch.setattr(d.tournament, "REPORT_ROOT", tmp_path)
+    monkeypatch.setattr(d, "STOP_FILES", ())
+    source = {"id": "reviewed"}
+    monkeypatch.setattr(d.tournament, "_cpu_preflight_source_id", lambda: source["id"])
+
+    def cuda_receipt(dataset, arm, mode):
+        return dict(dataset=dataset, arm=arm, mode=mode, path="/bounded-cuda",
+                    full_process_peak_mib=300, nvml_process_bytes=300 * d.MIB,
+                    current_cuda_reserved_bytes=1, peak_cuda_reserved_bytes=1,
+                    estimated_50_epoch_seconds=12)
+
+    baseline = d.tournament.Run({"trajectory_id": "original", "source_id": "source"}, (), tmp_path, 1)
+    monkeypatch.setattr(d.tournament, "_preflight_record", cuda_receipt)
+    monkeypatch.setattr(d.tournament, "audit_row", lambda _: baseline)
+    queued = []
+
+    def formal_queue(stage, *_):
+        queued.append(stage)
+        return [], [], None
+
+    def supervise(_supervisor, pending, *_):
+        assert pending == []
+        return []
+
+    monkeypatch.setattr(d, "formal_queue", formal_queue)
+    monkeypatch.setattr(d.Supervisor, "supervise", supervise)
+    report = tmp_path / "stage_0_preflight.json"
+
+    assert d.main(["stage1"]) == 1
+    assert len(d.read_json(report)["records"]) == 8
+    assert d.read_json(report)["status"] == "BLOCKED_PREFLIGHT"
+
+    def pass_cpu(supervisor, name, args):
+        assert name == "cpu-pytest" and args[-2:] == ["common/tests", "scheme_3/tests"]
+        log = supervisor.directory / "cpu-pytest.log"
+        log.write_text("tests passed\n")
+        return log
+
+    monkeypatch.setattr(d.Supervisor, "check", pass_cpu)
+    assert d.main(["stage0"]) == 0
+    assert d.main(["stage1"]) == 0
+    assert queued == [1] and d.read_json(report)["cpu_pytest"]["source_id"] == "reviewed"
+
+    source["id"] = "edited"
+    assert d.main(["stage1"]) == 1
+    assert d.read_json(report)["status"] == "BLOCKED_PREFLIGHT"
+    source["id"] = "reviewed"
+
+    (tmp_path / "dispatch" / "stage0-unclosed").mkdir()
+    assert d.main(["stage1"]) == 1
+    assert d.read_json(report)["status"] == "BLOCKED_PREFLIGHT"
+
+    def fail_cpu(*_):
+        raise RuntimeError("cpu-pytest exited 1")
+
+    monkeypatch.setattr(d.Supervisor, "check", fail_cpu)
+    assert d.main(["stage0"]) == 1
+    assert d.read_json(report)["status"] == "BLOCKED_PREFLIGHT"
+    assert d.main(["stage1"]) == 1
+    assert len(d.read_json(report)["records"]) == 8
+    assert d.read_json(report)["status"] == "BLOCKED_PREFLIGHT"
+    assert d.read_json(report)["cpu_pytest"] is None
+    assert queued == [1]
+
+
 def test_formal_queue_excludes_shared_and_audits_carry_forwards(tmp_path, monkeypatch):
     matrix = d.tournament.load_matrix()
     monkeypatch.setattr(d, "REPORT_ROOT", tmp_path)
