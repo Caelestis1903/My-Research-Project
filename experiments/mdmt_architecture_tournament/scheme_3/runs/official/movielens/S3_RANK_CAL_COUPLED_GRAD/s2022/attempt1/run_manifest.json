@@ -1,0 +1,353 @@
+{
+  "arm": "S3_RANK_CAL_COUPLED_GRAD",
+  "attempt_reason": null,
+  "batch_size": 1024,
+  "betas": [
+    0.9,
+    0.999
+  ],
+  "bridge_scales": [
+    0.5846866965293884,
+    1.1944968700408936,
+    1.2208163738250732
+  ],
+  "calibration_batch": 128,
+  "config_id": "dd5e90b126b2bb42d85ffd7e489eee957eaa59df46f9f218dc59e44c3f0a42c7",
+  "data_hash": "1cdbb70149262dd98ec8147132d8573ba4c8da9a4a12142a1df55da0f409da8b",
+  "data_manifest": "/home/xzf/Code/phase0-3/artifacts/history_information_20261124/DATA_MANIFEST.json",
+  "dataset": "movielens",
+  "device": "cuda:0",
+  "device_name": "NVIDIA GeForce RTX 3090",
+  "disable_amp": true,
+  "disable_tf32": true,
+  "dropout_seed": 6700006210669649592,
+  "ema_average_buffers": [],
+  "ema_rho": 0.999,
+  "epochs": 50,
+  "eps": 1e-08,
+  "eval_row_id_hash": "3cf4c7b1d5dab7ef3ef8d6783faecde7f580337bcdbe4e9c3af37fe1813bbea4",
+  "eval_rows": 100021,
+  "family": "scheme_3",
+  "feature_schema": {
+    "age_mean": 0.5295035138125266,
+    "age_std": 0.2138662715335237,
+    "columns": [
+      "user_id",
+      "movie_id",
+      "gender",
+      "age",
+      "occupation",
+      "zip",
+      "cate_id",
+      "domain_indicator"
+    ],
+    "dataset": "movielens",
+    "dense_columns": [
+      "age"
+    ],
+    "domain_column": "domain_indicator",
+    "embedding_dim": 16,
+    "encoder_hash": "05ab58ef6b9baf0589a3a476789006d8cc1b5c10eba53f1934c0c42d755f9e6b",
+    "oov_index": 0,
+    "scaler_hash": "b73c4a08a40b2059f892c72edc6f659baf2acdd430b6ca1a50068bcd0dde1c1e",
+    "sparse_columns": [
+      "user_id",
+      "movie_id",
+      "gender",
+      "occupation",
+      "zip",
+      "cate_id",
+      "domain_indicator"
+    ],
+    "vocab_sizes": {
+      "cate_id": 19,
+      "domain_indicator": 3,
+      "gender": 3,
+      "movie_id": 3663,
+      "occupation": 22,
+      "user_id": 5401,
+      "zip": 3201
+    }
+  },
+  "fit_row_id_hash": "a58f8ea1c284adad7bde05e3811c4055ba85db95613523048f613a220f93bcfe",
+  "fit_rows": 800167,
+  "grad_clip": 5.0,
+  "init_seed": 3424363641104657041,
+  "initial_state_hash": "01001237851af2aa705f49f07c2b9728462b8630ca4865574f8d17092145560e",
+  "lr": 0.001,
+  "metric_protocol": "valid_cell_rank_auc_and_logloss_fp32_sigmoid_v1",
+  "metrics": {
+    "auc": "float64 average-tie ranks over FP32 sigmoid probabilities",
+    "logloss": "float64 probability log terms floored at -100",
+    "macro": "unweighted eligible cell means",
+    "pooled": "AUC per task, equal-task mean AUC, row-task weighted LogLoss",
+    "selection": "earliest full-precision online Macro AUC maximum; EMA read at same epoch",
+    "traffic": "natural-support weighted mean over 5 eligible cells"
+  },
+  "optimizer_groups": [
+    {
+      "name": "embedding_full",
+      "parameter_names": [
+        "adapter.table.weight",
+        "adapter.age.weight"
+      ],
+      "parameters": 197008,
+      "tensors": 2,
+      "weight_decay": 0.0001
+    },
+    {
+      "name": "shared_dense",
+      "parameter_names": [
+        "trunk.input.weight",
+        "trunk.blocks.0.first.weight",
+        "trunk.blocks.0.second.weight",
+        "trunk.blocks.1.first.weight",
+        "trunk.blocks.1.second.weight"
+      ],
+      "parameters": 172032,
+      "tensors": 5,
+      "weight_decay": 0.0001
+    },
+    {
+      "name": "ranking_towers",
+      "parameter_names": [
+        "towers.d0t0.first.weight",
+        "towers.d0t0.second.weight",
+        "towers.d0t0.output.weight",
+        "towers.d1t0.first.weight",
+        "towers.d1t0.second.weight",
+        "towers.d1t0.output.weight",
+        "towers.d2t0.first.weight",
+        "towers.d2t0.second.weight",
+        "towers.d2t0.output.weight",
+        "towers.d1t1.first.weight",
+        "towers.d1t1.second.weight",
+        "towers.d1t1.output.weight",
+        "towers.d2t1.first.weight",
+        "towers.d2t1.second.weight",
+        "towers.d2t1.output.weight"
+      ],
+      "parameters": 164160,
+      "tensors": 15,
+      "weight_decay": 0.0001
+    },
+    {
+      "name": "calibration_no_decay",
+      "parameter_names": [
+        "calibrators.d0t0.alpha",
+        "calibrators.d0t0.intercept",
+        "calibrators.d1t0.alpha",
+        "calibrators.d1t0.intercept",
+        "calibrators.d2t0.alpha",
+        "calibrators.d2t0.intercept",
+        "calibrators.d1t1.alpha",
+        "calibrators.d1t1.intercept",
+        "calibrators.d2t1.alpha",
+        "calibrators.d2t1.intercept"
+      ],
+      "parameters": 55,
+      "tensors": 10,
+      "weight_decay": 0.0
+    },
+    {
+      "name": "bias_norm_no_decay",
+      "parameter_names": [
+        "adapter.age.bias",
+        "trunk.input.bias",
+        "trunk.input_norm.weight",
+        "trunk.input_norm.bias",
+        "trunk.blocks.0.first.bias",
+        "trunk.blocks.0.norm.weight",
+        "trunk.blocks.0.norm.bias",
+        "trunk.blocks.0.second.bias",
+        "trunk.blocks.1.first.bias",
+        "trunk.blocks.1.norm.weight",
+        "trunk.blocks.1.norm.bias",
+        "trunk.blocks.1.second.bias",
+        "trunk.final_norm.weight",
+        "trunk.final_norm.bias",
+        "towers.d0t0.first.bias",
+        "towers.d0t0.first_norm.weight",
+        "towers.d0t0.first_norm.bias",
+        "towers.d0t0.second.bias",
+        "towers.d0t0.second_norm.weight",
+        "towers.d0t0.second_norm.bias",
+        "towers.d1t0.first.bias",
+        "towers.d1t0.first_norm.weight",
+        "towers.d1t0.first_norm.bias",
+        "towers.d1t0.second.bias",
+        "towers.d1t0.second_norm.weight",
+        "towers.d1t0.second_norm.bias",
+        "towers.d2t0.first.bias",
+        "towers.d2t0.first_norm.weight",
+        "towers.d2t0.first_norm.bias",
+        "towers.d2t0.second.bias",
+        "towers.d2t0.second_norm.weight",
+        "towers.d2t0.second_norm.bias",
+        "towers.d1t1.first.bias",
+        "towers.d1t1.first_norm.weight",
+        "towers.d1t1.first_norm.bias",
+        "towers.d1t1.second.bias",
+        "towers.d1t1.second_norm.weight",
+        "towers.d1t1.second_norm.bias",
+        "towers.d2t1.first.bias",
+        "towers.d2t1.first_norm.weight",
+        "towers.d2t1.first_norm.bias",
+        "towers.d2t1.second.bias",
+        "towers.d2t1.second_norm.weight",
+        "towers.d2t1.second_norm.bias"
+      ],
+      "parameters": 5392,
+      "tensors": 44,
+      "weight_decay": 0.0
+    }
+  ],
+  "output": "/home_new/xzf/scheme3_20261214/experiments/mdmt_architecture_tournament/scheme_3/runs/official/movielens/S3_RANK_CAL_COUPLED_GRAD/s2022/attempt1",
+  "pair_k": 16,
+  "parameter_counts": {
+    "dense": 341655,
+    "total": 538647,
+    "vocabulary": 196992
+  },
+  "precision": "fp32",
+  "preflight_steps": null,
+  "provenance_lock": {
+    "DATA_MANIFEST.json": "dcc4590fd4ddd7696b0a3e3d41a59ce6a0fb14ce1f855acb6cef94afed1f2119",
+    "features.json": "7918f578ae4ace8f0a008634f0b42c019762a32aeb47d390507ef028440719f2",
+    "train_row_ids.npy": "cce56fbd1b15bb6708b3d6912aaf0056bedadeac388609c0d0c3f0bd310b2471",
+    "train_x.npy": "d2f7ed6ac13360d2b2a1bd468bb6c3db4fc4beb98075c0cc6ba98d63c1e113c2",
+    "train_y.npy": "d69a0f802ca56182ff59393c69ce5fed89fdd647cd4c257a60129b6675912d8f",
+    "validation_row_ids.npy": "5930142ad14d8674fdd5af27188db1675466a5fa383d46f821b7ca232c173a51",
+    "validation_x.npy": "e700a7dfc6912038f04e356cff2ca0f86e97ac973cd3653a163bc63750fb31fa",
+    "validation_y.npy": "dd79e306077a791e7395061d5045b9dc272020f650067afa66500d12786986fd"
+  },
+  "rng": {
+    "calibration": "PCG64(SeedSequence([seed,3,epoch,optimizer_step]))",
+    "dropout_generator": "local_device",
+    "dropout_seed": 6700006210669649592,
+    "init_seed": 3424363641104657041,
+    "method": "mdmt_architecture_tournament|v1|dataset|family|seed|namespace",
+    "pairs": "PCG64(SeedSequence([seed,2,cell_id,epoch,optimizer_step]))",
+    "process_seed": 2022,
+    "row_order": "PCG64(SeedSequence([seed,1,1,1,epoch]))"
+  },
+  "scheme_3_fit": {
+    "class_counts": {
+      "d0t0": [
+        68455,
+        87494
+      ],
+      "d1t0": [
+        139144,
+        179455
+      ],
+      "d1t1": [
+        248441,
+        70158
+      ],
+      "d2t0": [
+        129548,
+        196071
+      ],
+      "d2t1": [
+        247612,
+        78007
+      ]
+    },
+    "domain_mass": [
+      0.1948955655506913,
+      0.3981656329241271,
+      0.40693880152518164
+    ]
+  },
+  "seed": 2022,
+  "selection_view": "online",
+  "smoke": false,
+  "software": {
+    "cuda": "12.6",
+    "cudnn": 91002,
+    "numpy": "2.1.3",
+    "python": "3.13.5",
+    "torch": "2.9.0+cu126"
+  },
+  "source_hashes": {
+    "common/__init__.py": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "common/atomic_io.py": "6861de2a0dd3c961faef2d124ae7f1ac0c4612c5bd324c087ee096fd9e7e91aa",
+    "common/config.py": "1c15dfcca236dd95f3ea2a62d801090526171e3e7f6d6d5c64e44b8d86e81ad0",
+    "common/data_whitelist.py": "25b41c133f404ed504bfd0bde1800f6e9d227dda8a74f35755a46d8f7aefe598",
+    "common/ema.py": "bc9e9b4ab6ae62c1365639e59128421677217c9dee69c4a61cb1efe073781160",
+    "common/metrics.py": "fb420c75124bc387ffaa741906a151bebb9d376e1b913254da5f05cac872c0ea",
+    "common/model_api.py": "53a29ae4632612e86a6f1a2ffb600d644e8cedfff6ed7db8fce7abf114c6a321",
+    "common/row_order.py": "7f510a0bbcfce5f76a7d1106166c296651634f050c25870e3bfcf1d8081e5d4b",
+    "common/seed_streams.py": "70765e9ea8b9f577b08bd4eb2d5e97d3c7d219787bd73cd5493450d2a2436c05",
+    "common/selection.py": "d590d4f03374befc707f1b1ffa94e9637a579485468f227c070315369e8bc114",
+    "common/worker.py": "ab8839c27b98ffdf8f71587eec4a5e30edc66f66f2741a27aed959844059bbc8",
+    "scheme_3/__init__.py": "c37a849232db044ca9ac31814439b7f31e0557153a64ca129a24b001d792906b",
+    "scheme_3/config.yaml": "c367a3820fbe8f05628298188ba05a0c46e4140f7dcecb48dd7ddc975f8f2bbd",
+    "scheme_3/diagnostics.py": "7d9a8b4b24f2fb70da8bce9a137347c64194540c5911c32724cb882167f16d86",
+    "scheme_3/examples/train.py": "af49198a55954b1c11cb5c6b5446afaa43116e2f2f9c14ee540ff2e9346a61bd",
+    "scheme_3/losses.py": "00e4fb90f77693f71c973974cd63c811c6ae7d453a7523d30bc381eeaf7c07f7",
+    "scheme_3/model.py": "159abd4d85e81732b917c142cbff5eb5819a7110266b3d1581454f57fe9fb90a",
+    "scheme_3/optimizer.py": "b3f2035efc34bd8c6d233d036920ea00591e9a5c58869874c763c72994b3a11f",
+    "scheme_3/pair_sampler.py": "1176194f8ee9ff287d9bb17e562b3fac6d5d54c5b0b8391f121123d8bdba59df"
+  },
+  "source_id": "611c9cadf3fe87b24906756a8dd11f2311a2b773de81a1496ea66b2a8d2fc12a",
+  "split_protocol": "official",
+  "stage": 1,
+  "supports": {
+    "evaluation": {
+      "d0t0": {
+        "positives": 14634,
+        "rows": 27111
+      },
+      "d1t0": {
+        "positives": 21027,
+        "rows": 35523
+      },
+      "d1t1": {
+        "positives": 8541,
+        "rows": 35523
+      },
+      "d2t0": {
+        "positives": 22148,
+        "rows": 37387
+      },
+      "d2t1": {
+        "positives": 8889,
+        "rows": 37387
+      }
+    },
+    "fit": {
+      "d0t0": {
+        "positives": 87494,
+        "rows": 155949
+      },
+      "d1t0": {
+        "positives": 179455,
+        "rows": 318599
+      },
+      "d1t1": {
+        "positives": 70158,
+        "rows": 318599
+      },
+      "d2t0": {
+        "positives": 196071,
+        "rows": 325619
+      },
+      "d2t1": {
+        "positives": 78007,
+        "rows": 325619
+      }
+    }
+  },
+  "test_access_count": 0,
+  "trajectory_id": "3987229d3a893a0b6c1fc840657f805a2e61ed4074f5542ca68e23422517e7da",
+  "valid_cells": [
+    "d0t0",
+    "d1t0",
+    "d1t1",
+    "d2t0",
+    "d2t1"
+  ],
+  "weight_decay": 0.0001
+}
