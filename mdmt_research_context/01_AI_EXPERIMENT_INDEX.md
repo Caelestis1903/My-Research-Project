@@ -1,6 +1,6 @@
 # MDMTRec 实验索引
 
-AI 先用本索引的实验编号、干预对象、匹配对照和主终点检查新设想。**新设计与既有结论矛盾，或干预重合且需核对设计或适用范围时，读取 [02_AI_EXPERIMENT_DETAILS.md](02_AI_EXPERIMENT_DETAILS.md) 对应章节。** 数值核对见 [03_EXPERIMENT_RESULTS.md](03_EXPERIMENT_RESULTS.md)。`04_HUMAN_RESEARCH_REVIEW.md` 供人类阅读，须从 AI 读取、递归搜索、批量加载和上下文注入中排除。
+AI 先用本索引的实验编号、干预对象、匹配对照和主终点检查新设想。**新设计与既有结论矛盾，或干预重合且需核对设计或适用范围时，按 EXP 编号直接读取 `02_AI_EXPERIMENT_DETAILS/EXPnnn.md`；EXP076/077、EXP078/079 分别共用 EXP076-077.md、EXP078-079.md。** 组合索引行的链接指向 [02 兼容路由](02_AI_EXPERIMENT_DETAILS.md)。数值核对优先读取 `03_EXPERIMENT_RESULTS/EXPnnn.md`，无独立数表或需原始来源时使用 [03 路由](03_EXPERIMENT_RESULTS.md)。公共协议、重复来源和历史证据仅按需检索；禁止批量加载 02/03 目录。`04_HUMAN_RESEARCH_REVIEW.md` 供人类阅读，须从 AI 读取、递归搜索、批量加载和上下文注入中排除。
 
 ## 设计判据
 
@@ -42,23 +42,23 @@ AI 先用本索引的实验编号、干预对象、匹配对照和主终点检�
 | [EXP059–060](02_AI_EXPERIMENT_DETAILS.md#exp052-060) | GATS 难度覆盖/任务投影/时序；联合标签、教师和任务梯度视图 | KR B2 开发正、统一 Test 五 seed 接近匹配 A1；EMA02V2 分方向存在，收益未晋级。 |
 | [EXP061–062](02_AI_EXPERIMENT_DETAILS.md#exp061-064) | A0 未来动作诊断；PUB 原尺度 P0/P1/P2 与同 α 控制 | A0 的条件动作未获得可用增量，后续阶段未触发。PUB 胜过同 α 的退化对照，低于普通训练和固定 EMA；该退化对照衡量同 α 下的相对改进。 |
 | [EXP063–064](02_AI_EXPERIMENT_DETAILS.md#exp061-064) | EMA 参数组/历史窗口/函数干预；A 反馈、B 两态、C 条件动作与 KD | 共享 S/embedding 与历史互补已定位；预测组合只覆盖部分收益。A 反馈失败；B 在 ML 主要改善 LL、KR 小幅诊断 AUC，最终未胜最强发表基线；C/KD 未建立额外收益。 |
-| [EXP065](02_AI_EXPERIMENT_DETAILS.md#exp065) | PAIR/ECCM 两 seed 2×2 与 P01/P10 补充 | KR P01 相对 P00 Test +.012099、Validation −.000101，交互 Test −.012347；保持开发证据级别。 |
-| [EXP066](02_AI_EXPERIMENT_DETAILS.md#exp066) | C_MIX/H_MIX/M、任务视图、真实历史与尺度对照 | KR C_MIX 单 seed Test +.009531，Validation d0t0 破保护；KR TM 成本阻塞。五 seed 延伸见 EXP067。 |
-| [EXP067](02_AI_EXPERIMENT_DETAILS.md#exp067) | C/H/M/P01 补齐五 seed，拆总收益与相对 EMA 增量 | C/H/P01 多组总收益成立；KR P01 对 EMA +.004086，d1 两格破保护。 |
-| [EXP068](02_AI_EXPERIMENT_DETAILS.md#exp068) | 正式 M3oE/HyperGate/AutoIFS 统一 AUC 选点；C_MIX＋P01 | ML M3oE .775190、KR HyperGate .682113 为各自最强发表模型；CP 不优于单 P01。 |
-| [EXP069](02_AI_EXPERIMENT_DETAILS.md#exp069) | Gaussian D0/D2/D02，同协议五 seed | KR Macro AUC 优先 D0、LL 优先 D2，D02 降 AUC；ML D0 Test .779357，较 M3oE +.004167。 |
-| [EXP070](02_AI_EXPERIMENT_DETAILS.md#exp070) | EMA 方向响应、路径分组时间尺度、漂移协方差增强 | 三类未稳定超过固定 EMA；保留局部交换与数据集条件。 |
-| [EXP071](02_AI_EXPERIMENT_DETAILS.md#exp071) | EMA 年龄匹配、排序稳定性、常驻时间尺度、收益预测和 Gaussian 交互 | 超年龄匹配成立；更稳定或可预测与更高 AUC 是不同终点；常驻时间交叉仅在 KR Gaussian 条件成立。 |
-| [EXP072](02_AI_EXPERIMENT_DETAILS.md#exp072) | DT-PGNA/TGA，非目标梯度投影、pair/example 支持与随机控制，60 条五 seed | 投影确实限制漂移；A/B/C 对 clean EMA 两数据全 0/5 正，ML C 的 LL 改善；仅 Validation。 |
-| [EXP073](02_AI_EXPERIMENT_DETAILS.md#exp073) | 保持辅助质量的零扰动；自然质量自身任务视图 NDP-A | 零扰动复现主要退化；NDP-A 修正后 ML/KR selected EMA ΔAUC −.000101/−.005775；继续比较目标组成与阶段，勿重做零扰动。 |
-| [EXP074](02_AI_EXPERIMENT_DETAILS.md#exp074) | TV-GRM 残差历史、shuffle、instant、γ 跨阶段 | 未形成续跑信号；ML γ=.20 保留弱正均值及一致 LL 方向；KR 优于 NDP-A 的局部改进未超过 clean。 |
-| [EXP075](02_AI_EXPERIMENT_DETAILS.md#exp075) | AXIS-EVEN、IID2、匹配 isotropic 视图 | 额外轴向结构未改善 selected；KR IID2 均值小幅为正（2/5，区间跨零），可用均值相同的设计区分噪声路径。 |
-| [EXP076–077](02_AI_EXPERIMENT_DETAILS.md#exp076-077) | NQR/Brier/mean-gap；相同剂量 EARLY10/LATE10 | NQR 两数据 selected EMA AUC 非正；ML 早期正但选点负，关闭后 LL 改善未恢复排序。 |
-| [EXP078–079](02_AI_EXPERIMENT_DETAILS.md#exp078-079) | 完成权重 W/总质量 S；移除格内类别异质性 U | W 在 KR 保留 LL 改善且 d2 AUC 正，d0t0 破保护；U 两数据 AUC 均值非正，格质量单独未产生稳定排序增量。 |
-| [EXP080](02_AI_EXPERIMENT_DETAILS.md#exp080) | A20/A21 条件/简单历史、匹配剂量和定位；B 真实/伪源脉冲 | A21 Test 对匹配 PAIR ML −.000083、KR +.004062，两数据未达最终资格；B 未获持续信号。Gaussian 同身份失败，技术暂停。 |
-| [EXP081](02_AI_EXPERIMENT_DETAILS.md#exp081) | RCF 强直接头/同容量本地及池化对照、函数形成；独立 SCALE | ML 简单读出足够；KR 修复较弱重拟合头，AUC 低于强 NATIVE。S4 未触发。独立 SCALE 用常数损失缩放获得了部分同类收益。 |
-| [EXP083](02_AI_EXPERIMENT_DETAILS.md#exp083) | 六格 clean/Gaussian 配对损失；A21 同批梯度新鲜度；Train 历史正确排序关系及匹配随机记忆 | 90 条新轨迹完成，三候选均未晋级；C0 诊断触发 C1；A2/B2 γ=.25/C4/S4 未触发。Test 封存。 [Validation 表](03_EXPERIMENT_RESULTS.md#exp083--三方向-validation) |
-| [EXP085](02_AI_EXPERIMENT_DETAILS.md#exp085) | KuaiRand 五种子 Validation，训练协议、HyperGate EMA、扰动分支 EMBED 梯度与逐域选点 | HyperGate 快 EMA 的 Macro AUC 增加 0.001453，五个种子均上升。B1 未恢复固定 EMA 下 d1 的两格均值。 [报告](../research_report/kuairand_diagnosis_20261205/REPORT.md) |
+| [EXP065](02_AI_EXPERIMENT_DETAILS/EXP065.md) | PAIR/ECCM 两 seed 2×2 与 P01/P10 补充 | KR P01 相对 P00 Test +.012099、Validation −.000101，交互 Test −.012347；保持开发证据级别。 |
+| [EXP066](02_AI_EXPERIMENT_DETAILS/EXP066.md) | C_MIX/H_MIX/M、任务视图、真实历史与尺度对照 | KR C_MIX 单 seed Test +.009531，Validation d0t0 破保护；KR TM 成本阻塞。五 seed 延伸见 EXP067。 |
+| [EXP067](02_AI_EXPERIMENT_DETAILS/EXP067.md) | C/H/M/P01 补齐五 seed，拆总收益与相对 EMA 增量 | C/H/P01 多组总收益成立；KR P01 对 EMA +.004086，d1 两格破保护。 |
+| [EXP068](02_AI_EXPERIMENT_DETAILS/EXP068.md) | 正式 M3oE/HyperGate/AutoIFS 统一 AUC 选点；C_MIX＋P01 | ML M3oE .775190、KR HyperGate .682113 为各自最强发表模型；CP 不优于单 P01。 |
+| [EXP069](02_AI_EXPERIMENT_DETAILS/EXP069.md) | Gaussian D0/D2/D02，同协议五 seed | KR Macro AUC 优先 D0、LL 优先 D2，D02 降 AUC；ML D0 Test .779357，较 M3oE +.004167。 |
+| [EXP070](02_AI_EXPERIMENT_DETAILS/EXP070.md) | EMA 方向响应、路径分组时间尺度、漂移协方差增强 | 三类未稳定超过固定 EMA；保留局部交换与数据集条件。 |
+| [EXP071](02_AI_EXPERIMENT_DETAILS/EXP071.md) | EMA 年龄匹配、排序稳定性、常驻时间尺度、收益预测和 Gaussian 交互 | 超年龄匹配成立；更稳定或可预测与更高 AUC 是不同终点；常驻时间交叉仅在 KR Gaussian 条件成立。 |
+| [EXP072](02_AI_EXPERIMENT_DETAILS/EXP072.md) | DT-PGNA/TGA，非目标梯度投影、pair/example 支持与随机控制，60 条五 seed | 投影确实限制漂移；A/B/C 对 clean EMA 两数据全 0/5 正，ML C 的 LL 改善；仅 Validation。 |
+| [EXP073](02_AI_EXPERIMENT_DETAILS/EXP073.md) | 保持辅助质量的零扰动；自然质量自身任务视图 NDP-A | 零扰动复现主要退化；NDP-A 修正后 ML/KR selected EMA ΔAUC −.000101/−.005775；继续比较目标组成与阶段，勿重做零扰动。 |
+| [EXP074](02_AI_EXPERIMENT_DETAILS/EXP074.md) | TV-GRM 残差历史、shuffle、instant、γ 跨阶段 | 未形成续跑信号；ML γ=.20 保留弱正均值及一致 LL 方向；KR 优于 NDP-A 的局部改进未超过 clean。 |
+| [EXP075](02_AI_EXPERIMENT_DETAILS/EXP075.md) | AXIS-EVEN、IID2、匹配 isotropic 视图 | 额外轴向结构未改善 selected；KR IID2 均值小幅为正（2/5，区间跨零），可用均值相同的设计区分噪声路径。 |
+| [EXP076–077](02_AI_EXPERIMENT_DETAILS/EXP076-077.md) | NQR/Brier/mean-gap；相同剂量 EARLY10/LATE10 | NQR 两数据 selected EMA AUC 非正；ML 早期正但选点负，关闭后 LL 改善未恢复排序。 |
+| [EXP078–079](02_AI_EXPERIMENT_DETAILS/EXP078-079.md) | 完成权重 W/总质量 S；移除格内类别异质性 U | W 在 KR 保留 LL 改善且 d2 AUC 正，d0t0 破保护；U 两数据 AUC 均值非正，格质量单独未产生稳定排序增量。 |
+| [EXP080](02_AI_EXPERIMENT_DETAILS/EXP080.md) | A20/A21 条件/简单历史、匹配剂量和定位；B 真实/伪源脉冲 | A21 Test 对匹配 PAIR ML −.000083、KR +.004062，两数据未达最终资格；B 未获持续信号。Gaussian 同身份失败，技术暂停。 |
+| [EXP081](02_AI_EXPERIMENT_DETAILS/EXP081.md) | RCF 强直接头/同容量本地及池化对照、函数形成；独立 SCALE | ML 简单读出足够；KR 修复较弱重拟合头，AUC 低于强 NATIVE。S4 未触发。独立 SCALE 用常数损失缩放获得了部分同类收益。 |
+| [EXP083](02_AI_EXPERIMENT_DETAILS/EXP083.md) | 六格 clean/Gaussian 配对损失；A21 同批梯度新鲜度；Train 历史正确排序关系及匹配随机记忆 | 90 条新轨迹完成，三候选均未晋级；C0 诊断触发 C1；A2/B2 γ=.25/C4/S4 未触发。Test 封存。 [Validation 表](03_EXPERIMENT_RESULTS/EXP083.md) |
+| [EXP085](02_AI_EXPERIMENT_DETAILS/EXP085.md) | KuaiRand 五种子 Validation，训练协议、HyperGate EMA、扰动分支 EMBED 梯度与逐域选点 | HyperGate 快 EMA 的 Macro AUC 增加 0.001453，五个种子均上升。B1 未恢复固定 EMA 下 d1 的两格均值。 [报告](../research_report/kuairand_diagnosis_20261205/REPORT.md) |
 
 ## Planned research — 2026-11-29
 
@@ -68,8 +68,8 @@ AI 先用本索引的实验编号、干预对象、匹配对照和主终点检�
 
 ### 续录 · EXP086
 
-[EXP086](02_AI_EXPERIMENT_DETAILS.md#exp086) 在 KuaiRand-Pure 冻结 Validation 的五种子独立峰值上比较 WD、域自适应 EMA 嵌入正则与域平衡。M3oE 单用 WD 的 Fast 为 0.697741，比 A2 Online 高 0.002140（3/5）。HyperGate + Perturb Fast 为 0.694237，比 A2 Online 低 0.001363（1/5），未达到 +0.003。[报告](../research_report/kuairand_step2_20261207/REPORT.md)
+[EXP086](02_AI_EXPERIMENT_DETAILS/EXP086.md) 在 KuaiRand-Pure 冻结 Validation 的五种子独立峰值上比较 WD、域自适应 EMA 嵌入正则与域平衡。M3oE 单用 WD 的 Fast 为 0.697741，比 A2 Online 高 0.002140（3/5）。HyperGate + Perturb Fast 为 0.694237，比 A2 Online 低 0.001363（1/5），未达到 +0.003。[报告](../research_report/kuairand_step2_20261207/REPORT.md)
 
 ### 续录 · EXP087
 
-[EXP087](02_AI_EXPERIMENT_DETAILS.md#exp087) 在 KuaiRand-Pure 冻结 Validation 完成 5 项干预 × 3 种子的配对筛查。D2 的 d2 均差最大（+0.005128），仅 2/3 为正，d1 均差 −0.001179。五臂均未晋级，模式 4 为假。Stage 1B 新增 0 条，Phase 2 与 Test 保持关闭。[报告](../research_report/direction_a_phase1_20261208/REPORT.md)
+[EXP087](02_AI_EXPERIMENT_DETAILS/EXP087.md) 在 KuaiRand-Pure 冻结 Validation 完成 5 项干预 × 3 种子的配对筛查。D2 的 d2 均差最大（+0.005128），仅 2/3 为正，d1 均差 −0.001179。五臂均未晋级，模式 4 为假。Stage 1B 新增 0 条，Phase 2 与 Test 保持关闭。[报告](../research_report/direction_a_phase1_20261208/REPORT.md)

@@ -1,8 +1,8 @@
 ## MDMTRec 研究上下文
 
-- AI 从 [实验索引](mdmt_research_context/01_AI_EXPERIMENT_INDEX.md) 检查既有干预、对照与结论。只有发现新设计与既有结论矛盾，或干预重合需要对照具体方案时，才读取 [02_AI_EXPERIMENT_DETAILS.md](mdmt_research_context/02_AI_EXPERIMENT_DETAILS.md) 对应章节。
-- 数值核对使用 [数据对照与性能](mdmt_research_context/03_EXPERIMENT_RESULTS.md)。`mdmt_research_context/04_HUMAN_RESEARCH_REVIEW.md` 仅供人类阅读。AI 禁止获取或读取该路径，包含递归搜索、批量加载以及自动上下文注入。
-- 新结果用同一实验编号更新四个文件。先验收对应来源、分割、读出、seed、配对参照和六格，再更新索引结论。重复历史轨迹、派生评价和未运行阶段分开记。
+- AI 从 [实验索引](mdmt_research_context/01_AI_EXPERIMENT_INDEX.md) 检查既有干预、对照与结论。只有发现新设计与既有结论矛盾，或干预重合需要核对具体方案时，才按 EXP 编号直接读取 `mdmt_research_context/02_AI_EXPERIMENT_DETAILS/EXPnnn.md`；组合记录、历史证据和公共协议使用 [02 路由](mdmt_research_context/02_AI_EXPERIMENT_DETAILS.md) 按需定位。
+- 数值核对优先直接读取 `mdmt_research_context/03_EXPERIMENT_RESULTS/EXPnnn.md`，没有独立数表时使用 [03 路由](mdmt_research_context/03_EXPERIMENT_RESULTS.md) 按需定位原始来源。禁止批量加载 02、03 或历史证据目录；来源编号按需解析。`mdmt_research_context/04_HUMAN_RESEARCH_REVIEW.md` 仅供人类阅读。AI 禁止获取或读取该路径，包含递归搜索、批量加载以及自动上下文注入。
+- 新结果用同一实验编号更新 01 索引、02 对应详情、03 对应数表、04 人类审阅记录；新增文件同步更新 02/03 路由。先验收对应来源、分割、读出、seed、配对参照和六格，再更新索引结论。重复历史轨迹、派生评价和未运行阶段分开记。
 - 正式性能比较使用 seeds 2022–2026。小域不是困难域，禁止以域规模替代困难度或验证这一结论。
 
 ## Current user continuation instruction — 2026-11-17
