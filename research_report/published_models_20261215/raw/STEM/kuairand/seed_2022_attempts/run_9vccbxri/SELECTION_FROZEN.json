@@ -1,0 +1,179 @@
+{
+  "matrix_entry": {
+    "seed": 2022,
+    "lr": 0.0005,
+    "model": "STEM",
+    "dataset": "kuairand",
+    "protocol": {
+      "population": "FULLTRAIN_NATURAL80_10_10",
+      "selection": "AUC_SELECTED_V1"
+    },
+    "routing": "mtl",
+    "config": {
+      "learning_rates": [
+        0.001,
+        0.0005
+      ],
+      "batch_size": 4096,
+      "max_epochs": 20,
+      "min_epochs": 4,
+      "patience": 3,
+      "shuffle": true,
+      "adam_betas": [
+        0.9,
+        0.999
+      ],
+      "adam_eps": 1e-08,
+      "adam_weight_decay": 0.0,
+      "clip_grad_norm": 10.0,
+      "plateau": {
+        "factor": 0.1,
+        "min_lr": 1e-06,
+        "threshold": 1e-06
+      },
+      "embedding_dim": 16,
+      "embedding_l2": 1e-06,
+      "expert_hidden": [
+        512,
+        256,
+        128
+      ],
+      "gate_hidden": [
+        128,
+        64
+      ],
+      "tower_hidden": [
+        128,
+        64
+      ],
+      "source": {
+        "paper": "https://ojs.aaai.org/index.php/AAAI/article/view/28749",
+        "repository": "https://github.com/LiangcaiSu/STEM",
+        "commit": "769e2af0d0d1a0be9f58b475b95e05f502a20df5",
+        "files": [
+          "models/STEM.py",
+          "config/model_config.yaml",
+          "fuxictr/pytorch/models/multitask_model.py",
+          "fuxictr/pytorch/models/rank_model.py",
+          "fuxictr/pytorch/layers/embeddings/feature_embedding.py"
+        ],
+        "prior_adapter_sha256": {
+          "baselines/stem.py": "636b3f396f7eed603d7deeadb272b83fe1720900ff2740d657fefa216a721f55",
+          "baselines/common.py": "95da7a71a6837330f53e84c35734052878321a1a0f640945df6095f460746c37"
+        }
+      }
+    },
+    "source_sha256": "0403bd3feb4bfdc040af538cc2db99f907a61fad8927c10fa7f72b63d90c96df",
+    "data_identity": {
+      "raw_sha256": "a1872911e49cb9324a89faf84df1dbed2077357496edd760ba0ab7b8f4fc681f",
+      "array_hashes": {
+        "test_x": "6e090d9628c54042208e090fd5bda546577f6d8470725df9cbdff8bc8b96f91b",
+        "test_y": "065a31a7ffe9da9547f0f72086e984c4177803008d7641ae75719a285bb05745",
+        "train_x": "ad562a0708316156dff5734a67fc0512ba1831c48c2436e9dee633c41288fa1a",
+        "train_y": "48a4db0faa150b89fb84634c4326deecef36178993d414916aff3507a7b4d024",
+        "val_x": "27cd0279622a61e8314211e360f4902e3deac0c56ee0886a64bea621be0ab952",
+        "val_y": "550cd056aaf891d63f835c38dea7a4ed580985e33036d577a18404ee531b0b0e"
+      },
+      "split_row_fingerprints": {
+        "train": "d2855a27bbfb88e6e391e6b235b47dc3e5f01c51018cc0324f43c4464ac9c479",
+        "validation": "0e8f49a972a0c102b89329aa3b232b2a92f2b793c33a7459baa1d92a2dbe515d",
+        "test": "6f5c25cfa2e38d8842c0a6c00131e12d2bbeaef89dfbb7d834d6b81736238057"
+      },
+      "split_row_id_hashes": {
+        "train": "e296205c2df6a61dd3108a0eefeec00904616ac07c8ce65253e9e7008c180d20",
+        "validation": "02b8690eb5184db4e4cd60c41f6c5156df4c068b0dbdd03cf368d73f139bc8bd",
+        "test": "05985c4068faf12439837e3b4400ad7715049d5f074a721b380af414f1cfa58e"
+      },
+      "encoder_hash": "58ff742e14eabc33ed001ad6ec2e4f74c6be375ab4b2a68028277b7b9bb3e33a",
+      "scaler_hash": "44136fa355b3678a1146ad16f7e8649e94fb4fc21fe77e8310c060f61caaff8a",
+      "train_domain_counts": [
+        172782,
+        1743898,
+        89452
+      ],
+      "split_rows": {
+        "train": 2006132,
+        "validation": 250767,
+        "test": 250767
+      }
+    },
+    "graph_source_receipt": {}
+  },
+  "matrix_sha256": "f16d6fc6269798a2e479d2c1663d92a381c3864728f1bc7b4026560f4e6a73f9",
+  "epoch": 10,
+  "optimizer_steps": [
+    430,
+    4260,
+    220
+  ],
+  "state_sha256": [
+    "53c8d3d1cf9a3cf94c389a54267511a82709f6c24ad3bd77356aea4ce966e1f2",
+    "3cfab3bee4f21a5e0320ddab1e499657aa3b64561f6d07aed19fa1ca22e9f234",
+    "a77a5c8660cba728e7b10ebd069705ab251c03e91d92bd7b4515a8ec0edc6212"
+  ],
+  "member_graph_cache_keys": [
+    null,
+    null,
+    null
+  ],
+  "validation": {
+    "d0t0_auc": 0.6250936173406838,
+    "d0t0_logloss": 0.3005388689008204,
+    "d0t0_count": 2692,
+    "d0t0_positive": 245,
+    "d0t1_auc": 0.6160280636322991,
+    "d0t1_logloss": 0.16269225021632083,
+    "d0t1_count": 2692,
+    "d0t1_positive": 101,
+    "d1t0_auc": 0.707141440898179,
+    "d1t0_logloss": 0.5046535936037468,
+    "d1t0_count": 246232,
+    "d1t0_positive": 51644,
+    "d1t1_auc": 0.731244964942966,
+    "d1t1_logloss": 0.34580362454193164,
+    "d1t1_count": 246232,
+    "d1t1_positive": 27460,
+    "d2t0_auc": 0.638527872253178,
+    "d2t0_logloss": 0.6602938951073449,
+    "d2t0_count": 1843,
+    "d2t0_positive": 1063,
+    "d2t1_auc": 0.6332205575501484,
+    "d2t1_logloss": 0.6693128202459288,
+    "d2t1_count": 1843,
+    "d2t1_positive": 829,
+    "macro_auc": 0.6585427527695757,
+    "sample_weighted_cell_auc": 0.7175220292231107,
+    "domain0_macro_auc": 0.6205608404864915,
+    "domain1_macro_auc": 0.7191932029205725,
+    "domain2_macro_auc": 0.6358742149016632,
+    "task0_macro_auc": 0.6569209768306803,
+    "task1_macro_auc": 0.6601645287084712,
+    "macro_logloss": 0.44054917543601557,
+    "sample_weighted_cell_logloss": 0.4249109035230038,
+    "domain0_macro_logloss": 0.2316155595585706,
+    "domain1_macro_logloss": 0.4252286090728392,
+    "domain2_macro_logloss": 0.6648033576766368,
+    "task0_macro_logloss": 0.48849545253730403,
+    "task1_macro_logloss": 0.392602898334727,
+    "task0_pooled_auc": 0.7105399104761749,
+    "task0_pooled_logloss": 0.5036062797098565,
+    "task1_pooled_auc": 0.7357895585270474,
+    "task1_pooled_logloss": 0.34621552733615063,
+    "pooled_task_mean_auc": 0.7231647345016112,
+    "pooled_logloss": 0.4249109035230036,
+    "worst_cell_auc": 0.6160280636322991,
+    "d0t0_negative": 2447,
+    "d0t1_negative": 2591,
+    "d1t0_negative": 194588,
+    "d1t1_negative": 218772,
+    "d2t0_negative": 780,
+    "d2t1_negative": 1014,
+    "d0t0_positive_rate": 0.09101040118870728,
+    "d0t1_positive_rate": 0.037518573551263,
+    "d1t0_positive_rate": 0.20973715845219143,
+    "d1t1_positive_rate": 0.1115208421326229,
+    "d2t0_positive_rate": 0.5767769940314704,
+    "d2t1_positive_rate": 0.44981009224091156
+  },
+  "test_opened": false
+}
