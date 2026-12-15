@@ -1,0 +1,54 @@
+{
+  "learning_rates": [
+    0.001,
+    0.0005
+  ],
+  "batch_size": 4096,
+  "max_epochs": 20,
+  "min_epochs": 4,
+  "patience": 3,
+  "shuffle": true,
+  "adam_betas": [
+    0.9,
+    0.999
+  ],
+  "adam_eps": 1e-08,
+  "adam_weight_decay": 0.0,
+  "clip_grad_norm": 10.0,
+  "plateau": {
+    "factor": 0.1,
+    "min_lr": 1e-06,
+    "threshold": 1e-06
+  },
+  "embedding_dim": 16,
+  "embedding_l2": 1e-06,
+  "expert_hidden": [
+    512,
+    256,
+    128
+  ],
+  "gate_hidden": [
+    128,
+    64
+  ],
+  "tower_hidden": [
+    128,
+    64
+  ],
+  "source": {
+    "paper": "https://ojs.aaai.org/index.php/AAAI/article/view/28749",
+    "repository": "https://github.com/LiangcaiSu/STEM",
+    "commit": "769e2af0d0d1a0be9f58b475b95e05f502a20df5",
+    "files": [
+      "models/STEM.py",
+      "config/model_config.yaml",
+      "fuxictr/pytorch/models/multitask_model.py",
+      "fuxictr/pytorch/models/rank_model.py",
+      "fuxictr/pytorch/layers/embeddings/feature_embedding.py"
+    ],
+    "prior_adapter_sha256": {
+      "baselines/stem.py": "636b3f396f7eed603d7deeadb272b83fe1720900ff2740d657fefa216a721f55",
+      "baselines/common.py": "95da7a71a6837330f53e84c35734052878321a1a0f640945df6095f460746c37"
+    }
+  }
+}
