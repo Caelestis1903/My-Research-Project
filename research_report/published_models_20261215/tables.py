@@ -1,0 +1,537 @@
+"""Make comparison and cost CSVs from frozen published-model and EXP068 receipts."""
+
+import argparse
+import csv
+import hashlib
+import io
+import json
+import math
+from collections import defaultdict
+from pathlib import Path
+from statistics import mean, stdev
+
+
+HERE = Path(__file__).resolve().parent
+EXP068_COMMIT = "c8675ae2923c15b6965884b140b5b646690cd95e"
+EXP068_BLOB = "a3d7aa3e2035f0b7ff55406e260fc59c880ba254"
+POPULATION_PATH = HERE.parents[1] / (
+    "experiments/mdmt_history_information_20261103/vendor/v3/vendor/ema02/vendor/"
+    "gradient_aug_20261031_v2/vendor_ga31/resolved_protocol.json"
+)
+PROTOCOL = {"population": "FULLTRAIN_NATURAL80_10_10", "selection": "AUC_SELECTED_V1"}
+IDENTITY_FIELDS = (
+    "raw_sha256", "array_hashes", "split_row_fingerprints", "split_row_id_hashes",
+    "encoder_hash", "scaler_hash", "train_domain_counts", "split_rows",
+)
+SEEDS = tuple(range(2022, 2027))
+ROLES = ("validation", "test")
+MODELS = ("MGOE", "MMFI", "MPT-Rec", "STEM")
+DATASETS = ("movielens", "kuairand")
+T95 = {4: 3.182446305284263, 5: 2.776445105197799}
+REFERENCES = {
+    ("A0", "online"): "M3oE",
+    ("HYPERGATE", "online"): "HyperGate",
+    ("AUTOIFS", "online"): "AutoIFS",
+}
+HISTORICAL = set(REFERENCES) | {
+    ("A0", "fixed_ema"), ("GAUSSIAN_A1", "fixed_ema"),
+    *((arm, estimator) for arm in ("C_MIX", "P01", "C_MIX_P01_SERIAL_V1")
+      for estimator in ("online", "fixed_ema")),
+}
+CELLS = tuple(f"d{d}t{t}" for d in range(3) for t in range(2))
+REGIONS = {"macro": CELLS, **{cell: (cell,) for cell in CELLS}}
+REGIONS.update({f"domain{d}_macro": CELLS[2*d:2*d+2] for d in range(3)})
+REGIONS.update({f"task{t}_macro": CELLS[t::2] for t in range(2)})
+METRICS = ("auc", "logloss")
+SUPPORT = tuple(f"{cell}_{field}" for cell in CELLS for field in ("count", "positive", "negative"))
+ENDPOINT_IDS = ("trajectory_id", "selection_id", "endpoint_id", "independent_run_id")
+FIT_COST = (
+    "seconds", "build_seconds", "train_seconds", "train_accelerator_seconds",
+    "refresh_seconds", "refresh_accelerator_seconds", "validation_seconds",
+    "validation_accelerator_seconds", "graph_coverage_accelerator_seconds", "accelerator_seconds",
+    "optimizer_calls", "train_examples", "train_labels", "accelerator_peak_allocated_bytes",
+    "accelerator_peak_reserved_bytes", "host_peak_rss_bytes",
+)
+COST_ID = ("model", "dataset", "seed", "routing", "command", "result_path", "events_path", "lr_search_receipt")
+GROUP_ID = ("source", "model", "arm", "estimator", "dataset", "role")
+PAIR_ID = (*GROUP_ID, "reference_model", "reference_arm", "reference_estimator", "region", "metric")
+
+
+def require(condition, message):
+    if not condition:
+        raise ValueError(message)
+
+
+def read_json(path):
+    return json.loads(path.read_bytes())
+
+
+def sha(path):
+    return hashlib.sha256(path.read_bytes()).hexdigest()
+
+
+def digest(value):
+    return hashlib.sha256(json.dumps(value, sort_keys=True, separators=(",", ":")).encode()).hexdigest()
+
+
+def measures(row, context):
+    result = {}
+    for key in SUPPORT:
+        value = float(row[key])
+        require(value.is_integer() and value > 0, f"{context}: invalid support {key}")
+        result[key] = int(value)
+    for cell in CELLS:
+        require(result[f"{cell}_count"] == result[f"{cell}_positive"] + result[f"{cell}_negative"],
+                f"{context}: inconsistent counts at {cell}")
+        result[f"{cell}_positive_rate"] = result[f"{cell}_positive"] / result[f"{cell}_count"]
+        for metric in METRICS:
+            value = float(row[f"{cell}_{metric}"])
+            require(math.isfinite(value) and value >= 0 and (metric != "auc" or value <= 1),
+                    f"{context}: invalid {cell} {metric}")
+            result[f"{cell}_{metric}"] = value
+    for region, cells in REGIONS.items():
+        if region in CELLS:
+            continue
+        for metric in METRICS:
+            key = f"{region}_{metric}"
+            value = math.fsum(result[f"{cell}_{metric}"] for cell in cells) / len(cells)
+            require(math.isclose(float(row[key]), value, abs_tol=1e-14, rel_tol=0),
+                    f"{context}: inconsistent {key}")
+            result[key] = float(row[key])
+    return result
+
+
+def check_support(populations, dataset, role, measures, context):
+    values = tuple(measures[key] for key in SUPPORT)
+    frozen = populations.setdefault((dataset, role), values)
+    require(values == frozen, f"{context}: {role} six-cell population differs")
+
+
+def read_historical(path, populations):
+    content = path.read_bytes()
+    header = f"blob {len(content)}\0".encode()
+    require(hashlib.sha1(header + content).hexdigest() == EXP068_BLOB,
+            f"{path}: does not match EXP068 Git blob {EXP068_BLOB}")
+    indexed = {}
+    for number, row in enumerate(csv.DictReader(io.StringIO(content.decode())), 2):
+        if row["checkpoint"] != "selected":
+            continue
+        context = f"{path}:{number}"
+        dataset, arm, estimator, role = (row[key] for key in ("dataset", "arm", "estimator", "split"))
+        seed = int(row["seed"])
+        key = (dataset, arm, estimator, seed, role)
+        require(key not in indexed, f"{context}: duplicate historical endpoint")
+        require(row["data_protocol"] == PROTOCOL["population"] and row["protocol_id"] == PROTOCOL["selection"],
+                f"{context}: historical protocol mismatch")
+        values = measures(row, context)
+        check_support(populations, dataset, role, values, context)
+        model = "CP" if arm == "C_MIX_P01_SERIAL_V1" else REFERENCES.get((arm, estimator), arm)
+        indexed[key] = dict(
+            source="EXP068", model=model, arm=arm,
+            estimator=estimator, dataset=dataset, role=role, seed=seed,
+            method=row["method"], model_role=row["role"], stage=row["stage"],
+            selected_epoch=int(row["epoch"]), configuration=row["configuration"],
+            configuration_sha256=row["config_hash"], source_sha256=row["source_hash"],
+            state_sha256=row["model_hash"], historical_source_commit=EXP068_COMMIT,
+            historical_endpoint_blob=EXP068_BLOB, historical_csv_line=number,
+            historical_source_result=row["source_path"], historical_source_result_sha256=row["source_sha256"],
+            reused=row["reused"], **{key: row[key] for key in ENDPOINT_IDS}, **values,
+        )
+    expected = {(ds, arm, estimator, seed, role) for ds in DATASETS
+                for arm, estimator in HISTORICAL for seed in SEEDS for role in ROLES}
+    require(indexed.keys() == expected, f"{path}: incomplete or unexpected historical cohort")
+    for dataset, arm, estimator, seed, role in sorted(expected):
+        if role == "test":
+            validation = indexed[dataset, arm, estimator, seed, "validation"]
+            test = indexed[dataset, arm, estimator, seed, role]
+            shared = ("trajectory_id", "selection_id", "independent_run_id", "state_sha256",
+                      "selected_epoch", "configuration_sha256", "source_sha256")
+            require(all(test[key] == validation[key] for key in shared),
+                    f"{path}: different selected states in {dataset}/{arm}/{estimator}/{seed}")
+    return list(indexed.values())
+
+
+def read_matrix(path, model, dataset, identity):
+    frozen = read_json(path)
+    require(frozen["status"] == "FROZEN" and frozen["selection_seed"] == SEEDS[0]
+            and frozen["validation_only_selection"] is True and frozen["test_opened"] is False,
+            f"{path}: invalid configuration freeze")
+    require((frozen["model"], frozen["dataset"], frozen["protocol"], frozen["data_identity"])
+            == (model, dataset, PROTOCOL, identity), f"{path}: wrong frozen configuration identity")
+    candidates = frozen["candidate_selection"]
+    rates = frozen["config"]["learning_rates"]
+    require(len(rates) == 2 and len(set(rates)) == 2 and [row["lr"] for row in candidates] == rates,
+            f"{path}: invalid candidate matrix")
+    winner = max(candidates, key=lambda row: row["validation"]["macro_auc"])
+    require(frozen["selected_lr"] == winner["lr"], f"{path}: wrong validation-only LR winner")
+    fields = ("model", "dataset", "routing", "protocol", "config", "data_identity",
+              "source_sha256", "graph_source_receipt")
+    common = {field: frozen[field] for field in fields}
+    require(frozen["matrix"] == [dict(**common, seed=seed, lr=winner["lr"]) for seed in SEEDS],
+            f"{path}: wrong frozen seed matrix")
+    return frozen, sha(path)
+
+
+def verify_curves(path, fits, populations, dataset):
+    validations = defaultdict(list)
+    with path.open() as handle:
+        for line in handle:
+            event = json.loads(line)
+            if event["event"] == "validation":
+                require(event["seed"] == fits[0]["seed"], f"{path}: wrong validation seed")
+                values = measures(event["metrics"], path)
+                check_support(populations, dataset, "validation", values, path)
+                auc = math.fsum(values[f"{cell}_auc"] for cell in CELLS) / len(CELLS)
+                require(event["metrics"]["macro_auc"] == auc, f"{path}: wrong strict selector value")
+                validations[event["lr"]].append(event)
+    require(validations.keys() == {fit["lr"] for fit in fits}, f"{path}: missing or unexpected LR curve")
+    for fit in fits:
+        curve = validations[fit["lr"]]
+        require([event["epoch"] for event in curve] == list(range(1, fit["last_epoch"] + 1)),
+                f"{path}: incomplete or unordered validation curve")
+        winner = max(curve, key=lambda row: row["metrics"]["macro_auc"])
+        require(winner["epoch"] == fit["best_epoch"] and winner["metrics"] == fit["validation"]
+                and curve[-1]["metrics"] == fit["last_validation"]
+                and fit["epochs_after_best"] == fit["last_epoch"] - winner["epoch"],
+                f"{path}: fit differs from the earliest validation maximum")
+        training = [member for epoch in curve for member in epoch["training"]]
+        for total, field in (("train_examples", "rows"), ("train_labels", "labels"),
+                             ("optimizer_calls", "optimizer_calls")):
+            require(fit["cost"][total] == sum(member[field] for member in training),
+                    f"{path}: {total} differs from its route records")
+        yield [sum(epoch["training"][i]["optimizer_calls"] for epoch in curve[:winner["epoch"]])
+               for i in range(len(fit["members"]))]
+
+
+def read_seed(path, model, dataset, seed, frozen, matrix_sha, populations, raw_dir):
+    result = read_json(path)
+    endpoint, fit = result["test"], result["fit"]
+    require((result["status"], result["event"], result["model"], result["dataset"], result["seed"])
+            == ("COMPLETE", "complete", model, dataset, seed) and endpoint["role"] == "test",
+            f"{path}: mismatched official completion identity")
+    suffix = Path(result["attempt"])
+    storage = f"seed_{seed}_attempts"
+    require(suffix.parent.name == storage and suffix.name.startswith("run_"),
+            f"{path}: attempt is outside the seed's receipt directory")
+    attempt = path.parent / storage / suffix.name
+    seal_path = attempt / "SELECTION_FROZEN.json"
+    receipt_path = attempt / "TEST_AUTHORIZED.json"
+    source_path = attempt / "SOURCE.json"
+    population_path = attempt / "POPULATION.json"
+    events_path = attempt / "events.jsonl"
+    lr_path = attempt / "LR_SEARCH.json"
+    seal, receipt, source, population = map(read_json, (seal_path, receipt_path, source_path, population_path))
+    entry = frozen["matrix"][SEEDS.index(seed)]
+    identity = entry["data_identity"]
+    require(seal == endpoint["selection"] and seal["matrix_entry"] == entry
+            and seal["matrix_sha256"] == matrix_sha and seal["test_opened"] is False
+            and seal["epoch"] == fit["best_epoch"] and seal["validation"] == fit["validation"]
+            and fit["seed"] == seed and fit["lr"] == entry["lr"],
+            f"{path}: result does not match the frozen selected fit")
+    require(source["sha256"] == digest(source["files"]) == entry["source_sha256"]
+            and all(population[field] == identity[field] for field in IDENTITY_FIELDS),
+            f"{attempt}: source or population receipt differs from the freeze")
+    require(receipt == dict(protocol=PROTOCOL, seed=seed, selection_sha256=sha(seal_path),
+                            configuration_sha256=matrix_sha, state_sha256=seal["state_sha256"],
+                            test_split_row_fingerprint=identity["split_row_fingerprints"]["test"],
+                            test_split_row_id_hash=identity["split_row_id_hashes"]["test"])
+            and sha(receipt_path) == endpoint["test_receipt_sha256"],
+            f"{path}: Test authorization does not match the selected state")
+
+    candidates = [fit]
+    extra = None
+    if seed == SEEDS[0]:
+        search = read_json(lr_path)
+        candidates = search["candidates"]
+        require([{key: row[key] for key in ("lr", "best_epoch", "validation")} for row in candidates]
+                == frozen["candidate_selection"], f"{lr_path}: candidates differ from the freeze")
+        winner = max(range(len(candidates)), key=lambda i: candidates[i]["validation"]["macro_auc"])
+        require(search["winner"] == winner and candidates[winner] == fit,
+                f"{lr_path}: retained seed differs from the promoted candidate")
+        extra = candidates[1 - winner]
+    steps = list(verify_curves(events_path, candidates, populations, dataset))
+    route_count = {"mdmt": 1, "mdr": 2, "mtl": 3}[entry["routing"]]
+    require(len(seal["state_sha256"]) == len(fit["members"]) == route_count
+            and seal["optimizer_steps"] == steps[candidates.index(fit)]
+            and seal["member_graph_cache_keys"] == [
+                member.get("graph_receipt", {}).get("cache_key") for member in fit["members"]],
+            f"{path}: wrong selected route state")
+    def link(file):
+        return file.relative_to(raw_dir).as_posix()
+
+    result_sha = sha(path)
+    common = dict(
+        source="published_models_20261215", model=model, arm=model, estimator="online",
+        dataset=dataset, seed=seed, model_role="PUBLISHED_BASELINE", stage="train",
+        routing=entry["routing"], selected_epoch=seal["epoch"], selected_lr=fit["lr"],
+        selected_optimizer_calls=sum(seal["optimizer_steps"]), configuration_sha256=matrix_sha,
+        source_sha256=entry["source_sha256"], state_sha256=json.dumps(seal["state_sha256"]),
+        selection_id=receipt["selection_sha256"], test_receipt_sha256=endpoint["test_receipt_sha256"],
+        trajectory_id=result_sha, independent_run_id=result_sha,
+        result_path=link(path), result_sha256=result_sha, attempt_path=link(attempt),
+        configuration_path=link(path.parent / "CONFIGURATION_FROZEN.json"),
+        selection_receipt=link(seal_path), authorization_receipt=link(receipt_path),
+        population_receipt=link(population_path), source_receipt=link(source_path),
+        events_path=link(events_path), lr_search_receipt=link(lr_path) if extra else "",
+    )
+    rows = []
+    for role, scores in zip(ROLES, (fit["validation"], endpoint["metrics"])):
+        values = measures(scores, f"{path} {role}")
+        check_support(populations, dataset, role, values, path)
+        rows.append(dict(**common, role=role, raw_sha256=identity["raw_sha256"],
+                         endpoint_id=common["selection_id" if role == "validation" else "test_receipt_sha256"],
+                         split_row_fingerprint=identity["split_row_fingerprints"][role],
+                         split_row_id_hash=identity["split_row_id_hashes"][role], **values))
+    costs, graphs = seed_cost(result, fit, extra, common, path)
+    return rows, costs, graphs
+
+
+def seed_cost(result, fit, extra, common, path):
+    cost = {key: common[key] for key in COST_ID if key != "command"}
+    cost.update(command=json.dumps(result["command"]), **result["backend"],
+                selected_epoch=fit["best_epoch"], last_epoch=fit["last_epoch"],
+                epochs_after_best=fit["epochs_after_best"], stop_reason=fit["stop_reason"],
+                selected_lr=fit["lr"], selected_optimizer_calls=common["selected_optimizer_calls"],
+                validation_macro_auc_best=fit["validation"]["macro_auc"],
+                validation_macro_auc_last=fit["last_validation"]["macro_auc"],
+                validation_macro_auc_gap=fit["validation"]["macro_auc"] - fit["last_validation"]["macro_auc"],
+                n_routes=len(fit["members"]), extra_search_lr=extra["lr"] if extra else "",
+                extra_search_selected_epoch=extra["best_epoch"] if extra else "",
+                extra_search_last_epoch=extra["last_epoch"] if extra else "",
+                extra_search_stop_reason=extra["stop_reason"] if extra else "",
+                pretraining_seconds=0, seed_wall_seconds=result["wall_seconds"])
+    for key in ("trainable_parameters", "total_parameters"):
+        cost[key] = sum(member[key] for member in fit["members"])
+        require(cost[key] == fit["cost"][key], f"{path}: parameter total differs from its members")
+    for key in FIT_COST:
+        cost[f"fit_{key}"] = fit["cost"][key]
+        cost[f"extra_search_{key}"] = extra["cost"][key] if extra else 0
+    require(math.isclose(result["extra_search_seconds"], cost["extra_search_seconds"])
+            and math.isclose(result["tuning_seconds"],
+                             cost["extra_search_seconds"] + (cost["fit_seconds"] if extra else 0)),
+            f"{path}: tuning accounting does not match the official candidates")
+    cost["tuning_seconds_including_promoted_fit"] = result["tuning_seconds"]
+    cost["all_fit_seconds"] = cost["fit_seconds"] + cost["extra_search_seconds"]
+    cost["all_fit_accelerator_seconds"] = cost["fit_accelerator_seconds"] + cost["extra_search_accelerator_seconds"]
+    preprocessing, test = result["preprocessing"], result["test"]
+    cost.update(
+        population_cache_hit=preprocessing["cache_hit"],
+        population_access_seconds=preprocessing["seconds"],
+        population_cache_bytes=preprocessing["cache_bytes"],
+        preprocessing_seconds=preprocessing["total_seconds"],
+        test_preprocessing_seconds=test["cost"]["preprocessing_seconds"],
+        test_endpoint_wall_seconds=test["cost"]["endpoint_wall_seconds"],
+        test_metrics_seconds=test["cost"]["metrics_seconds"],
+        test_forward_seconds=math.fsum(member["seconds"] for member in test["cost"]["members"]),
+        test_accelerator_seconds=test["cost"]["accelerator_seconds"],
+        all_accelerator_seconds=cost["all_fit_accelerator_seconds"] + test["cost"]["accelerator_seconds"],
+    )
+    for key in ("accelerator_peak_allocated_bytes", "accelerator_peak_reserved_bytes", "host_peak_rss_bytes"):
+        cost[f"test_{key}"] = test["cost"].get(key, 0)
+        cost[key] = max(cost[f"fit_{key}"], cost[f"extra_search_{key}"], cost[f"test_{key}"])
+
+    graph_groups = {
+        "fit_graph": ("train_graph", [member.get("graph_receipt") for member in fit["members"]]),
+        "extra_search_graph": ("train_graph", [member.get("graph_receipt") for member in extra["members"]]
+                               if extra else []),
+        "fit_graph_keys": ("row_keys", [preprocessing["graph_source_receipt"]]),
+        "test_graph_keys": ("row_keys", [test["graph_source_receipt"]]),
+    }
+    graph_rows = []
+    for phase, (kind, receipts) in graph_groups.items():
+        rows = []
+        for receipt in filter(None, receipts):
+            rows.append(dict(
+                model=common["model"], dataset=common["dataset"], seed=common["seed"],
+                phase=phase, kind=kind, cache_key=receipt["cache_key"], domain=receipt.get("domain", ""),
+                cache_hit=receipt["cache_hit"], cache_bytes=receipt["cache_bytes"],
+                access_seconds=receipt["access_seconds"], artifact_build_seconds=receipt["build_seconds"],
+                observed_build_seconds=0 if receipt["cache_hit"] else receipt["build_seconds"],
+                artifact_process_peak_rss_bytes=receipt["process_peak_rss_bytes"],
+                result_path=common["result_path"], lr_search_receipt=common["lr_search_receipt"],
+            ))
+        cost[f"{phase}_access_seconds"] = math.fsum(row["access_seconds"] for row in rows)
+        cost[f"{phase}_observed_build_seconds"] = math.fsum(row["observed_build_seconds"] for row in rows)
+        graph_rows.extend(rows)
+    cost["seed_wall_seconds_excluding_observed_graph_build"] = cost["seed_wall_seconds"] - math.fsum(
+        row["observed_build_seconds"] for row in graph_rows
+    )
+    return cost, graph_rows
+
+
+def group_by(rows, fields):
+    groups = defaultdict(list)
+    for row in rows:
+        groups[tuple(row[field] for field in fields)].append(row)
+    return groups
+
+
+def summary(rows):
+    for group, cohort in group_by(rows, GROUP_ID).items():
+        require(tuple(sorted(row["seed"] for row in cohort)) == SEEDS,
+                f"{group}: incomplete endpoint cohort")
+        for subset in (cohort, [row for row in cohort if row["seed"] != SEEDS[0]]):
+            for region in REGIONS:
+                for metric in METRICS:
+                    values = [row[f"{region}_{metric}"] for row in subset]
+                    yield dict(zip(GROUP_ID, group), region=region, metric=metric,
+                               n=len(values), seeds=" ".join(str(row["seed"]) for row in subset),
+                               mean=mean(values), sample_sd=stdev(values))
+
+
+def pairs(rows):
+    references = {(row["model"], row["dataset"], row["seed"], row["role"]): row for row in rows
+                  if (row["arm"], row["estimator"]) in REFERENCES and row["source"] == "EXP068"}
+    for row in rows:
+        for reference in REFERENCES.values():
+            baseline = references[reference, row["dataset"], row["seed"], row["role"]]
+            if row is baseline:
+                continue
+            key = {field: row[field] for field in GROUP_ID}
+            for region in REGIONS:
+                for metric in METRICS:
+                    model_value = row[f"{region}_{metric}"]
+                    reference_value = baseline[f"{region}_{metric}"]
+                    yield dict(
+                        **key, reference_model=reference, reference_arm=baseline["arm"],
+                        reference_estimator=baseline["estimator"], seed=row["seed"],
+                        region=region, metric=metric, value=model_value, reference_value=reference_value,
+                        delta=model_value-reference_value, endpoint_id=row["endpoint_id"],
+                        reference_endpoint_id=baseline["endpoint_id"],
+                    )
+
+
+def paired_summary(rows):
+    for group, cohort in group_by(rows, PAIR_ID).items():
+        require(tuple(sorted(row["seed"] for row in cohort)) == SEEDS, f"{group}: missing paired seeds")
+        metric = group[-1]
+        for subset in (cohort, [row for row in cohort if row["seed"] != SEEDS[0]]):
+            deltas = [row["delta"] for row in subset]
+            n = len(deltas)
+            average, sd = mean(deltas), stdev(deltas)
+            margin = T95[n] * sd / math.sqrt(n)
+            wins = sum((delta > 0 if metric == "auc" else delta < 0) for delta in deltas)
+            ties = deltas.count(0)
+            yield dict(zip(PAIR_ID, group), n=n, mean_delta=average, sample_sd=sd,
+                       seeds=" ".join(str(row["seed"]) for row in subset),
+                       t95_low=average-margin, t95_high=average+margin,
+                       wins=wins, ties=ties, losses=n-wins-ties)
+
+
+def cost_summary(costs):
+    for (model, dataset), cohort in group_by(costs, ("model", "dataset")).items():
+        for key, value in cohort[0].items():
+            if type(value) not in (int, float) or key in {"seed", "threads"}:
+                continue
+            values = [row[key] for row in cohort]
+            if any(type(value) not in (int, float) for value in values):
+                continue
+            additive = key.endswith(("_seconds", "_calls", "_examples", "_labels"))
+            yield dict(model=model, dataset=dataset, quantity=key, n=len(values),
+                       mean=mean(values), sample_sd=stdev(values), maximum=max(values),
+                       sum=math.fsum(values) if additive else "")
+
+
+def graph_summary(graphs):
+    artifacts = []
+    for (model, dataset, key), accesses in group_by(graphs, ("model", "dataset", "cache_key")).items():
+        phases = sorted({row["phase"] for row in accesses})
+        misses = [row for row in accesses if not row["cache_hit"]]
+        exemplar = (misses or accesses)[0]
+        artifacts.append(dict(
+            model=model, dataset=dataset, cache_key=key, kind=exemplar["kind"], domain=exemplar["domain"],
+            phases=" ".join(phases), access_count=len(accesses), observed_build_count=len(misses),
+            access_seconds=math.fsum(row["access_seconds"] for row in accesses),
+            observed_build_seconds=math.fsum(row["observed_build_seconds"] for row in accesses),
+            one_build_seconds=exemplar["artifact_build_seconds"],
+            preexisting_cache_build_seconds=0 if misses else exemplar["artifact_build_seconds"],
+            cache_bytes=exemplar["cache_bytes"],
+            build_peak_rss_bytes=exemplar["artifact_process_peak_rss_bytes"],
+            artifact_receipt_result=exemplar["result_path"],
+        ))
+    cohort_cost = []
+    for (model, dataset), objects in group_by(artifacts, ("model", "dataset")).items():
+        one_build = math.fsum(row["one_build_seconds"] for row in objects)
+        cohort_cost.append(dict(
+            model=model, dataset=dataset, graph_objects=len(objects),
+            cold_single_seed_graph_build_seconds=one_build,
+            cold_train_graph_build_seconds=math.fsum(
+                row["one_build_seconds"] for row in objects if row["kind"] == "train_graph"),
+            cold_row_key_build_seconds=math.fsum(
+                row["one_build_seconds"] for row in objects if row["kind"] == "row_keys"),
+            five_seed_amortized_graph_build_seconds=one_build / len(SEEDS),
+            observed_build_seconds=math.fsum(row["observed_build_seconds"] for row in objects),
+            preexisting_cache_build_seconds=math.fsum(row["preexisting_cache_build_seconds"] for row in objects),
+            access_seconds=math.fsum(row["access_seconds"] for row in objects),
+        ))
+    return artifacts, cohort_cost
+
+
+def write_csv(path, rows, first_fields=()):
+    rows = list(rows)
+    fields = dict.fromkeys(first_fields)
+    for row in rows:
+        fields.update(dict.fromkeys(row))
+    with path.open("w", encoding="utf-8", newline="") as handle:
+        writer = csv.DictWriter(handle, fieldnames=fields, lineterminator="\n")
+        writer.writeheader()
+        writer.writerows(rows)
+
+
+def build_tables(raw_dir, endpoints_path, output_dir):
+    populations = {}
+    rows = read_historical(endpoints_path, populations)
+    identities = read_json(POPULATION_PATH)["datasets"]
+    coverage, costs, graphs = [], [], []
+    for model in MODELS:
+        for dataset in DATASETS:
+            directory = raw_dir / model / dataset
+            paths = {seed: directory / f"seed_{seed}.json" for seed in SEEDS}
+            missing = [seed for seed, path in paths.items() if not path.is_file()]
+            coverage.append(dict(model=model, dataset=dataset, official_files=len(SEEDS)-len(missing),
+                                 expected_seeds=len(SEEDS), missing_seeds=" ".join(map(str, missing)),
+                                 status="INCOMPLETE" if missing else "COMPLETE"))
+            if missing:
+                continue
+            identity = {key: identities[dataset][key] for key in IDENTITY_FIELDS}
+            frozen, matrix_sha = read_matrix(directory / "CONFIGURATION_FROZEN.json", model, dataset, identity)
+            for seed, path in paths.items():
+                endpoints, cost, graph = read_seed(path, model, dataset, seed, frozen, matrix_sha,
+                                                   populations, raw_dir)
+                rows.extend(endpoints)
+                costs.append(cost)
+                graphs.extend(graph)
+
+    paired = list(pairs(rows))
+    artifacts, cohort_graphs = graph_summary(graphs)
+    output_dir.mkdir(parents=True, exist_ok=True)
+    outputs = {
+        "cohorts": (coverage, ()),
+        "seed_metrics": (rows, (*GROUP_ID, "seed", "selected_epoch", *ENDPOINT_IDS)),
+        "metric_summary": (summary(rows), ()),
+        "paired_seed": (paired, PAIR_ID),
+        "paired_summary": (paired_summary(paired), PAIR_ID),
+        "seed_cost": (costs, COST_ID),
+        "cost_summary": (cost_summary(costs), ("model", "dataset", "quantity", "n", "mean", "sample_sd")),
+        "graph_access": (graphs, ("model", "dataset", "seed", "phase", "cache_key")),
+        "graph_artifacts": (artifacts, ("model", "dataset", "cache_key")),
+        "graph_cost_summary": (cohort_graphs, ("model", "dataset", "graph_objects")),
+    }
+    for name, (records, fields) in outputs.items():
+        write_csv(output_dir / f"{name}.csv", records, fields)
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--exp068-endpoints", type=Path, required=True)
+    parser.add_argument("--raw-dir", type=Path, default=HERE / "raw")
+    parser.add_argument("--output-dir", type=Path, required=True)
+    args = parser.parse_args()
+    try:
+        build_tables(args.raw_dir, args.exp068_endpoints, args.output_dir)
+    except (OSError, ValueError, KeyError) as exc:
+        parser.exit(1, f"{exc}\n")
+
+
+if __name__ == "__main__":
+    main()
