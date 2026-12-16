@@ -1,0 +1,2432 @@
+{
+  "experiment_id": "EXP088",
+  "purpose": "Post-review supplemental CUDA engineering verification on KuaiRand schema",
+  "created_at": "2026-12-16T21:09:58+08:00",
+  "git": {
+    "branch": "26-12-15",
+    "head": "386642115eb95ce7f794141b58a7b297448c580a",
+    "reviewed_model_sources_clean": true
+  },
+  "run_seed": 2022,
+  "formal_seeds": [
+    2022,
+    2023,
+    2024,
+    2025,
+    2026
+  ],
+  "formal_runs_started": 0,
+  "formal_runs_pending": 30,
+  "validation_access": false,
+  "test_access": false,
+  "data_cache": "/tmp/othermodels_1215/run/cache/4424a20a2b8edc3301a32d915c59d538741dc40e798e7219d913cbc4077084d0",
+  "execution_environment": {
+    "cwd": "/home/xzf/Code/othermodels/My-Research-Project/experiments/published_models_20261215/examples",
+    "python": "/home_new/xzf/envs/published_models_20261215/phase0-3-env/bin/python",
+    "torch": "2 threads, float32"
+  },
+  "per_gpu_rules": {
+    "max_whole_card_used_mib": 8192,
+    "max_start_memory_fraction": 0.85,
+    "max_start_power_fraction": 0.85,
+    "max_host_ram_fraction": 0.9,
+    "occupied_memory_includes_external_processes": true,
+    "sample_before_start_and_after_allocation": true,
+    "fixture_monitor_sleep_seconds": 0.1
+  },
+  "findings": {
+    "HiNet": {
+      "approval": "PASS",
+      "reviewed_source_commit": "47dfacc1880aedacb5a5923919462d7400a393dc",
+      "current_source_receipt_sha256": "d196b918e6be5d174b32def2316403872d06fd79ec46cda46b3fc14f9f17fd9c",
+      "status": "PASS",
+      "engineering_fixture_origin": "EXP068 Train cache only",
+      "config": {
+        "learning_rates": [
+          0.0001,
+          0.0003
+        ],
+        "batch_size": 4096,
+        "max_epochs": 20,
+        "min_epochs": 4,
+        "patience": 3,
+        "shuffle": false,
+        "adam_betas": [
+          0.9,
+          0.999
+        ],
+        "adam_eps": 1e-08,
+        "adam_weight_decay": 0.0,
+        "clip_grad_norm": null,
+        "embedding_dim": 32,
+        "scenario_embedding_dim": 64,
+        "input_norm_eps": 0.001,
+        "sei_experts": 5,
+        "sei_hidden": [
+          128,
+          64
+        ],
+        "sei_dropout": 0.5,
+        "san_hidden": [
+          128,
+          64,
+          1
+        ],
+        "cgc_private_experts": 2,
+        "cgc_shared_experts": 2,
+        "cgc_hidden": [
+          128,
+          64
+        ],
+        "tower_hidden": [
+          128,
+          64
+        ],
+        "source": {
+          "paper": "https://arxiv.org/abs/2303.06095",
+          "repository": "https://github.com/mrchor/HiNet",
+          "commit": "17f07286e10dc2432f21278c66abf3dc2321affe",
+          "files": [
+            "src/HiNet.py",
+            "src/utils/schema_utils.py",
+            "config/hinet_sample_schemas.json",
+            "LICENSE"
+          ]
+        }
+      },
+      "fixture_rows": 8192,
+      "Train_row_ids_sha256": "d7c2866f911c21d6ef9dd404b53dd7516860ff6b088a5135b3b71c81442c0c9e",
+      "fixture_domain_counts": [
+        2146,
+        5743,
+        303
+      ],
+      "frozen_domain_counts": [
+        172782,
+        1743898,
+        89452
+      ],
+      "fixture_quota_widths": null,
+      "fixture_item_keys": null,
+      "fixture_candidate_workload": null,
+      "model_routes": [
+        {
+          "route": 0,
+          "task": null,
+          "seed": 2022,
+          "parameters": 3566457
+        }
+      ],
+      "hardware": {
+        "device": "cuda:0",
+        "threads": 2,
+        "python": "3.13.5",
+        "torch": "2.9.0+cu126",
+        "cuda": "12.6",
+        "precision": "float32",
+        "platform": "Linux-5.15.0-136-generic-x86_64-with-glibc2.31",
+        "device_name": "NVIDIA GeForce RTX 3090",
+        "total_cuda_bytes": 25307578368,
+        "allocator_cap_bytes": 3221225472,
+        "visible_devices": "GPU-2a59fb49-6bef-5320-74ab-ffb24d056908"
+      },
+      "admission": {
+        "event": "admission",
+        "timestamp": "2026-12-16T21:06:54.342+08:00",
+        "monotonic": 211828.416451042,
+        "physical_gpu": 1,
+        "accepted": true,
+        "whole_card_ceiling_mib": 8192,
+        "allocator_cap_mib": 3072,
+        "reserved_overhead_and_peer_headroom_mib": 1024,
+        "uuid": "GPU-2a59fb49-6bef-5320-74ab-ffb24d056908",
+        "whole_card_mib": 3070,
+        "device_total_mib": 24576,
+        "power_watts": 282.1,
+        "power_limit_watts": 350.0,
+        "compute": {
+          "2597102": 1012,
+          "2597483": 1012,
+          "2597796": 1012
+        },
+        "host_ram_used_fraction": 0.33893086357444424
+      },
+      "observed_resource_usage": {
+        "event": "finish",
+        "timestamp": "2026-12-16T21:07:00.027+08:00",
+        "monotonic": 211834.101455275,
+        "exit_code": 0,
+        "stopped_reason": null,
+        "samples": 38,
+        "elapsed_seconds": 5.684699681994971,
+        "whole_card_peak_mib": 3787,
+        "process_peak_mib": 712,
+        "external_peak_mib": 3075,
+        "max_power_watts": 293.1,
+        "max_host_ram_used_fraction": 0.356572506570461,
+        "console": "/home/xzf/Code/othermodels/My-Research-Project/research_report/published_models_20261215/raw/resources/HiNet_kuairand_cuda_fixture_20261216T210654_fixture.jsonl"
+      },
+      "torch_peak_allocated_mib": 339.9541015625,
+      "torch_peak_reserved_mib": 398.0,
+      "host_process_max_rss_mib": 1464.2734375,
+      "fit_fixture_traces": [
+        {
+          "event": "hinet_step",
+          "fixture_step": 1,
+          "route": 0,
+          "rows": 4096,
+          "labels": 8192,
+          "optimizer_calls": 1,
+          "objective": {
+            "loss": 1.3759666681289673,
+            "bce_sum": 1.3759666681289673,
+            "bce_d0_t0": 0.22467075288295746,
+            "bce_d0_t1": 0.20896421372890472,
+            "bce_d1_t0": 0.4471901059150696,
+            "bce_d1_t1": 0.44715020060539246,
+            "bce_d2_t0": 0.024023137986660004,
+            "bce_d2_t1": 0.023968277499079704
+          },
+          "effective_lr": 0.0001,
+          "seconds": 0.4798497980227694,
+          "accelerator_seconds": 0.4796539001464844
+        },
+        {
+          "event": "hinet_step",
+          "fixture_step": 2,
+          "route": 0,
+          "rows": 4096,
+          "labels": 8192,
+          "optimizer_calls": 1,
+          "objective": {
+            "loss": 1.3764280080795288,
+            "bce_sum": 1.3764280080795288,
+            "bce_d0_t0": 0.14289461076259613,
+            "bce_d0_t1": 0.13250157237052917,
+            "bce_d1_t0": 0.5226190686225891,
+            "bce_d1_t1": 0.5237982273101807,
+            "bce_d2_t0": 0.027214916422963142,
+            "bce_d2_t1": 0.027399547398090363
+          },
+          "effective_lr": 0.0001,
+          "seconds": 0.06803846498951316,
+          "accelerator_seconds": 0.06797801971435546
+        }
+      ],
+      "ram_restore": {
+        "event": "pass",
+        "validation_access": false,
+        "test_access": false,
+        "persistent_weights": false,
+        "checkpoint_medium": "RAM BytesIO",
+        "checkpoint_bytes": 43076633,
+        "restored_state_sha256": [
+          "e361e4094f8ed181a3578caacbb06585a95df50f7c97d63bffc69873825cb6a1"
+        ],
+        "exact_predictions": true
+      },
+      "console_diagnostics": [
+        "/home_new/xzf/envs/published_models_20261215/phase0-3-env/lib/python3.13/site-packages/torch/backends/__init__.py:46: UserWarning: Please use the new API settings to control TF32 behavior, such as torch.backends.cudnn.conv.fp32_precision = 'tf32' or torch.backends.cuda.matmul.fp32_precision = 'ieee'. Old settings, e.g, torch.backends.cuda.matmul.allow_tf32 = True, torch.backends.cudnn.allow_tf32 = True, allowTF32CuDNN() and allowTF32CuBLAS() will be deprecated after Pytorch 2.9. Please see https://pytorch.org/docs/main/notes/cuda.html#tensorfloat-32-tf32-on-ampere-and-later-devices (Triggered internally at /pytorch/aten/src/ATen/Context.cpp:80.)",
+        "  self.setter(val)"
+      ],
+      "recommended_allocator_cap_mib": 1024,
+      "provision_for_non_allocator_gpu_mib": 512,
+      "nominal_allocator_cap_plus_overhead_mib": 1536,
+      "logs": {
+        "fixture": {
+          "path": "research_report/published_models_20261215/raw/resources/HiNet_kuairand_cuda_fixture_20261216T210654_fixture.jsonl",
+          "sha256": "7e6bc5dae442285f8ac0c2a7fee3a56f157dbf83eb0494fc4f5acf6e96e192d4"
+        },
+        "monitor": {
+          "path": "research_report/published_models_20261215/raw/resources/HiNet_kuairand_cuda_fixture_20261216T210654_resources.jsonl",
+          "sha256": "7b52e39b3517de038a0a8f79b6d669cf3a5ff7af2bc78280c68ba0381be14976"
+        }
+      }
+    },
+    "SDSP": {
+      "approval": "PASS",
+      "reviewed_source_commit": "3c688429fe9870d2cd755f13569d0262bf20a420",
+      "current_source_receipt_sha256": "090be3cd5dffffa6c6f3aa30668249eaac266acc0ff1efa57e3e5a798725052a",
+      "status": "PASS",
+      "engineering_fixture_origin": "EXP068 Train cache only",
+      "config": {
+        "batch_size": 4096,
+        "max_epochs": 20,
+        "min_epochs": 7,
+        "patience": 4,
+        "shuffle": "native_domain_quota",
+        "adam_betas": [
+          0.9,
+          0.999
+        ],
+        "adam_eps": 1e-08,
+        "adam_weight_decay": 1e-05,
+        "clip_grad_norm": null,
+        "scheduler": {
+          "active": false,
+          "step_size": 2,
+          "gamma": 0.85
+        },
+        "prototype_weight": 0.0001,
+        "warmup_epochs": 5,
+        "selection_interval": 2,
+        "selector_epsilon": 1.0,
+        "selector_min_epsilon": 0.1,
+        "selector_decay": 0.9,
+        "learning_rates": [
+          0.001,
+          0.0001
+        ]
+      },
+      "fixture_rows": 8192,
+      "Train_row_ids_sha256": "109d696c352f385344f9ba74b74547ea48f189ea0d1818c91d8fd4554bb9283f",
+      "fixture_domain_counts": [
+        706,
+        7120,
+        366
+      ],
+      "frozen_domain_counts": [
+        172782,
+        1743898,
+        89452
+      ],
+      "fixture_quota_widths": [
+        353,
+        3560,
+        183
+      ],
+      "fixture_item_keys": null,
+      "fixture_candidate_workload": null,
+      "model_routes": [
+        {
+          "route": 0,
+          "task": 0,
+          "seed": 2022,
+          "parameters": 215296
+        },
+        {
+          "route": 1,
+          "task": 1,
+          "seed": 102022,
+          "parameters": 215296
+        }
+      ],
+      "hardware": {
+        "device": "cuda:0",
+        "threads": 2,
+        "python": "3.13.5",
+        "torch": "2.9.0+cu126",
+        "cuda": "12.6",
+        "precision": "float32",
+        "platform": "Linux-5.15.0-136-generic-x86_64-with-glibc2.31",
+        "device_name": "NVIDIA GeForce RTX 3090",
+        "total_cuda_bytes": 25307578368,
+        "allocator_cap_bytes": 3221225472,
+        "visible_devices": "GPU-2a59fb49-6bef-5320-74ab-ffb24d056908"
+      },
+      "admission": {
+        "event": "admission",
+        "timestamp": "2026-12-16T21:07:22.594+08:00",
+        "monotonic": 211856.668146967,
+        "physical_gpu": 1,
+        "accepted": true,
+        "whole_card_ceiling_mib": 8192,
+        "allocator_cap_mib": 3072,
+        "reserved_overhead_and_peer_headroom_mib": 1024,
+        "uuid": "GPU-2a59fb49-6bef-5320-74ab-ffb24d056908",
+        "whole_card_mib": 3070,
+        "device_total_mib": 24576,
+        "power_watts": 265.56,
+        "power_limit_watts": 350.0,
+        "compute": {
+          "2597102": 1012,
+          "2597483": 1012,
+          "2597796": 1012
+        },
+        "host_ram_used_fraction": 0.3384295166809872
+      },
+      "observed_resource_usage": {
+        "event": "finish",
+        "timestamp": "2026-12-16T21:07:28.091+08:00",
+        "monotonic": 211862.165967887,
+        "exit_code": 0,
+        "stopped_reason": null,
+        "samples": 36,
+        "elapsed_seconds": 5.497436873993138,
+        "whole_card_peak_mib": 3469,
+        "process_peak_mib": 394,
+        "external_peak_mib": 3075,
+        "max_power_watts": 265.56,
+        "max_host_ram_used_fraction": 0.356824064065585,
+        "console": "/home/xzf/Code/othermodels/My-Research-Project/research_report/published_models_20261215/raw/resources/SDSP_kuairand_cuda_fixture_20261216T210722_fixture.jsonl"
+      },
+      "torch_peak_allocated_mib": 56.07568359375,
+      "torch_peak_reserved_mib": 80.0,
+      "host_process_max_rss_mib": 1430.7421875,
+      "fit_fixture_traces": [
+        {
+          "event": "sdsp_native_quota",
+          "route": 0,
+          "rows": 8192,
+          "labels": 8192,
+          "optimizer_calls": 2,
+          "ordered_train_row_id_hash": "8af4d787d24656d389dbc883191e71259359b4e77db1eabe2c9e2398789a10e0",
+          "domain_counts": [
+            706,
+            7120,
+            366
+          ],
+          "full_batches": 2,
+          "residual_domain_counts": [],
+          "objective": {
+            "loss": 0.690761923789978,
+            "bce": 0.6862810254096985,
+            "reconstruction": 44.808799743652344
+          },
+          "effective_lr": 0.001,
+          "phase": "warmup",
+          "scored_mask": [
+            [
+              0,
+              1,
+              2
+            ],
+            [
+              0,
+              1,
+              2
+            ],
+            [
+              0,
+              1,
+              2
+            ]
+          ],
+          "seconds": 0.8216522330185398,
+          "accelerator_seconds": 0.821233642578125,
+          "prototype_distances": [
+            [
+              0.0,
+              0.028279677033424377,
+              0.01741405948996544
+            ],
+            [
+              0.03373519331216812,
+              0.0,
+              0.033836182206869125
+            ],
+            [
+              0.009447888471186161,
+              0.02727925218641758,
+              0.0
+            ]
+          ]
+        },
+        {
+          "event": "sdsp_native_quota",
+          "route": 1,
+          "rows": 8192,
+          "labels": 8192,
+          "optimizer_calls": 2,
+          "ordered_train_row_id_hash": "6a465dee225f1fde6908dccd16ebcfdd0c759bd04bd6457a3fe2f5a1fb8ac016",
+          "domain_counts": [
+            706,
+            7120,
+            366
+          ],
+          "full_batches": 2,
+          "residual_domain_counts": [],
+          "objective": {
+            "loss": 0.6916881203651428,
+            "bce": 0.6871878504753113,
+            "reconstruction": 45.00274848937988
+          },
+          "effective_lr": 0.001,
+          "phase": "warmup",
+          "scored_mask": [
+            [
+              0,
+              1,
+              2
+            ],
+            [
+              0,
+              1,
+              2
+            ],
+            [
+              0,
+              1,
+              2
+            ]
+          ],
+          "seconds": 0.06712536100530997,
+          "accelerator_seconds": 0.0667767333984375,
+          "prototype_distances": [
+            [
+              0.0,
+              0.043564774096012115,
+              0.015110313892364502
+            ],
+            [
+              0.01332776714116335,
+              0.0,
+              0.010321931913495064
+            ],
+            [
+              0.011570393107831478,
+              0.027953719720244408,
+              0.0
+            ]
+          ]
+        }
+      ],
+      "ram_restore": {
+        "event": "pass",
+        "validation_access": false,
+        "test_access": false,
+        "persistent_weights": false,
+        "checkpoint_medium": "RAM BytesIO",
+        "checkpoint_bytes": 5527251,
+        "restored_state_sha256": [
+          "ec984e2c5c005e33a26caa1b609fd555e8c777c8827fb34a862f2cebb1f41dd8",
+          "0ccb9d6e0ad3efa9087c9ba3d89a182d22afcf0b152f8f5414e231c3d9ad8330"
+        ],
+        "exact_predictions": true
+      },
+      "console_diagnostics": [
+        "/home_new/xzf/envs/published_models_20261215/phase0-3-env/lib/python3.13/site-packages/torch/backends/__init__.py:46: UserWarning: Please use the new API settings to control TF32 behavior, such as torch.backends.cudnn.conv.fp32_precision = 'tf32' or torch.backends.cuda.matmul.fp32_precision = 'ieee'. Old settings, e.g, torch.backends.cuda.matmul.allow_tf32 = True, torch.backends.cudnn.allow_tf32 = True, allowTF32CuDNN() and allowTF32CuBLAS() will be deprecated after Pytorch 2.9. Please see https://pytorch.org/docs/main/notes/cuda.html#tensorfloat-32-tf32-on-ampere-and-later-devices (Triggered internally at /pytorch/aten/src/ATen/Context.cpp:80.)",
+        "  self.setter(val)"
+      ],
+      "recommended_allocator_cap_mib": 768,
+      "provision_for_non_allocator_gpu_mib": 512,
+      "nominal_allocator_cap_plus_overhead_mib": 1280,
+      "logs": {
+        "fixture": {
+          "path": "research_report/published_models_20261215/raw/resources/SDSP_kuairand_cuda_fixture_20261216T210722_fixture.jsonl",
+          "sha256": "ffb35ca9a66f3972d93cfdb6efa797d5c7388a76c53c37d14858f824da28c18a"
+        },
+        "monitor": {
+          "path": "research_report/published_models_20261215/raw/resources/SDSP_kuairand_cuda_fixture_20261216T210722_resources.jsonl",
+          "sha256": "073562f35161486e5d5ce5c4c3111610c4954182566f5dce2a9874585cf4f3ab"
+        }
+      }
+    },
+    "AREAD": {
+      "approval": "PASS",
+      "reviewed_source_commit": "386642115eb95ce7f794141b58a7b297448c580a",
+      "current_source_receipt_sha256": "c7c20366511d820de23c302e959dfeda25fd4fe18253286392f23bd231ebfaf1",
+      "status": "PASS",
+      "engineering_fixture_origin": "EXP068 Train cache only",
+      "config": {
+        "learning_rates": [
+          0.001,
+          0.0005
+        ],
+        "batch_size": 1024,
+        "max_epochs": 20,
+        "min_epochs": 4,
+        "patience": 3,
+        "shuffle": true,
+        "adam_betas": [
+          0.9,
+          0.99
+        ],
+        "adam_eps": 1e-08,
+        "adam_weight_decay": 1e-08,
+        "embedding_dim": 32,
+        "mmoe_experts": 4,
+        "mmoe_widths": [
+          256,
+          128,
+          64
+        ],
+        "hei_widths": [
+          [
+            64,
+            32
+          ],
+          [
+            32,
+            16
+          ],
+          [
+            16,
+            8
+          ]
+        ],
+        "cross_layers": 3,
+        "dropout": 0.2,
+        "l2": 1e-05,
+        "warmup_batches": 100,
+        "refresh_interval": 2000,
+        "gate_window_batches": 100,
+        "candidate_update_steps": 5,
+        "candidate_score_steps": 5,
+        "candidate_lr": 0.01,
+        "candidate_count": 10,
+        "candidate_count_decay": 0.99,
+        "initial_perturbation_sigma": 0.2,
+        "perturbation_decay": 0.99,
+        "initial_active_fraction": 0.7,
+        "active_fraction_decay": 0.95,
+        "active_fraction_floor": 0.1,
+        "prune_quantile": 0.05,
+        "paper_interlevel_target": 0.4,
+        "positive_gate_floor": 1e-08,
+        "perturbation_redraw_attempts": 64,
+        "max_proposal_attempts": 4096,
+        "augmentation_fraction": 0.1,
+        "streams": {
+          "augmentation": 1,
+          "domain_schedule": 2,
+          "warmup": 3,
+          "masked_fit": 4,
+          "candidate_adaptation": 5,
+          "candidate_scoring": 6,
+          "mask_search": 7
+        }
+      },
+      "fixture_rows": 20480,
+      "Train_row_ids_sha256": "fb87babe11e1c98f439a40920c41d65c28de1139da2121c725be7a9d712177c6",
+      "fixture_domain_counts": [
+        6144,
+        8192,
+        6144
+      ],
+      "frozen_domain_counts": [
+        172782,
+        1743898,
+        89452
+      ],
+      "fixture_quota_widths": null,
+      "fixture_item_keys": "synthetic cold-item IDs attached to frozen Train fixture rows",
+      "fixture_candidate_workload": "five updates and scores per route with full-path initial mask and GPU rewind anchor",
+      "model_routes": [
+        {
+          "route": 0,
+          "task": 0,
+          "seed": 2022,
+          "parameters": 1447463
+        },
+        {
+          "route": 1,
+          "task": 1,
+          "seed": 102022,
+          "parameters": 1447463
+        }
+      ],
+      "hardware": {
+        "device": "cuda:0",
+        "threads": 2,
+        "python": "3.13.5",
+        "torch": "2.9.0+cu126",
+        "cuda": "12.6",
+        "precision": "float32",
+        "platform": "Linux-5.15.0-136-generic-x86_64-with-glibc2.31",
+        "device_name": "NVIDIA GeForce RTX 3090",
+        "total_cuda_bytes": 25307578368,
+        "allocator_cap_bytes": 3221225472,
+        "visible_devices": "GPU-2a59fb49-6bef-5320-74ab-ffb24d056908"
+      },
+      "admission": {
+        "event": "admission",
+        "timestamp": "2026-12-16T21:07:45.963+08:00",
+        "monotonic": 211880.037292175,
+        "physical_gpu": 1,
+        "accepted": true,
+        "whole_card_ceiling_mib": 8192,
+        "allocator_cap_mib": 3072,
+        "reserved_overhead_and_peer_headroom_mib": 1024,
+        "uuid": "GPU-2a59fb49-6bef-5320-74ab-ffb24d056908",
+        "whole_card_mib": 3070,
+        "device_total_mib": 24576,
+        "power_watts": 267.84,
+        "power_limit_watts": 350.0,
+        "compute": {
+          "2597102": 1012,
+          "2597483": 1012,
+          "2597796": 1012
+        },
+        "host_ram_used_fraction": 0.3401435950663271
+      },
+      "observed_resource_usage": {
+        "event": "finish",
+        "timestamp": "2026-12-16T21:08:05.715+08:00",
+        "monotonic": 211899.789856973,
+        "exit_code": 0,
+        "stopped_reason": null,
+        "samples": 134,
+        "elapsed_seconds": 19.75226651900448,
+        "whole_card_peak_mib": 3587,
+        "process_peak_mib": 512,
+        "external_peak_mib": 3075,
+        "max_power_watts": 272.8,
+        "max_host_ram_used_fraction": 0.3611502920682508,
+        "console": "/home/xzf/Code/othermodels/My-Research-Project/research_report/published_models_20261215/raw/resources/AREAD_kuairand_cuda_fixture_20261216T210745_fixture.jsonl"
+      },
+      "torch_peak_allocated_mib": 183.6416015625,
+      "torch_peak_reserved_mib": 196.0,
+      "host_process_max_rss_mib": 1567.54296875,
+      "fit_fixture_traces": [
+        {
+          "event": "aread_augmentation_fixture",
+          "route": 0,
+          "stage": "augmentation_construction",
+          "natural_rows": 0,
+          "natural_labels": 0,
+          "counterfactual_rows": 0,
+          "counterfactual_labels": 0,
+          "optimizer_calls": 0,
+          "forwards": 0,
+          "seconds": 0.004222596995532513,
+          "accelerator_seconds": 0.0,
+          "natural_rows_examined": 20480,
+          "natural_labels_examined": 20480,
+          "stream_entropy": [
+            2022,
+            1
+          ],
+          "item_identity_sha256": "ae6baa10f9675b6ad57a5b1f24a2d89f200ab6d9d17fba82ad7b0cded297e359",
+          "item_eligibility": "smoothed_popularity < 0.05",
+          "minor_fraction": 0.7666666666666667,
+          "minor_threshold": 6144,
+          "donor_strict_margin": 1.0,
+          "natural_domain_counts": [
+            6144,
+            8192,
+            6144
+          ],
+          "donor_domains": [
+            1
+          ],
+          "recipient_domains": [
+            0,
+            2
+          ],
+          "recipient_probabilities": {
+            "0": 0.5,
+            "2": 0.5
+          },
+          "eligible_donor_rows": 1,
+          "eligible_donor_unique_items": 1,
+          "eligible_donors_by_domain": {
+            "1": {
+              "rows": 1,
+              "unique_items": 1
+            }
+          },
+          "generated_draws": 2048,
+          "realized_recipient_counts": [
+            1027,
+            0,
+            1021
+          ],
+          "unique_sampled_original_rows": 1,
+          "unique_sampled_actual_items": 1,
+          "multiplicity_max": 2048,
+          "multiplicity_mean": 2048.0,
+          "multiplicity_quantiles": {
+            "0": 2048.0,
+            "0.25": 2048.0,
+            "0.5": 2048.0,
+            "0.75": 2048.0,
+            "0.95": 2048.0,
+            "1": 2048.0
+          },
+          "ordered_source_recipient_sha256": "39e0fac26b96c7fafd9c05f17320566aaaf2f463fd925bb609956145e6d08527"
+        },
+        {
+          "event": "aread_warmup_fixture",
+          "route": 0,
+          "stage": "warmup",
+          "natural_rows": 102400,
+          "natural_labels": 102400,
+          "counterfactual_rows": 0,
+          "counterfactual_labels": 0,
+          "optimizer_calls": 100,
+          "forwards": 100,
+          "seconds": 5.091652746981708,
+          "accelerator_seconds": 5.0915302734375,
+          "natural_domain_rows": [
+            33792,
+            33792,
+            34816
+          ],
+          "objective": {
+            "loss": 1.4808298349380493,
+            "bce": 0.6057600378990173,
+            "l2": 0.8750693798065186
+          },
+          "objective_definition": "batch mean probability BCE on averaged heads plus L2"
+        },
+        {
+          "event": "aread_candidate_fixture",
+          "route": 0,
+          "domain": 0,
+          "fit": {
+            "stage": "candidate_adaptation",
+            "natural_rows": 4386,
+            "natural_labels": 4386,
+            "counterfactual_rows": 734,
+            "counterfactual_labels": 734,
+            "optimizer_calls": 5,
+            "forwards": 5,
+            "seconds": 0.36156118198414333,
+            "accelerator_seconds": 0.3609169006347656,
+            "objective": {
+              "loss": 24.2767276763916,
+              "bce": 23.484521865844727,
+              "l2": 0.7922064661979675
+            },
+            "pruning": [
+              {
+                "threshold": 0.05943044647574425,
+                "empty_path_retained": false,
+                "gate_sha256": "876595cd59316eca41216c8599ddc324f2c452a086fae6fcb683352255dd5cdf",
+                "finite_positive_edges": [
+                  18,
+                  72
+                ],
+                "sha256": "3a4edddd4c89f713d94b2e85616752bdc2813bee76b4e84e6b7f6d94f5fad51e",
+                "interlevel_density": 0.9555555555555556,
+                "boundary_inclusive_density": 0.9619047619047619,
+                "active_expert_ids": [
+                  [
+                    0,
+                    1,
+                    2
+                  ],
+                  [
+                    0,
+                    1,
+                    2,
+                    3,
+                    4,
+                    5
+                  ],
+                  [
+                    0,
+                    1,
+                    2,
+                    3,
+                    4,
+                    5,
+                    6,
+                    7,
+                    8,
+                    9,
+                    10,
+                    11
+                  ]
+                ]
+              },
+              {
+                "threshold": 0.07415641844272614,
+                "empty_path_retained": false,
+                "gate_sha256": "edfb7672653cf33e206ff32df01fd9dae4ddc9030f9400d6214f3173d482bb1c",
+                "finite_positive_edges": [
+                  18,
+                  68
+                ],
+                "sha256": "1030ff3a84731ab0354f142305cf7962ab6556bd525c0547c60b80ba506f310c",
+                "interlevel_density": 0.9,
+                "boundary_inclusive_density": 0.9142857142857143,
+                "active_expert_ids": [
+                  [
+                    0,
+                    1,
+                    2
+                  ],
+                  [
+                    0,
+                    1,
+                    2,
+                    3,
+                    4,
+                    5
+                  ],
+                  [
+                    0,
+                    1,
+                    2,
+                    3,
+                    4,
+                    5,
+                    6,
+                    7,
+                    8,
+                    9,
+                    10,
+                    11
+                  ]
+                ]
+              },
+              {
+                "threshold": 0.049795955419540405,
+                "empty_path_retained": false,
+                "gate_sha256": "651a4f9284ebf96c8c81425418d7d418f3560c48e0e20d805b65bf6322435c48",
+                "finite_positive_edges": [
+                  17,
+                  64
+                ],
+                "sha256": "9178f9a6ebf955ec8c34d3c3936cd1dba512b1b51d8987c25cda6e1b26fb3515",
+                "interlevel_density": 0.8555555555555555,
+                "boundary_inclusive_density": 0.8761904761904762,
+                "active_expert_ids": [
+                  [
+                    0,
+                    1,
+                    2
+                  ],
+                  [
+                    0,
+                    1,
+                    2,
+                    3,
+                    4,
+                    5
+                  ],
+                  [
+                    0,
+                    1,
+                    2,
+                    3,
+                    4,
+                    5,
+                    6,
+                    7,
+                    8,
+                    9,
+                    10,
+                    11
+                  ]
+                ]
+              },
+              {
+                "threshold": 0.05001481994986534,
+                "empty_path_retained": false,
+                "gate_sha256": "4aa824bc21a33ebdc0624822dd5973e4431c8e1d0117ebd3bf34866f51a9c1fa",
+                "finite_positive_edges": [
+                  17,
+                  60
+                ],
+                "sha256": "18562dfa9cb0087b6ed3c59c2bd46e4868c83b2ed02e51083c144e257ad88dd6",
+                "interlevel_density": 0.8222222222222222,
+                "boundary_inclusive_density": 0.8476190476190476,
+                "active_expert_ids": [
+                  [
+                    0,
+                    1,
+                    2
+                  ],
+                  [
+                    0,
+                    1,
+                    2,
+                    3,
+                    4,
+                    5
+                  ],
+                  [
+                    0,
+                    1,
+                    2,
+                    3,
+                    4,
+                    5,
+                    6,
+                    7,
+                    8,
+                    9,
+                    10,
+                    11
+                  ]
+                ]
+              },
+              {
+                "threshold": 0.0439809113740921,
+                "empty_path_retained": false,
+                "gate_sha256": "0ef7e116009b5ea5d3cce57f8b5a5141a0194c9f5e953ca3edc6a022dff1a8a4",
+                "finite_positive_edges": [
+                  17,
+                  57
+                ],
+                "sha256": "8e931399348a40c97d192696e5b6e9d6fd56cc396692923f589aa36fc2db723c",
+                "interlevel_density": 0.7777777777777778,
+                "boundary_inclusive_density": 0.8095238095238095,
+                "active_expert_ids": [
+                  [
+                    0,
+                    1,
+                    2
+                  ],
+                  [
+                    0,
+                    1,
+                    2,
+                    3,
+                    4,
+                    5
+                  ],
+                  [
+                    0,
+                    1,
+                    2,
+                    3,
+                    4,
+                    5,
+                    6,
+                    7,
+                    8,
+                    9,
+                    10,
+                    11
+                  ]
+                ]
+              }
+            ],
+            "objective_definition": "batch mean per-branch probability BCE plus L2"
+          },
+          "score": {
+            "stage": "candidate_scoring",
+            "natural_rows": 5120,
+            "natural_labels": 5120,
+            "counterfactual_rows": 0,
+            "counterfactual_labels": 0,
+            "optimizer_calls": 0,
+            "forwards": 5,
+            "seconds": 0.11676140798954293,
+            "accelerator_seconds": 0.11669071960449219,
+            "objective": {
+              "loss": 1.1294583082199097,
+              "bce": 0.36801469326019287,
+              "l2": 0.7614434361457825
+            },
+            "objective_definition": "mean of batch BCE on averaged heads plus L2"
+          }
+        },
+        {
+          "event": "aread_masked_fit_fixture",
+          "route": 0,
+          "rows": 1024,
+          "labels": 1024,
+          "optimizer_calls": 1,
+          "loss": 4.047534942626953,
+          "seconds": 0.03240143900620751,
+          "accelerator_seconds": 0.031900928497314456
+        },
+        {
+          "event": "aread_augmentation_fixture",
+          "route": 1,
+          "stage": "augmentation_construction",
+          "natural_rows": 0,
+          "natural_labels": 0,
+          "counterfactual_rows": 0,
+          "counterfactual_labels": 0,
+          "optimizer_calls": 0,
+          "forwards": 0,
+          "seconds": 0.003273818001616746,
+          "accelerator_seconds": 0.0,
+          "natural_rows_examined": 20480,
+          "natural_labels_examined": 20480,
+          "stream_entropy": [
+            102022,
+            1
+          ],
+          "item_identity_sha256": "ae6baa10f9675b6ad57a5b1f24a2d89f200ab6d9d17fba82ad7b0cded297e359",
+          "item_eligibility": "smoothed_popularity < 0.05",
+          "minor_fraction": 0.7666666666666667,
+          "minor_threshold": 6144,
+          "donor_strict_margin": 1.0,
+          "natural_domain_counts": [
+            6144,
+            8192,
+            6144
+          ],
+          "donor_domains": [
+            1
+          ],
+          "recipient_domains": [
+            0,
+            2
+          ],
+          "recipient_probabilities": {
+            "0": 0.5,
+            "2": 0.5
+          },
+          "eligible_donor_rows": 1,
+          "eligible_donor_unique_items": 1,
+          "eligible_donors_by_domain": {
+            "1": {
+              "rows": 1,
+              "unique_items": 1
+            }
+          },
+          "generated_draws": 2048,
+          "realized_recipient_counts": [
+            1005,
+            0,
+            1043
+          ],
+          "unique_sampled_original_rows": 1,
+          "unique_sampled_actual_items": 1,
+          "multiplicity_max": 2048,
+          "multiplicity_mean": 2048.0,
+          "multiplicity_quantiles": {
+            "0": 2048.0,
+            "0.25": 2048.0,
+            "0.5": 2048.0,
+            "0.75": 2048.0,
+            "0.95": 2048.0,
+            "1": 2048.0
+          },
+          "ordered_source_recipient_sha256": "2d0c50808161487af838880824650cc28279e386a855a052421da2238f05d7a3"
+        },
+        {
+          "event": "aread_warmup_fixture",
+          "route": 1,
+          "stage": "warmup",
+          "natural_rows": 102400,
+          "natural_labels": 102400,
+          "counterfactual_rows": 0,
+          "counterfactual_labels": 0,
+          "optimizer_calls": 100,
+          "forwards": 100,
+          "seconds": 4.601584133983124,
+          "accelerator_seconds": 4.601392578125,
+          "natural_domain_rows": [
+            33792,
+            33792,
+            34816
+          ],
+          "objective": {
+            "loss": 1.4148625135421753,
+            "bce": 0.5482892990112305,
+            "l2": 0.8665733337402344
+          },
+          "objective_definition": "batch mean probability BCE on averaged heads plus L2"
+        },
+        {
+          "event": "aread_candidate_fixture",
+          "route": 1,
+          "domain": 2,
+          "fit": {
+            "stage": "candidate_adaptation",
+            "natural_rows": 4359,
+            "natural_labels": 4359,
+            "counterfactual_rows": 761,
+            "counterfactual_labels": 761,
+            "optimizer_calls": 5,
+            "forwards": 5,
+            "seconds": 0.2468818339984864,
+            "accelerator_seconds": 0.24362162780761717,
+            "objective": {
+              "loss": 29.64700698852539,
+              "bce": 28.863250732421875,
+              "l2": 0.7837592363357544
+            },
+            "pruning": [
+              {
+                "threshold": 0.05097762122750282,
+                "empty_path_retained": false,
+                "gate_sha256": "4b440ed46d9482b66a1ed8116f7a1d21df84fd3fcec8366dc47d37bd70e07af3",
+                "finite_positive_edges": [
+                  18,
+                  72
+                ],
+                "sha256": "d44d4f481ad5257f39a441d569cca4be423e7bbcab1cb79b5e9091801e7be49f",
+                "interlevel_density": 0.9555555555555556,
+                "boundary_inclusive_density": 0.9619047619047619,
+                "active_expert_ids": [
+                  [
+                    0,
+                    1,
+                    2
+                  ],
+                  [
+                    0,
+                    1,
+                    2,
+                    3,
+                    4,
+                    5
+                  ],
+                  [
+                    0,
+                    1,
+                    2,
+                    3,
+                    4,
+                    5,
+                    6,
+                    7,
+                    8,
+                    9,
+                    10,
+                    11
+                  ]
+                ]
+              },
+              {
+                "threshold": 0.052751731127500534,
+                "empty_path_retained": false,
+                "gate_sha256": "adc99580a23c9e1d02b9bae38d34e021600cf6e9fdaaf713b7fb66ab989708da",
+                "finite_positive_edges": [
+                  18,
+                  68
+                ],
+                "sha256": "16b9f9b7327c9236a63c5f73da5a6c472a2bbd101b4fbb05fd849b42d16cd375",
+                "interlevel_density": 0.9111111111111111,
+                "boundary_inclusive_density": 0.9238095238095239,
+                "active_expert_ids": [
+                  [
+                    0,
+                    1,
+                    2
+                  ],
+                  [
+                    0,
+                    1,
+                    2,
+                    3,
+                    4,
+                    5
+                  ],
+                  [
+                    0,
+                    1,
+                    2,
+                    3,
+                    4,
+                    5,
+                    6,
+                    7,
+                    8,
+                    9,
+                    10,
+                    11
+                  ]
+                ]
+              },
+              {
+                "threshold": 0.04144551604986191,
+                "empty_path_retained": false,
+                "gate_sha256": "632fb69fe4fd8f0e1afacb4e9963bd4020f7977751506d81efc1d2984b7cb934",
+                "finite_positive_edges": [
+                  18,
+                  64
+                ],
+                "sha256": "d8985fb2d901d866b069400ebdc82883becde5fcbae947d0f5283d9bc314ad15",
+                "interlevel_density": 0.8666666666666667,
+                "boundary_inclusive_density": 0.8857142857142857,
+                "active_expert_ids": [
+                  [
+                    0,
+                    1,
+                    2
+                  ],
+                  [
+                    0,
+                    1,
+                    2,
+                    3,
+                    4,
+                    5
+                  ],
+                  [
+                    0,
+                    1,
+                    2,
+                    3,
+                    4,
+                    5,
+                    6,
+                    7,
+                    8,
+                    9,
+                    10,
+                    11
+                  ]
+                ]
+              },
+              {
+                "threshold": 0.03702295199036598,
+                "empty_path_retained": false,
+                "gate_sha256": "1271cff4fe8c4fb4d9b1a269341802cb38635057a49d3a8bd99d3ae4f27087c4",
+                "finite_positive_edges": [
+                  18,
+                  60
+                ],
+                "sha256": "59ba4d4ee835ed09f84bb32afa7ee6d45052166a59652daaec0abd0ad7b43164",
+                "interlevel_density": 0.8222222222222222,
+                "boundary_inclusive_density": 0.8476190476190476,
+                "active_expert_ids": [
+                  [
+                    0,
+                    1,
+                    2
+                  ],
+                  [
+                    0,
+                    1,
+                    2,
+                    3,
+                    4,
+                    5
+                  ],
+                  [
+                    0,
+                    1,
+                    2,
+                    3,
+                    4,
+                    5,
+                    6,
+                    7,
+                    8,
+                    9,
+                    10,
+                    11
+                  ]
+                ]
+              },
+              {
+                "threshold": 0.03111531399190426,
+                "empty_path_retained": false,
+                "gate_sha256": "5128f1b10a0aeb35276133075bdfd3af55b7449ce728db08ec45c3ea634bed73",
+                "finite_positive_edges": [
+                  17,
+                  57
+                ],
+                "sha256": "60ae2b89e5837c12375a9b37154cea8b4e02ac9c7215cb495a2faa3e10774f6b",
+                "interlevel_density": 0.8,
+                "boundary_inclusive_density": 0.8285714285714286,
+                "active_expert_ids": [
+                  [
+                    0,
+                    1,
+                    2
+                  ],
+                  [
+                    0,
+                    1,
+                    2,
+                    3,
+                    4,
+                    5
+                  ],
+                  [
+                    0,
+                    1,
+                    2,
+                    3,
+                    4,
+                    5,
+                    6,
+                    7,
+                    8,
+                    9,
+                    10,
+                    11
+                  ]
+                ]
+              }
+            ],
+            "objective_definition": "batch mean per-branch probability BCE plus L2"
+          },
+          "score": {
+            "stage": "candidate_scoring",
+            "natural_rows": 5120,
+            "natural_labels": 5120,
+            "counterfactual_rows": 0,
+            "counterfactual_labels": 0,
+            "optimizer_calls": 0,
+            "forwards": 5,
+            "seconds": 0.06728015400585718,
+            "accelerator_seconds": 0.06723442840576171,
+            "objective": {
+              "loss": 1.7976627349853516,
+              "bce": 1.041935682296753,
+              "l2": 0.7557271122932434
+            },
+            "objective_definition": "mean of batch BCE on averaged heads plus L2"
+          }
+        },
+        {
+          "event": "aread_masked_fit_fixture",
+          "route": 1,
+          "rows": 1024,
+          "labels": 1024,
+          "optimizer_calls": 1,
+          "loss": 1.5332328081130981,
+          "seconds": 0.040602035995107144,
+          "accelerator_seconds": 0.03805878448486328
+        }
+      ],
+      "ram_restore": {
+        "event": "pass",
+        "validation_access": false,
+        "test_access": false,
+        "persistent_weights": false,
+        "checkpoint_medium": "RAM BytesIO",
+        "checkpoint_bytes": 35648893,
+        "restored_state_sha256": [
+          "0ee8a0b6510342de0365310aab7b012047f018bca43ade81a58a57f71bd482bf",
+          "9fe970a4b606c6b59c62c6a811eb56618ea3bb90e0b9cdf52974e7a3c18ae592"
+        ],
+        "exact_predictions": true
+      },
+      "console_diagnostics": [
+        "/home_new/xzf/envs/published_models_20261215/phase0-3-env/lib/python3.13/site-packages/torch/backends/__init__.py:46: UserWarning: Please use the new API settings to control TF32 behavior, such as torch.backends.cudnn.conv.fp32_precision = 'tf32' or torch.backends.cuda.matmul.fp32_precision = 'ieee'. Old settings, e.g, torch.backends.cuda.matmul.allow_tf32 = True, torch.backends.cudnn.allow_tf32 = True, allowTF32CuDNN() and allowTF32CuBLAS() will be deprecated after Pytorch 2.9. Please see https://pytorch.org/docs/main/notes/cuda.html#tensorfloat-32-tf32-on-ampere-and-later-devices (Triggered internally at /pytorch/aten/src/ATen/Context.cpp:80.)",
+        "  self.setter(val)"
+      ],
+      "recommended_allocator_cap_mib": 1024,
+      "provision_for_non_allocator_gpu_mib": 512,
+      "nominal_allocator_cap_plus_overhead_mib": 1536,
+      "logs": {
+        "fixture": {
+          "path": "research_report/published_models_20261215/raw/resources/AREAD_kuairand_cuda_fixture_20261216T210745_fixture.jsonl",
+          "sha256": "f678f123743307934320b429f7d94d731ce01699d0c7f0d1a6f3855040a2956e"
+        },
+        "monitor": {
+          "path": "research_report/published_models_20261215/raw/resources/AREAD_kuairand_cuda_fixture_20261216T210745_resources.jsonl",
+          "sha256": "5e613acebbeca2f17076c3ae508287001fb05568f4b81ca372b2bd09b2ead2a8"
+        }
+      }
+    }
+  },
+  "config_export_issue": {
+    "command": [
+      "/home_new/xzf/envs/published_models_20261215/phase0-3-env/bin/python",
+      "-B",
+      "../SDSP/train.py",
+      "--dataset",
+      "movielens",
+      "--print-config"
+    ],
+    "exit_status": 1,
+    "error": "ImportError: attempted relative import with no known parent package",
+    "correction": "Use PYTHONPATH pointing to the repository and invoke SDSP as a module."
+  },
+  "engineering_helpers": {
+    "fixture.py": {
+      "path": "/tmp/exp088_supplement_cuda_pb6owX/fixture.py",
+      "sha256": "c35713919958dd4162410ac19e24f6254dafdaf3d3da3932bbc1e739dab67824"
+    },
+    "monitor.py": {
+      "path": "/tmp/exp088_supplement_cuda_pb6owX/monitor.py",
+      "sha256": "1e385e86cda9961be9012ba178f0d1bcd3cea763863375fab895fb760acc4178"
+    }
+  },
+  "formal_launch_conditions": [
+    "Commands are prepared for later supervised formal execution with the reviewed per-seed selected Test gate.",
+    "For each model and dataset, run seed 2022 before the remaining seeds, which require CONFIGURATION_FROZEN.json.",
+    "CUDA_VISIBLE_DEVICES uses the calibrated GPU 1 UUID as an example. Use the UUID of the physical GPU admitted at dispatch and retain the indexed process device cuda:0.",
+    "The allocator cap limits PyTorch allocator memory. Use whole-GPU NVML residency for resource admission and monitoring, including external processes and CUDA context overhead.",
+    "The 512 MiB overhead allowance per process is an engineering planning estimate, and the allocator caps are launch starting values. Full-fit CUDA resource use is pending.",
+    "Only AREAD KuaiRand uses --graph-source to recover the Train item identities."
+  ],
+  "formal_launches": [
+    {
+      "model": "HiNet",
+      "dataset": "movielens",
+      "cwd": "/home/xzf/Code/othermodels/My-Research-Project/experiments/published_models_20261215/examples",
+      "config_path": "research_report/published_models_20261215/raw/configs/HiNet.json",
+      "config_sha256": "581001ed95a680625e8fb9504196061a0be9944659bc49fe95ad10431e1642c9",
+      "materialization_argv": [
+        "/home_new/xzf/envs/published_models_20261215/phase0-3-env/bin/python",
+        "-B",
+        "../HiNet/run.py",
+        "--print-config"
+      ],
+      "environment": {
+        "CUDA_VISIBLE_DEVICES": "GPU-2a59fb49-6bef-5320-74ab-ffb24d056908",
+        "EXP088_ALLOCATOR_CAP_MIB": "1024",
+        "PYTHONPATH": "/home/xzf/Code/othermodels/My-Research-Project",
+        "OMP_NUM_THREADS": "2",
+        "MKL_NUM_THREADS": "2",
+        "OPENBLAS_NUM_THREADS": "2",
+        "NUMEXPR_NUM_THREADS": "2"
+      },
+      "launch_argv": {
+        "2022": [
+          "nice",
+          "-n",
+          "10",
+          "/home_new/xzf/envs/published_models_20261215/phase0-3-env/bin/python",
+          "-B",
+          "-u",
+          "-c",
+          "import os, runpy, sys, torch\nkind, entry = sys.argv[1:3]\nsys.argv = [entry, *sys.argv[3:]]\ndevice = torch.device('cuda:0')\ncap_bytes = int(os.environ['EXP088_ALLOCATOR_CAP_MIB']) * 1024**2\ntotal_bytes = torch.cuda.get_device_properties(device).total_memory\ntorch.cuda.set_per_process_memory_fraction(cap_bytes / total_bytes, device)\nif kind == 'module':\n    runpy.run_module(entry, run_name='__main__', alter_sys=True)\nelse:\n    runpy.run_path(entry, run_name='__main__')\n",
+          "path",
+          "../HiNet/run.py",
+          "--dataset",
+          "movielens",
+          "--data",
+          "/home_new/xzf/datasets/ml-1m/ml-1m.csv",
+          "--config",
+          "/home/xzf/Code/othermodels/My-Research-Project/research_report/published_models_20261215/raw/configs/HiNet.json",
+          "--device",
+          "cuda:0",
+          "--threads",
+          "2",
+          "--cache-dir",
+          "/tmp/othermodels_1215/run/cache",
+          "--output",
+          "/home/xzf/Code/othermodels/My-Research-Project/research_report/published_models_20261215/raw",
+          "--seed",
+          "2022"
+        ],
+        "2023": [
+          "nice",
+          "-n",
+          "10",
+          "/home_new/xzf/envs/published_models_20261215/phase0-3-env/bin/python",
+          "-B",
+          "-u",
+          "-c",
+          "import os, runpy, sys, torch\nkind, entry = sys.argv[1:3]\nsys.argv = [entry, *sys.argv[3:]]\ndevice = torch.device('cuda:0')\ncap_bytes = int(os.environ['EXP088_ALLOCATOR_CAP_MIB']) * 1024**2\ntotal_bytes = torch.cuda.get_device_properties(device).total_memory\ntorch.cuda.set_per_process_memory_fraction(cap_bytes / total_bytes, device)\nif kind == 'module':\n    runpy.run_module(entry, run_name='__main__', alter_sys=True)\nelse:\n    runpy.run_path(entry, run_name='__main__')\n",
+          "path",
+          "../HiNet/run.py",
+          "--dataset",
+          "movielens",
+          "--data",
+          "/home_new/xzf/datasets/ml-1m/ml-1m.csv",
+          "--config",
+          "/home/xzf/Code/othermodels/My-Research-Project/research_report/published_models_20261215/raw/configs/HiNet.json",
+          "--device",
+          "cuda:0",
+          "--threads",
+          "2",
+          "--cache-dir",
+          "/tmp/othermodels_1215/run/cache",
+          "--output",
+          "/home/xzf/Code/othermodels/My-Research-Project/research_report/published_models_20261215/raw",
+          "--seed",
+          "2023"
+        ],
+        "2024": [
+          "nice",
+          "-n",
+          "10",
+          "/home_new/xzf/envs/published_models_20261215/phase0-3-env/bin/python",
+          "-B",
+          "-u",
+          "-c",
+          "import os, runpy, sys, torch\nkind, entry = sys.argv[1:3]\nsys.argv = [entry, *sys.argv[3:]]\ndevice = torch.device('cuda:0')\ncap_bytes = int(os.environ['EXP088_ALLOCATOR_CAP_MIB']) * 1024**2\ntotal_bytes = torch.cuda.get_device_properties(device).total_memory\ntorch.cuda.set_per_process_memory_fraction(cap_bytes / total_bytes, device)\nif kind == 'module':\n    runpy.run_module(entry, run_name='__main__', alter_sys=True)\nelse:\n    runpy.run_path(entry, run_name='__main__')\n",
+          "path",
+          "../HiNet/run.py",
+          "--dataset",
+          "movielens",
+          "--data",
+          "/home_new/xzf/datasets/ml-1m/ml-1m.csv",
+          "--config",
+          "/home/xzf/Code/othermodels/My-Research-Project/research_report/published_models_20261215/raw/configs/HiNet.json",
+          "--device",
+          "cuda:0",
+          "--threads",
+          "2",
+          "--cache-dir",
+          "/tmp/othermodels_1215/run/cache",
+          "--output",
+          "/home/xzf/Code/othermodels/My-Research-Project/research_report/published_models_20261215/raw",
+          "--seed",
+          "2024"
+        ],
+        "2025": [
+          "nice",
+          "-n",
+          "10",
+          "/home_new/xzf/envs/published_models_20261215/phase0-3-env/bin/python",
+          "-B",
+          "-u",
+          "-c",
+          "import os, runpy, sys, torch\nkind, entry = sys.argv[1:3]\nsys.argv = [entry, *sys.argv[3:]]\ndevice = torch.device('cuda:0')\ncap_bytes = int(os.environ['EXP088_ALLOCATOR_CAP_MIB']) * 1024**2\ntotal_bytes = torch.cuda.get_device_properties(device).total_memory\ntorch.cuda.set_per_process_memory_fraction(cap_bytes / total_bytes, device)\nif kind == 'module':\n    runpy.run_module(entry, run_name='__main__', alter_sys=True)\nelse:\n    runpy.run_path(entry, run_name='__main__')\n",
+          "path",
+          "../HiNet/run.py",
+          "--dataset",
+          "movielens",
+          "--data",
+          "/home_new/xzf/datasets/ml-1m/ml-1m.csv",
+          "--config",
+          "/home/xzf/Code/othermodels/My-Research-Project/research_report/published_models_20261215/raw/configs/HiNet.json",
+          "--device",
+          "cuda:0",
+          "--threads",
+          "2",
+          "--cache-dir",
+          "/tmp/othermodels_1215/run/cache",
+          "--output",
+          "/home/xzf/Code/othermodels/My-Research-Project/research_report/published_models_20261215/raw",
+          "--seed",
+          "2025"
+        ],
+        "2026": [
+          "nice",
+          "-n",
+          "10",
+          "/home_new/xzf/envs/published_models_20261215/phase0-3-env/bin/python",
+          "-B",
+          "-u",
+          "-c",
+          "import os, runpy, sys, torch\nkind, entry = sys.argv[1:3]\nsys.argv = [entry, *sys.argv[3:]]\ndevice = torch.device('cuda:0')\ncap_bytes = int(os.environ['EXP088_ALLOCATOR_CAP_MIB']) * 1024**2\ntotal_bytes = torch.cuda.get_device_properties(device).total_memory\ntorch.cuda.set_per_process_memory_fraction(cap_bytes / total_bytes, device)\nif kind == 'module':\n    runpy.run_module(entry, run_name='__main__', alter_sys=True)\nelse:\n    runpy.run_path(entry, run_name='__main__')\n",
+          "path",
+          "../HiNet/run.py",
+          "--dataset",
+          "movielens",
+          "--data",
+          "/home_new/xzf/datasets/ml-1m/ml-1m.csv",
+          "--config",
+          "/home/xzf/Code/othermodels/My-Research-Project/research_report/published_models_20261215/raw/configs/HiNet.json",
+          "--device",
+          "cuda:0",
+          "--threads",
+          "2",
+          "--cache-dir",
+          "/tmp/othermodels_1215/run/cache",
+          "--output",
+          "/home/xzf/Code/othermodels/My-Research-Project/research_report/published_models_20261215/raw",
+          "--seed",
+          "2026"
+        ]
+      }
+    },
+    {
+      "model": "HiNet",
+      "dataset": "kuairand",
+      "cwd": "/home/xzf/Code/othermodels/My-Research-Project/experiments/published_models_20261215/examples",
+      "config_path": "research_report/published_models_20261215/raw/configs/HiNet.json",
+      "config_sha256": "581001ed95a680625e8fb9504196061a0be9944659bc49fe95ad10431e1642c9",
+      "materialization_argv": [
+        "/home_new/xzf/envs/published_models_20261215/phase0-3-env/bin/python",
+        "-B",
+        "../HiNet/run.py",
+        "--print-config"
+      ],
+      "environment": {
+        "CUDA_VISIBLE_DEVICES": "GPU-2a59fb49-6bef-5320-74ab-ffb24d056908",
+        "EXP088_ALLOCATOR_CAP_MIB": "1024",
+        "PYTHONPATH": "/home/xzf/Code/othermodels/My-Research-Project",
+        "OMP_NUM_THREADS": "2",
+        "MKL_NUM_THREADS": "2",
+        "OPENBLAS_NUM_THREADS": "2",
+        "NUMEXPR_NUM_THREADS": "2"
+      },
+      "launch_argv": {
+        "2022": [
+          "nice",
+          "-n",
+          "10",
+          "/home_new/xzf/envs/published_models_20261215/phase0-3-env/bin/python",
+          "-B",
+          "-u",
+          "-c",
+          "import os, runpy, sys, torch\nkind, entry = sys.argv[1:3]\nsys.argv = [entry, *sys.argv[3:]]\ndevice = torch.device('cuda:0')\ncap_bytes = int(os.environ['EXP088_ALLOCATOR_CAP_MIB']) * 1024**2\ntotal_bytes = torch.cuda.get_device_properties(device).total_memory\ntorch.cuda.set_per_process_memory_fraction(cap_bytes / total_bytes, device)\nif kind == 'module':\n    runpy.run_module(entry, run_name='__main__', alter_sys=True)\nelse:\n    runpy.run_path(entry, run_name='__main__')\n",
+          "path",
+          "../HiNet/run.py",
+          "--dataset",
+          "kuairand",
+          "--data",
+          "/home_new/xzf/datasets/kuairand/processed/kuai_rand.csv",
+          "--config",
+          "/home/xzf/Code/othermodels/My-Research-Project/research_report/published_models_20261215/raw/configs/HiNet.json",
+          "--device",
+          "cuda:0",
+          "--threads",
+          "2",
+          "--cache-dir",
+          "/tmp/othermodels_1215/run/cache",
+          "--output",
+          "/home/xzf/Code/othermodels/My-Research-Project/research_report/published_models_20261215/raw",
+          "--seed",
+          "2022"
+        ],
+        "2023": [
+          "nice",
+          "-n",
+          "10",
+          "/home_new/xzf/envs/published_models_20261215/phase0-3-env/bin/python",
+          "-B",
+          "-u",
+          "-c",
+          "import os, runpy, sys, torch\nkind, entry = sys.argv[1:3]\nsys.argv = [entry, *sys.argv[3:]]\ndevice = torch.device('cuda:0')\ncap_bytes = int(os.environ['EXP088_ALLOCATOR_CAP_MIB']) * 1024**2\ntotal_bytes = torch.cuda.get_device_properties(device).total_memory\ntorch.cuda.set_per_process_memory_fraction(cap_bytes / total_bytes, device)\nif kind == 'module':\n    runpy.run_module(entry, run_name='__main__', alter_sys=True)\nelse:\n    runpy.run_path(entry, run_name='__main__')\n",
+          "path",
+          "../HiNet/run.py",
+          "--dataset",
+          "kuairand",
+          "--data",
+          "/home_new/xzf/datasets/kuairand/processed/kuai_rand.csv",
+          "--config",
+          "/home/xzf/Code/othermodels/My-Research-Project/research_report/published_models_20261215/raw/configs/HiNet.json",
+          "--device",
+          "cuda:0",
+          "--threads",
+          "2",
+          "--cache-dir",
+          "/tmp/othermodels_1215/run/cache",
+          "--output",
+          "/home/xzf/Code/othermodels/My-Research-Project/research_report/published_models_20261215/raw",
+          "--seed",
+          "2023"
+        ],
+        "2024": [
+          "nice",
+          "-n",
+          "10",
+          "/home_new/xzf/envs/published_models_20261215/phase0-3-env/bin/python",
+          "-B",
+          "-u",
+          "-c",
+          "import os, runpy, sys, torch\nkind, entry = sys.argv[1:3]\nsys.argv = [entry, *sys.argv[3:]]\ndevice = torch.device('cuda:0')\ncap_bytes = int(os.environ['EXP088_ALLOCATOR_CAP_MIB']) * 1024**2\ntotal_bytes = torch.cuda.get_device_properties(device).total_memory\ntorch.cuda.set_per_process_memory_fraction(cap_bytes / total_bytes, device)\nif kind == 'module':\n    runpy.run_module(entry, run_name='__main__', alter_sys=True)\nelse:\n    runpy.run_path(entry, run_name='__main__')\n",
+          "path",
+          "../HiNet/run.py",
+          "--dataset",
+          "kuairand",
+          "--data",
+          "/home_new/xzf/datasets/kuairand/processed/kuai_rand.csv",
+          "--config",
+          "/home/xzf/Code/othermodels/My-Research-Project/research_report/published_models_20261215/raw/configs/HiNet.json",
+          "--device",
+          "cuda:0",
+          "--threads",
+          "2",
+          "--cache-dir",
+          "/tmp/othermodels_1215/run/cache",
+          "--output",
+          "/home/xzf/Code/othermodels/My-Research-Project/research_report/published_models_20261215/raw",
+          "--seed",
+          "2024"
+        ],
+        "2025": [
+          "nice",
+          "-n",
+          "10",
+          "/home_new/xzf/envs/published_models_20261215/phase0-3-env/bin/python",
+          "-B",
+          "-u",
+          "-c",
+          "import os, runpy, sys, torch\nkind, entry = sys.argv[1:3]\nsys.argv = [entry, *sys.argv[3:]]\ndevice = torch.device('cuda:0')\ncap_bytes = int(os.environ['EXP088_ALLOCATOR_CAP_MIB']) * 1024**2\ntotal_bytes = torch.cuda.get_device_properties(device).total_memory\ntorch.cuda.set_per_process_memory_fraction(cap_bytes / total_bytes, device)\nif kind == 'module':\n    runpy.run_module(entry, run_name='__main__', alter_sys=True)\nelse:\n    runpy.run_path(entry, run_name='__main__')\n",
+          "path",
+          "../HiNet/run.py",
+          "--dataset",
+          "kuairand",
+          "--data",
+          "/home_new/xzf/datasets/kuairand/processed/kuai_rand.csv",
+          "--config",
+          "/home/xzf/Code/othermodels/My-Research-Project/research_report/published_models_20261215/raw/configs/HiNet.json",
+          "--device",
+          "cuda:0",
+          "--threads",
+          "2",
+          "--cache-dir",
+          "/tmp/othermodels_1215/run/cache",
+          "--output",
+          "/home/xzf/Code/othermodels/My-Research-Project/research_report/published_models_20261215/raw",
+          "--seed",
+          "2025"
+        ],
+        "2026": [
+          "nice",
+          "-n",
+          "10",
+          "/home_new/xzf/envs/published_models_20261215/phase0-3-env/bin/python",
+          "-B",
+          "-u",
+          "-c",
+          "import os, runpy, sys, torch\nkind, entry = sys.argv[1:3]\nsys.argv = [entry, *sys.argv[3:]]\ndevice = torch.device('cuda:0')\ncap_bytes = int(os.environ['EXP088_ALLOCATOR_CAP_MIB']) * 1024**2\ntotal_bytes = torch.cuda.get_device_properties(device).total_memory\ntorch.cuda.set_per_process_memory_fraction(cap_bytes / total_bytes, device)\nif kind == 'module':\n    runpy.run_module(entry, run_name='__main__', alter_sys=True)\nelse:\n    runpy.run_path(entry, run_name='__main__')\n",
+          "path",
+          "../HiNet/run.py",
+          "--dataset",
+          "kuairand",
+          "--data",
+          "/home_new/xzf/datasets/kuairand/processed/kuai_rand.csv",
+          "--config",
+          "/home/xzf/Code/othermodels/My-Research-Project/research_report/published_models_20261215/raw/configs/HiNet.json",
+          "--device",
+          "cuda:0",
+          "--threads",
+          "2",
+          "--cache-dir",
+          "/tmp/othermodels_1215/run/cache",
+          "--output",
+          "/home/xzf/Code/othermodels/My-Research-Project/research_report/published_models_20261215/raw",
+          "--seed",
+          "2026"
+        ]
+      }
+    },
+    {
+      "model": "SDSP",
+      "dataset": "movielens",
+      "cwd": "/home/xzf/Code/othermodels/My-Research-Project/experiments/published_models_20261215/examples",
+      "config_path": "research_report/published_models_20261215/raw/configs/SDSP-movielens.json",
+      "config_sha256": "ac631bc961782865720d145254ca5dfb862bb8db35639ceaf68a50f775aee731",
+      "materialization_argv": [
+        "/home_new/xzf/envs/published_models_20261215/phase0-3-env/bin/python",
+        "-B",
+        "-m",
+        "experiments.published_models_20261215.SDSP.train",
+        "--print-config",
+        "--dataset",
+        "movielens"
+      ],
+      "environment": {
+        "CUDA_VISIBLE_DEVICES": "GPU-2a59fb49-6bef-5320-74ab-ffb24d056908",
+        "EXP088_ALLOCATOR_CAP_MIB": "768",
+        "PYTHONPATH": "/home/xzf/Code/othermodels/My-Research-Project",
+        "OMP_NUM_THREADS": "2",
+        "MKL_NUM_THREADS": "2",
+        "OPENBLAS_NUM_THREADS": "2",
+        "NUMEXPR_NUM_THREADS": "2"
+      },
+      "launch_argv": {
+        "2022": [
+          "nice",
+          "-n",
+          "10",
+          "/home_new/xzf/envs/published_models_20261215/phase0-3-env/bin/python",
+          "-B",
+          "-u",
+          "-c",
+          "import os, runpy, sys, torch\nkind, entry = sys.argv[1:3]\nsys.argv = [entry, *sys.argv[3:]]\ndevice = torch.device('cuda:0')\ncap_bytes = int(os.environ['EXP088_ALLOCATOR_CAP_MIB']) * 1024**2\ntotal_bytes = torch.cuda.get_device_properties(device).total_memory\ntorch.cuda.set_per_process_memory_fraction(cap_bytes / total_bytes, device)\nif kind == 'module':\n    runpy.run_module(entry, run_name='__main__', alter_sys=True)\nelse:\n    runpy.run_path(entry, run_name='__main__')\n",
+          "module",
+          "experiments.published_models_20261215.SDSP.train",
+          "--dataset",
+          "movielens",
+          "--data",
+          "/home_new/xzf/datasets/ml-1m/ml-1m.csv",
+          "--config",
+          "/home/xzf/Code/othermodels/My-Research-Project/research_report/published_models_20261215/raw/configs/SDSP-movielens.json",
+          "--device",
+          "cuda:0",
+          "--threads",
+          "2",
+          "--cache-dir",
+          "/tmp/othermodels_1215/run/cache",
+          "--output",
+          "/home/xzf/Code/othermodels/My-Research-Project/research_report/published_models_20261215/raw",
+          "--seed",
+          "2022"
+        ],
+        "2023": [
+          "nice",
+          "-n",
+          "10",
+          "/home_new/xzf/envs/published_models_20261215/phase0-3-env/bin/python",
+          "-B",
+          "-u",
+          "-c",
+          "import os, runpy, sys, torch\nkind, entry = sys.argv[1:3]\nsys.argv = [entry, *sys.argv[3:]]\ndevice = torch.device('cuda:0')\ncap_bytes = int(os.environ['EXP088_ALLOCATOR_CAP_MIB']) * 1024**2\ntotal_bytes = torch.cuda.get_device_properties(device).total_memory\ntorch.cuda.set_per_process_memory_fraction(cap_bytes / total_bytes, device)\nif kind == 'module':\n    runpy.run_module(entry, run_name='__main__', alter_sys=True)\nelse:\n    runpy.run_path(entry, run_name='__main__')\n",
+          "module",
+          "experiments.published_models_20261215.SDSP.train",
+          "--dataset",
+          "movielens",
+          "--data",
+          "/home_new/xzf/datasets/ml-1m/ml-1m.csv",
+          "--config",
+          "/home/xzf/Code/othermodels/My-Research-Project/research_report/published_models_20261215/raw/configs/SDSP-movielens.json",
+          "--device",
+          "cuda:0",
+          "--threads",
+          "2",
+          "--cache-dir",
+          "/tmp/othermodels_1215/run/cache",
+          "--output",
+          "/home/xzf/Code/othermodels/My-Research-Project/research_report/published_models_20261215/raw",
+          "--seed",
+          "2023"
+        ],
+        "2024": [
+          "nice",
+          "-n",
+          "10",
+          "/home_new/xzf/envs/published_models_20261215/phase0-3-env/bin/python",
+          "-B",
+          "-u",
+          "-c",
+          "import os, runpy, sys, torch\nkind, entry = sys.argv[1:3]\nsys.argv = [entry, *sys.argv[3:]]\ndevice = torch.device('cuda:0')\ncap_bytes = int(os.environ['EXP088_ALLOCATOR_CAP_MIB']) * 1024**2\ntotal_bytes = torch.cuda.get_device_properties(device).total_memory\ntorch.cuda.set_per_process_memory_fraction(cap_bytes / total_bytes, device)\nif kind == 'module':\n    runpy.run_module(entry, run_name='__main__', alter_sys=True)\nelse:\n    runpy.run_path(entry, run_name='__main__')\n",
+          "module",
+          "experiments.published_models_20261215.SDSP.train",
+          "--dataset",
+          "movielens",
+          "--data",
+          "/home_new/xzf/datasets/ml-1m/ml-1m.csv",
+          "--config",
+          "/home/xzf/Code/othermodels/My-Research-Project/research_report/published_models_20261215/raw/configs/SDSP-movielens.json",
+          "--device",
+          "cuda:0",
+          "--threads",
+          "2",
+          "--cache-dir",
+          "/tmp/othermodels_1215/run/cache",
+          "--output",
+          "/home/xzf/Code/othermodels/My-Research-Project/research_report/published_models_20261215/raw",
+          "--seed",
+          "2024"
+        ],
+        "2025": [
+          "nice",
+          "-n",
+          "10",
+          "/home_new/xzf/envs/published_models_20261215/phase0-3-env/bin/python",
+          "-B",
+          "-u",
+          "-c",
+          "import os, runpy, sys, torch\nkind, entry = sys.argv[1:3]\nsys.argv = [entry, *sys.argv[3:]]\ndevice = torch.device('cuda:0')\ncap_bytes = int(os.environ['EXP088_ALLOCATOR_CAP_MIB']) * 1024**2\ntotal_bytes = torch.cuda.get_device_properties(device).total_memory\ntorch.cuda.set_per_process_memory_fraction(cap_bytes / total_bytes, device)\nif kind == 'module':\n    runpy.run_module(entry, run_name='__main__', alter_sys=True)\nelse:\n    runpy.run_path(entry, run_name='__main__')\n",
+          "module",
+          "experiments.published_models_20261215.SDSP.train",
+          "--dataset",
+          "movielens",
+          "--data",
+          "/home_new/xzf/datasets/ml-1m/ml-1m.csv",
+          "--config",
+          "/home/xzf/Code/othermodels/My-Research-Project/research_report/published_models_20261215/raw/configs/SDSP-movielens.json",
+          "--device",
+          "cuda:0",
+          "--threads",
+          "2",
+          "--cache-dir",
+          "/tmp/othermodels_1215/run/cache",
+          "--output",
+          "/home/xzf/Code/othermodels/My-Research-Project/research_report/published_models_20261215/raw",
+          "--seed",
+          "2025"
+        ],
+        "2026": [
+          "nice",
+          "-n",
+          "10",
+          "/home_new/xzf/envs/published_models_20261215/phase0-3-env/bin/python",
+          "-B",
+          "-u",
+          "-c",
+          "import os, runpy, sys, torch\nkind, entry = sys.argv[1:3]\nsys.argv = [entry, *sys.argv[3:]]\ndevice = torch.device('cuda:0')\ncap_bytes = int(os.environ['EXP088_ALLOCATOR_CAP_MIB']) * 1024**2\ntotal_bytes = torch.cuda.get_device_properties(device).total_memory\ntorch.cuda.set_per_process_memory_fraction(cap_bytes / total_bytes, device)\nif kind == 'module':\n    runpy.run_module(entry, run_name='__main__', alter_sys=True)\nelse:\n    runpy.run_path(entry, run_name='__main__')\n",
+          "module",
+          "experiments.published_models_20261215.SDSP.train",
+          "--dataset",
+          "movielens",
+          "--data",
+          "/home_new/xzf/datasets/ml-1m/ml-1m.csv",
+          "--config",
+          "/home/xzf/Code/othermodels/My-Research-Project/research_report/published_models_20261215/raw/configs/SDSP-movielens.json",
+          "--device",
+          "cuda:0",
+          "--threads",
+          "2",
+          "--cache-dir",
+          "/tmp/othermodels_1215/run/cache",
+          "--output",
+          "/home/xzf/Code/othermodels/My-Research-Project/research_report/published_models_20261215/raw",
+          "--seed",
+          "2026"
+        ]
+      }
+    },
+    {
+      "model": "SDSP",
+      "dataset": "kuairand",
+      "cwd": "/home/xzf/Code/othermodels/My-Research-Project/experiments/published_models_20261215/examples",
+      "config_path": "research_report/published_models_20261215/raw/configs/SDSP-kuairand.json",
+      "config_sha256": "c55f9b5be541002ba6e5b28ff4ed9c88caaf76f9418492fe0c8cb5ba9de08505",
+      "materialization_argv": [
+        "/home_new/xzf/envs/published_models_20261215/phase0-3-env/bin/python",
+        "-B",
+        "-m",
+        "experiments.published_models_20261215.SDSP.train",
+        "--print-config",
+        "--dataset",
+        "kuairand"
+      ],
+      "environment": {
+        "CUDA_VISIBLE_DEVICES": "GPU-2a59fb49-6bef-5320-74ab-ffb24d056908",
+        "EXP088_ALLOCATOR_CAP_MIB": "768",
+        "PYTHONPATH": "/home/xzf/Code/othermodels/My-Research-Project",
+        "OMP_NUM_THREADS": "2",
+        "MKL_NUM_THREADS": "2",
+        "OPENBLAS_NUM_THREADS": "2",
+        "NUMEXPR_NUM_THREADS": "2"
+      },
+      "launch_argv": {
+        "2022": [
+          "nice",
+          "-n",
+          "10",
+          "/home_new/xzf/envs/published_models_20261215/phase0-3-env/bin/python",
+          "-B",
+          "-u",
+          "-c",
+          "import os, runpy, sys, torch\nkind, entry = sys.argv[1:3]\nsys.argv = [entry, *sys.argv[3:]]\ndevice = torch.device('cuda:0')\ncap_bytes = int(os.environ['EXP088_ALLOCATOR_CAP_MIB']) * 1024**2\ntotal_bytes = torch.cuda.get_device_properties(device).total_memory\ntorch.cuda.set_per_process_memory_fraction(cap_bytes / total_bytes, device)\nif kind == 'module':\n    runpy.run_module(entry, run_name='__main__', alter_sys=True)\nelse:\n    runpy.run_path(entry, run_name='__main__')\n",
+          "module",
+          "experiments.published_models_20261215.SDSP.train",
+          "--dataset",
+          "kuairand",
+          "--data",
+          "/home_new/xzf/datasets/kuairand/processed/kuai_rand.csv",
+          "--config",
+          "/home/xzf/Code/othermodels/My-Research-Project/research_report/published_models_20261215/raw/configs/SDSP-kuairand.json",
+          "--device",
+          "cuda:0",
+          "--threads",
+          "2",
+          "--cache-dir",
+          "/tmp/othermodels_1215/run/cache",
+          "--output",
+          "/home/xzf/Code/othermodels/My-Research-Project/research_report/published_models_20261215/raw",
+          "--seed",
+          "2022"
+        ],
+        "2023": [
+          "nice",
+          "-n",
+          "10",
+          "/home_new/xzf/envs/published_models_20261215/phase0-3-env/bin/python",
+          "-B",
+          "-u",
+          "-c",
+          "import os, runpy, sys, torch\nkind, entry = sys.argv[1:3]\nsys.argv = [entry, *sys.argv[3:]]\ndevice = torch.device('cuda:0')\ncap_bytes = int(os.environ['EXP088_ALLOCATOR_CAP_MIB']) * 1024**2\ntotal_bytes = torch.cuda.get_device_properties(device).total_memory\ntorch.cuda.set_per_process_memory_fraction(cap_bytes / total_bytes, device)\nif kind == 'module':\n    runpy.run_module(entry, run_name='__main__', alter_sys=True)\nelse:\n    runpy.run_path(entry, run_name='__main__')\n",
+          "module",
+          "experiments.published_models_20261215.SDSP.train",
+          "--dataset",
+          "kuairand",
+          "--data",
+          "/home_new/xzf/datasets/kuairand/processed/kuai_rand.csv",
+          "--config",
+          "/home/xzf/Code/othermodels/My-Research-Project/research_report/published_models_20261215/raw/configs/SDSP-kuairand.json",
+          "--device",
+          "cuda:0",
+          "--threads",
+          "2",
+          "--cache-dir",
+          "/tmp/othermodels_1215/run/cache",
+          "--output",
+          "/home/xzf/Code/othermodels/My-Research-Project/research_report/published_models_20261215/raw",
+          "--seed",
+          "2023"
+        ],
+        "2024": [
+          "nice",
+          "-n",
+          "10",
+          "/home_new/xzf/envs/published_models_20261215/phase0-3-env/bin/python",
+          "-B",
+          "-u",
+          "-c",
+          "import os, runpy, sys, torch\nkind, entry = sys.argv[1:3]\nsys.argv = [entry, *sys.argv[3:]]\ndevice = torch.device('cuda:0')\ncap_bytes = int(os.environ['EXP088_ALLOCATOR_CAP_MIB']) * 1024**2\ntotal_bytes = torch.cuda.get_device_properties(device).total_memory\ntorch.cuda.set_per_process_memory_fraction(cap_bytes / total_bytes, device)\nif kind == 'module':\n    runpy.run_module(entry, run_name='__main__', alter_sys=True)\nelse:\n    runpy.run_path(entry, run_name='__main__')\n",
+          "module",
+          "experiments.published_models_20261215.SDSP.train",
+          "--dataset",
+          "kuairand",
+          "--data",
+          "/home_new/xzf/datasets/kuairand/processed/kuai_rand.csv",
+          "--config",
+          "/home/xzf/Code/othermodels/My-Research-Project/research_report/published_models_20261215/raw/configs/SDSP-kuairand.json",
+          "--device",
+          "cuda:0",
+          "--threads",
+          "2",
+          "--cache-dir",
+          "/tmp/othermodels_1215/run/cache",
+          "--output",
+          "/home/xzf/Code/othermodels/My-Research-Project/research_report/published_models_20261215/raw",
+          "--seed",
+          "2024"
+        ],
+        "2025": [
+          "nice",
+          "-n",
+          "10",
+          "/home_new/xzf/envs/published_models_20261215/phase0-3-env/bin/python",
+          "-B",
+          "-u",
+          "-c",
+          "import os, runpy, sys, torch\nkind, entry = sys.argv[1:3]\nsys.argv = [entry, *sys.argv[3:]]\ndevice = torch.device('cuda:0')\ncap_bytes = int(os.environ['EXP088_ALLOCATOR_CAP_MIB']) * 1024**2\ntotal_bytes = torch.cuda.get_device_properties(device).total_memory\ntorch.cuda.set_per_process_memory_fraction(cap_bytes / total_bytes, device)\nif kind == 'module':\n    runpy.run_module(entry, run_name='__main__', alter_sys=True)\nelse:\n    runpy.run_path(entry, run_name='__main__')\n",
+          "module",
+          "experiments.published_models_20261215.SDSP.train",
+          "--dataset",
+          "kuairand",
+          "--data",
+          "/home_new/xzf/datasets/kuairand/processed/kuai_rand.csv",
+          "--config",
+          "/home/xzf/Code/othermodels/My-Research-Project/research_report/published_models_20261215/raw/configs/SDSP-kuairand.json",
+          "--device",
+          "cuda:0",
+          "--threads",
+          "2",
+          "--cache-dir",
+          "/tmp/othermodels_1215/run/cache",
+          "--output",
+          "/home/xzf/Code/othermodels/My-Research-Project/research_report/published_models_20261215/raw",
+          "--seed",
+          "2025"
+        ],
+        "2026": [
+          "nice",
+          "-n",
+          "10",
+          "/home_new/xzf/envs/published_models_20261215/phase0-3-env/bin/python",
+          "-B",
+          "-u",
+          "-c",
+          "import os, runpy, sys, torch\nkind, entry = sys.argv[1:3]\nsys.argv = [entry, *sys.argv[3:]]\ndevice = torch.device('cuda:0')\ncap_bytes = int(os.environ['EXP088_ALLOCATOR_CAP_MIB']) * 1024**2\ntotal_bytes = torch.cuda.get_device_properties(device).total_memory\ntorch.cuda.set_per_process_memory_fraction(cap_bytes / total_bytes, device)\nif kind == 'module':\n    runpy.run_module(entry, run_name='__main__', alter_sys=True)\nelse:\n    runpy.run_path(entry, run_name='__main__')\n",
+          "module",
+          "experiments.published_models_20261215.SDSP.train",
+          "--dataset",
+          "kuairand",
+          "--data",
+          "/home_new/xzf/datasets/kuairand/processed/kuai_rand.csv",
+          "--config",
+          "/home/xzf/Code/othermodels/My-Research-Project/research_report/published_models_20261215/raw/configs/SDSP-kuairand.json",
+          "--device",
+          "cuda:0",
+          "--threads",
+          "2",
+          "--cache-dir",
+          "/tmp/othermodels_1215/run/cache",
+          "--output",
+          "/home/xzf/Code/othermodels/My-Research-Project/research_report/published_models_20261215/raw",
+          "--seed",
+          "2026"
+        ]
+      }
+    },
+    {
+      "model": "AREAD",
+      "dataset": "movielens",
+      "cwd": "/home/xzf/Code/othermodels/My-Research-Project/experiments/published_models_20261215/examples",
+      "config_path": "research_report/published_models_20261215/raw/configs/AREAD.json",
+      "config_sha256": "b01b4bf9c8887ea1b69086a78c800c8db15c32dfdf05f874b5c1930ab510b8ea",
+      "materialization_argv": [
+        "/home_new/xzf/envs/published_models_20261215/phase0-3-env/bin/python",
+        "-B",
+        "../AREAD/run.py",
+        "--print-config"
+      ],
+      "environment": {
+        "CUDA_VISIBLE_DEVICES": "GPU-2a59fb49-6bef-5320-74ab-ffb24d056908",
+        "EXP088_ALLOCATOR_CAP_MIB": "1024",
+        "PYTHONPATH": "/home/xzf/Code/othermodels/My-Research-Project",
+        "OMP_NUM_THREADS": "2",
+        "MKL_NUM_THREADS": "2",
+        "OPENBLAS_NUM_THREADS": "2",
+        "NUMEXPR_NUM_THREADS": "2"
+      },
+      "launch_argv": {
+        "2022": [
+          "nice",
+          "-n",
+          "10",
+          "/home_new/xzf/envs/published_models_20261215/phase0-3-env/bin/python",
+          "-B",
+          "-u",
+          "-c",
+          "import os, runpy, sys, torch\nkind, entry = sys.argv[1:3]\nsys.argv = [entry, *sys.argv[3:]]\ndevice = torch.device('cuda:0')\ncap_bytes = int(os.environ['EXP088_ALLOCATOR_CAP_MIB']) * 1024**2\ntotal_bytes = torch.cuda.get_device_properties(device).total_memory\ntorch.cuda.set_per_process_memory_fraction(cap_bytes / total_bytes, device)\nif kind == 'module':\n    runpy.run_module(entry, run_name='__main__', alter_sys=True)\nelse:\n    runpy.run_path(entry, run_name='__main__')\n",
+          "path",
+          "../AREAD/run.py",
+          "--dataset",
+          "movielens",
+          "--data",
+          "/home_new/xzf/datasets/ml-1m/ml-1m.csv",
+          "--config",
+          "/home/xzf/Code/othermodels/My-Research-Project/research_report/published_models_20261215/raw/configs/AREAD.json",
+          "--device",
+          "cuda:0",
+          "--threads",
+          "2",
+          "--cache-dir",
+          "/tmp/othermodels_1215/run/cache",
+          "--output",
+          "/home/xzf/Code/othermodels/My-Research-Project/research_report/published_models_20261215/raw",
+          "--seed",
+          "2022"
+        ],
+        "2023": [
+          "nice",
+          "-n",
+          "10",
+          "/home_new/xzf/envs/published_models_20261215/phase0-3-env/bin/python",
+          "-B",
+          "-u",
+          "-c",
+          "import os, runpy, sys, torch\nkind, entry = sys.argv[1:3]\nsys.argv = [entry, *sys.argv[3:]]\ndevice = torch.device('cuda:0')\ncap_bytes = int(os.environ['EXP088_ALLOCATOR_CAP_MIB']) * 1024**2\ntotal_bytes = torch.cuda.get_device_properties(device).total_memory\ntorch.cuda.set_per_process_memory_fraction(cap_bytes / total_bytes, device)\nif kind == 'module':\n    runpy.run_module(entry, run_name='__main__', alter_sys=True)\nelse:\n    runpy.run_path(entry, run_name='__main__')\n",
+          "path",
+          "../AREAD/run.py",
+          "--dataset",
+          "movielens",
+          "--data",
+          "/home_new/xzf/datasets/ml-1m/ml-1m.csv",
+          "--config",
+          "/home/xzf/Code/othermodels/My-Research-Project/research_report/published_models_20261215/raw/configs/AREAD.json",
+          "--device",
+          "cuda:0",
+          "--threads",
+          "2",
+          "--cache-dir",
+          "/tmp/othermodels_1215/run/cache",
+          "--output",
+          "/home/xzf/Code/othermodels/My-Research-Project/research_report/published_models_20261215/raw",
+          "--seed",
+          "2023"
+        ],
+        "2024": [
+          "nice",
+          "-n",
+          "10",
+          "/home_new/xzf/envs/published_models_20261215/phase0-3-env/bin/python",
+          "-B",
+          "-u",
+          "-c",
+          "import os, runpy, sys, torch\nkind, entry = sys.argv[1:3]\nsys.argv = [entry, *sys.argv[3:]]\ndevice = torch.device('cuda:0')\ncap_bytes = int(os.environ['EXP088_ALLOCATOR_CAP_MIB']) * 1024**2\ntotal_bytes = torch.cuda.get_device_properties(device).total_memory\ntorch.cuda.set_per_process_memory_fraction(cap_bytes / total_bytes, device)\nif kind == 'module':\n    runpy.run_module(entry, run_name='__main__', alter_sys=True)\nelse:\n    runpy.run_path(entry, run_name='__main__')\n",
+          "path",
+          "../AREAD/run.py",
+          "--dataset",
+          "movielens",
+          "--data",
+          "/home_new/xzf/datasets/ml-1m/ml-1m.csv",
+          "--config",
+          "/home/xzf/Code/othermodels/My-Research-Project/research_report/published_models_20261215/raw/configs/AREAD.json",
+          "--device",
+          "cuda:0",
+          "--threads",
+          "2",
+          "--cache-dir",
+          "/tmp/othermodels_1215/run/cache",
+          "--output",
+          "/home/xzf/Code/othermodels/My-Research-Project/research_report/published_models_20261215/raw",
+          "--seed",
+          "2024"
+        ],
+        "2025": [
+          "nice",
+          "-n",
+          "10",
+          "/home_new/xzf/envs/published_models_20261215/phase0-3-env/bin/python",
+          "-B",
+          "-u",
+          "-c",
+          "import os, runpy, sys, torch\nkind, entry = sys.argv[1:3]\nsys.argv = [entry, *sys.argv[3:]]\ndevice = torch.device('cuda:0')\ncap_bytes = int(os.environ['EXP088_ALLOCATOR_CAP_MIB']) * 1024**2\ntotal_bytes = torch.cuda.get_device_properties(device).total_memory\ntorch.cuda.set_per_process_memory_fraction(cap_bytes / total_bytes, device)\nif kind == 'module':\n    runpy.run_module(entry, run_name='__main__', alter_sys=True)\nelse:\n    runpy.run_path(entry, run_name='__main__')\n",
+          "path",
+          "../AREAD/run.py",
+          "--dataset",
+          "movielens",
+          "--data",
+          "/home_new/xzf/datasets/ml-1m/ml-1m.csv",
+          "--config",
+          "/home/xzf/Code/othermodels/My-Research-Project/research_report/published_models_20261215/raw/configs/AREAD.json",
+          "--device",
+          "cuda:0",
+          "--threads",
+          "2",
+          "--cache-dir",
+          "/tmp/othermodels_1215/run/cache",
+          "--output",
+          "/home/xzf/Code/othermodels/My-Research-Project/research_report/published_models_20261215/raw",
+          "--seed",
+          "2025"
+        ],
+        "2026": [
+          "nice",
+          "-n",
+          "10",
+          "/home_new/xzf/envs/published_models_20261215/phase0-3-env/bin/python",
+          "-B",
+          "-u",
+          "-c",
+          "import os, runpy, sys, torch\nkind, entry = sys.argv[1:3]\nsys.argv = [entry, *sys.argv[3:]]\ndevice = torch.device('cuda:0')\ncap_bytes = int(os.environ['EXP088_ALLOCATOR_CAP_MIB']) * 1024**2\ntotal_bytes = torch.cuda.get_device_properties(device).total_memory\ntorch.cuda.set_per_process_memory_fraction(cap_bytes / total_bytes, device)\nif kind == 'module':\n    runpy.run_module(entry, run_name='__main__', alter_sys=True)\nelse:\n    runpy.run_path(entry, run_name='__main__')\n",
+          "path",
+          "../AREAD/run.py",
+          "--dataset",
+          "movielens",
+          "--data",
+          "/home_new/xzf/datasets/ml-1m/ml-1m.csv",
+          "--config",
+          "/home/xzf/Code/othermodels/My-Research-Project/research_report/published_models_20261215/raw/configs/AREAD.json",
+          "--device",
+          "cuda:0",
+          "--threads",
+          "2",
+          "--cache-dir",
+          "/tmp/othermodels_1215/run/cache",
+          "--output",
+          "/home/xzf/Code/othermodels/My-Research-Project/research_report/published_models_20261215/raw",
+          "--seed",
+          "2026"
+        ]
+      }
+    },
+    {
+      "model": "AREAD",
+      "dataset": "kuairand",
+      "cwd": "/home/xzf/Code/othermodels/My-Research-Project/experiments/published_models_20261215/examples",
+      "config_path": "research_report/published_models_20261215/raw/configs/AREAD.json",
+      "config_sha256": "b01b4bf9c8887ea1b69086a78c800c8db15c32dfdf05f874b5c1930ab510b8ea",
+      "materialization_argv": [
+        "/home_new/xzf/envs/published_models_20261215/phase0-3-env/bin/python",
+        "-B",
+        "../AREAD/run.py",
+        "--print-config"
+      ],
+      "environment": {
+        "CUDA_VISIBLE_DEVICES": "GPU-2a59fb49-6bef-5320-74ab-ffb24d056908",
+        "EXP088_ALLOCATOR_CAP_MIB": "1024",
+        "PYTHONPATH": "/home/xzf/Code/othermodels/My-Research-Project",
+        "OMP_NUM_THREADS": "2",
+        "MKL_NUM_THREADS": "2",
+        "OPENBLAS_NUM_THREADS": "2",
+        "NUMEXPR_NUM_THREADS": "2"
+      },
+      "launch_argv": {
+        "2022": [
+          "nice",
+          "-n",
+          "10",
+          "/home_new/xzf/envs/published_models_20261215/phase0-3-env/bin/python",
+          "-B",
+          "-u",
+          "-c",
+          "import os, runpy, sys, torch\nkind, entry = sys.argv[1:3]\nsys.argv = [entry, *sys.argv[3:]]\ndevice = torch.device('cuda:0')\ncap_bytes = int(os.environ['EXP088_ALLOCATOR_CAP_MIB']) * 1024**2\ntotal_bytes = torch.cuda.get_device_properties(device).total_memory\ntorch.cuda.set_per_process_memory_fraction(cap_bytes / total_bytes, device)\nif kind == 'module':\n    runpy.run_module(entry, run_name='__main__', alter_sys=True)\nelse:\n    runpy.run_path(entry, run_name='__main__')\n",
+          "path",
+          "../AREAD/run.py",
+          "--dataset",
+          "kuairand",
+          "--data",
+          "/home_new/xzf/datasets/kuairand/processed/kuai_rand.csv",
+          "--config",
+          "/home/xzf/Code/othermodels/My-Research-Project/research_report/published_models_20261215/raw/configs/AREAD.json",
+          "--device",
+          "cuda:0",
+          "--threads",
+          "2",
+          "--cache-dir",
+          "/tmp/othermodels_1215/run/cache",
+          "--output",
+          "/home/xzf/Code/othermodels/My-Research-Project/research_report/published_models_20261215/raw",
+          "--graph-source",
+          "/home_new/xzf/datasets/kuairand/kaggle_raw/KuaiRand-Pure/KuaiRand-Pure/data",
+          "--seed",
+          "2022"
+        ],
+        "2023": [
+          "nice",
+          "-n",
+          "10",
+          "/home_new/xzf/envs/published_models_20261215/phase0-3-env/bin/python",
+          "-B",
+          "-u",
+          "-c",
+          "import os, runpy, sys, torch\nkind, entry = sys.argv[1:3]\nsys.argv = [entry, *sys.argv[3:]]\ndevice = torch.device('cuda:0')\ncap_bytes = int(os.environ['EXP088_ALLOCATOR_CAP_MIB']) * 1024**2\ntotal_bytes = torch.cuda.get_device_properties(device).total_memory\ntorch.cuda.set_per_process_memory_fraction(cap_bytes / total_bytes, device)\nif kind == 'module':\n    runpy.run_module(entry, run_name='__main__', alter_sys=True)\nelse:\n    runpy.run_path(entry, run_name='__main__')\n",
+          "path",
+          "../AREAD/run.py",
+          "--dataset",
+          "kuairand",
+          "--data",
+          "/home_new/xzf/datasets/kuairand/processed/kuai_rand.csv",
+          "--config",
+          "/home/xzf/Code/othermodels/My-Research-Project/research_report/published_models_20261215/raw/configs/AREAD.json",
+          "--device",
+          "cuda:0",
+          "--threads",
+          "2",
+          "--cache-dir",
+          "/tmp/othermodels_1215/run/cache",
+          "--output",
+          "/home/xzf/Code/othermodels/My-Research-Project/research_report/published_models_20261215/raw",
+          "--graph-source",
+          "/home_new/xzf/datasets/kuairand/kaggle_raw/KuaiRand-Pure/KuaiRand-Pure/data",
+          "--seed",
+          "2023"
+        ],
+        "2024": [
+          "nice",
+          "-n",
+          "10",
+          "/home_new/xzf/envs/published_models_20261215/phase0-3-env/bin/python",
+          "-B",
+          "-u",
+          "-c",
+          "import os, runpy, sys, torch\nkind, entry = sys.argv[1:3]\nsys.argv = [entry, *sys.argv[3:]]\ndevice = torch.device('cuda:0')\ncap_bytes = int(os.environ['EXP088_ALLOCATOR_CAP_MIB']) * 1024**2\ntotal_bytes = torch.cuda.get_device_properties(device).total_memory\ntorch.cuda.set_per_process_memory_fraction(cap_bytes / total_bytes, device)\nif kind == 'module':\n    runpy.run_module(entry, run_name='__main__', alter_sys=True)\nelse:\n    runpy.run_path(entry, run_name='__main__')\n",
+          "path",
+          "../AREAD/run.py",
+          "--dataset",
+          "kuairand",
+          "--data",
+          "/home_new/xzf/datasets/kuairand/processed/kuai_rand.csv",
+          "--config",
+          "/home/xzf/Code/othermodels/My-Research-Project/research_report/published_models_20261215/raw/configs/AREAD.json",
+          "--device",
+          "cuda:0",
+          "--threads",
+          "2",
+          "--cache-dir",
+          "/tmp/othermodels_1215/run/cache",
+          "--output",
+          "/home/xzf/Code/othermodels/My-Research-Project/research_report/published_models_20261215/raw",
+          "--graph-source",
+          "/home_new/xzf/datasets/kuairand/kaggle_raw/KuaiRand-Pure/KuaiRand-Pure/data",
+          "--seed",
+          "2024"
+        ],
+        "2025": [
+          "nice",
+          "-n",
+          "10",
+          "/home_new/xzf/envs/published_models_20261215/phase0-3-env/bin/python",
+          "-B",
+          "-u",
+          "-c",
+          "import os, runpy, sys, torch\nkind, entry = sys.argv[1:3]\nsys.argv = [entry, *sys.argv[3:]]\ndevice = torch.device('cuda:0')\ncap_bytes = int(os.environ['EXP088_ALLOCATOR_CAP_MIB']) * 1024**2\ntotal_bytes = torch.cuda.get_device_properties(device).total_memory\ntorch.cuda.set_per_process_memory_fraction(cap_bytes / total_bytes, device)\nif kind == 'module':\n    runpy.run_module(entry, run_name='__main__', alter_sys=True)\nelse:\n    runpy.run_path(entry, run_name='__main__')\n",
+          "path",
+          "../AREAD/run.py",
+          "--dataset",
+          "kuairand",
+          "--data",
+          "/home_new/xzf/datasets/kuairand/processed/kuai_rand.csv",
+          "--config",
+          "/home/xzf/Code/othermodels/My-Research-Project/research_report/published_models_20261215/raw/configs/AREAD.json",
+          "--device",
+          "cuda:0",
+          "--threads",
+          "2",
+          "--cache-dir",
+          "/tmp/othermodels_1215/run/cache",
+          "--output",
+          "/home/xzf/Code/othermodels/My-Research-Project/research_report/published_models_20261215/raw",
+          "--graph-source",
+          "/home_new/xzf/datasets/kuairand/kaggle_raw/KuaiRand-Pure/KuaiRand-Pure/data",
+          "--seed",
+          "2025"
+        ],
+        "2026": [
+          "nice",
+          "-n",
+          "10",
+          "/home_new/xzf/envs/published_models_20261215/phase0-3-env/bin/python",
+          "-B",
+          "-u",
+          "-c",
+          "import os, runpy, sys, torch\nkind, entry = sys.argv[1:3]\nsys.argv = [entry, *sys.argv[3:]]\ndevice = torch.device('cuda:0')\ncap_bytes = int(os.environ['EXP088_ALLOCATOR_CAP_MIB']) * 1024**2\ntotal_bytes = torch.cuda.get_device_properties(device).total_memory\ntorch.cuda.set_per_process_memory_fraction(cap_bytes / total_bytes, device)\nif kind == 'module':\n    runpy.run_module(entry, run_name='__main__', alter_sys=True)\nelse:\n    runpy.run_path(entry, run_name='__main__')\n",
+          "path",
+          "../AREAD/run.py",
+          "--dataset",
+          "kuairand",
+          "--data",
+          "/home_new/xzf/datasets/kuairand/processed/kuai_rand.csv",
+          "--config",
+          "/home/xzf/Code/othermodels/My-Research-Project/research_report/published_models_20261215/raw/configs/AREAD.json",
+          "--device",
+          "cuda:0",
+          "--threads",
+          "2",
+          "--cache-dir",
+          "/tmp/othermodels_1215/run/cache",
+          "--output",
+          "/home/xzf/Code/othermodels/My-Research-Project/research_report/published_models_20261215/raw",
+          "--graph-source",
+          "/home_new/xzf/datasets/kuairand/kaggle_raw/KuaiRand-Pure/KuaiRand-Pure/data",
+          "--seed",
+          "2026"
+        ]
+      }
+    }
+  ]
+}

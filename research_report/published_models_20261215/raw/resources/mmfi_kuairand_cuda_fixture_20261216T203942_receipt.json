@@ -1,0 +1,146 @@
+{
+  "experiment": "EXP088",
+  "kind": "MMFI_KUAIRAND_CUDA_CAPACITY_FIXTURE",
+  "fixture": {
+    "event": "start",
+    "kind": "engineering_fixture",
+    "origin": "first 2048 frozen Train rows",
+    "rows": 2048,
+    "fixture_train_row_ids_sha256": "5ccf19f4f2c0424bb9636387a42e899d136172cb5e410c08d271cedf5925f25d",
+    "config": {
+      "learning_rates": [
+        0.001,
+        0.0003
+      ],
+      "batch_size": 2048,
+      "max_epochs": 25,
+      "min_epochs": 4,
+      "patience": 5,
+      "shuffle": true,
+      "adam_betas": [
+        0.9,
+        0.999
+      ],
+      "adam_eps": 1e-08,
+      "adam_weight_decay": 1e-06,
+      "embedding_dim": 16,
+      "indicator_dim": 4,
+      "shared_bottom_dim": 14,
+      "expert_dim": 4,
+      "shared_experts": 4,
+      "local_experts": 2,
+      "tower_widths": [
+        40,
+        32,
+        8
+      ],
+      "hard_sparse": true,
+      "temperature": 1.0,
+      "source": {
+        "paper": "https://doi.org/10.1145/3651312",
+        "repository": "https://github.com/EnnengYang/MMFI",
+        "commit": "1bfaf547b032132bea8a6f270e2260ef1954b62b",
+        "files": [
+          "models/mmfi.py",
+          "models/layers.py",
+          "datasets/aliexpress_all.py",
+          "main.py"
+        ]
+      }
+    },
+    "hardware": {
+      "device": "cuda:0",
+      "threads": 2,
+      "python": "3.13.5",
+      "torch": "2.9.0+cu126",
+      "cuda": "12.6",
+      "precision": "float32",
+      "platform": "Linux-5.15.0-136-generic-x86_64-with-glibc2.31",
+      "device_name": "NVIDIA GeForce RTX 3090",
+      "total_cuda_bytes": 25307578368,
+      "allocator_cap_bytes": 4294967296
+    },
+    "verified_source_sha256": "c0d73cecb51a67fe52b12cc738d987c90231aab74152170390951d365b93cc24"
+  },
+  "command": {
+    "event": "command",
+    "command": [
+      "nice",
+      "-n",
+      "10",
+      "/home_new/xzf/envs/published_models_20261215/phase0-3-env/bin/python",
+      "-B",
+      "-u",
+      "/tmp/mmfi_exp088_preflight_RosvEz/fixture.py",
+      "/home/xzf/Code/othermodels/My-Research-Project/research_report/published_models_20261215/raw",
+      "/tmp/othermodels_1215/run/cache/4424a20a2b8edc3301a32d915c59d538741dc40e798e7219d913cbc4077084d0"
+    ],
+    "cwd": "/home/xzf/Code/othermodels/My-Research-Project/experiments/published_models_20261215/examples",
+    "physical_gpu": 1,
+    "allocator_cap_mib": 4096
+  },
+  "admission": {
+    "event": "admission",
+    "timestamp": "2026-12-16T20:39:42+08:00",
+    "card": "1",
+    "current_mib": 3070,
+    "gpu_ram_total_mib": 24576,
+    "current_watts": 270.35,
+    "gpu_power_limit_watts": 350.0,
+    "host_ram_used_fraction": 0.4060246495860794,
+    "existing_compute": {
+      "2597102": 1012,
+      "2597483": 1012,
+      "2597796": 1012
+    },
+    "allocator_cap_mib": 4096,
+    "reserved_overhead_mib": 896
+  },
+  "finish": {
+    "event": "finish",
+    "exit_code": 0,
+    "aborted_by_resource_gate": false,
+    "whole_card_max_sample_mib": 4843,
+    "fixture_max_sample_mib": 1768,
+    "max_sample_watts": 276.1,
+    "fixture_console": "/home/xzf/Code/othermodels/My-Research-Project/research_report/published_models_20261215/raw/resources/mmfi_kuairand_cuda_fixture_20261216T203942.log"
+  },
+  "torch_memory": {
+    "event": "restored",
+    "allocated_bytes": 188008448,
+    "reserved_bytes": 1522532352,
+    "peak_allocated_bytes": 1343170560,
+    "peak_reserved_bytes": 1522532352
+  },
+  "fixture_step": {
+    "event": "train_scalars",
+    "values": {
+      "route": 0,
+      "rows": 2048,
+      "labels": 4096,
+      "optimizer_calls": 1,
+      "objective": {
+        "loss": 0.6598829627037048,
+        "bce_task0": 0.6928102970123291,
+        "bce_task1": 0.6269556283950806
+      },
+      "effective_lr": 0.001,
+      "seconds": 1.1608221769856755,
+      "accelerator_seconds": 1.159952392578125
+    }
+  },
+  "checks": {
+    "event": "pass",
+    "test_access": false,
+    "persistent_weights": false,
+    "examples": 2048,
+    "optimizer_calls": 1,
+    "checkpoint_medium": "RAM BytesIO"
+  },
+  "fixture_console_sha256": "8134e7a216ca16a6dd6366113aaa7568813170ae4941a3cd8b7f1e0c2afe06f0",
+  "gpu_samples_sha256": "8d273e637ee87954f4655288665356432cf521793ca69976aa9b6075583dd6f8",
+  "config_path": "raw/configs/MMFI.json",
+  "config_sha256": "dfc5a7e0b0872e7bc8f4de6251d9d655236e3191c4dd3f398bade56734ebd72c",
+  "fixture_script_sha256": "2e89962c6ef72368a9770b2d9cc0a10c409b44f44a5fc793c900e06191cea797",
+  "monitor_script_sha256": "89fea67ab9071a9ee661e60251f7345ff2340ff006318c6a86043f12d0576c71"
+}
