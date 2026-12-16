@@ -1,0 +1,62 @@
+Run from the EXP088 My-Research-Project root with bash. These commands create a temporary staging directory and write only scalar outputs. The input historical repository must have the pinned Git objects locally.
+
+set -euo pipefail
+receipt_dir="$PWD/research_report/published_models_20261215/raw/resources/exp068"
+history_repo=/home/xzf/Code/phase0-3_gaussian_coverage
+pinned_commit=c8675ae2923c15b6965884b140b5b646690cd95e
+python=/home_new/xzf/envs/published_models_20261215/phase0-3-env/bin/python
+overnight=research_reports/2026-11-03_overnight_AB
+staging=$(mktemp -d /tmp/exp068_costs_XXXXXX)
+export GIT_NO_LAZY_FETCH=1
+
+for file in ENDPOINTS.csv COSTS.csv NEW_TRAINING_COST_SUMMARY.csv RAW_ARTIFACTS_MANIFEST.json; do
+  git -C "$history_repo" show "$pinned_commit:$overnight/$file" > "$staging/$file"
+done
+git -C "$history_repo" show "$pinned_commit:research_reports/2026-11-03_mdmt_five_seed_completion/costs.csv" > "$staging/five_seed_costs.csv"
+for part in 000 001 002 003 004; do
+  git -C "$history_repo" show "$pinned_commit:$overnight/raw_training_scalars.tar.gz.part$part"
+done > "$staging/scalars.tar.gz"
+printf '%s  %s\n' 8b136d2b2cb70ba4f61f8afd0dbbee098363078c20e95342d034d85f49a9c66e "$staging/scalars.tar.gz" | sha256sum -c
+git -C "$history_repo" archive "$pinned_commit" \
+  experiments/overnight_ab_20261103 experiments/mdmt_history_information_20261103 \
+  experiments/conditional_information_momentum_20261102_v3 \
+  research_plans/26-11-03_overnight_AB research_plans/26-11-03 | tar -x -C "$staging"
+
+cd "$staging"
+archive_prefix=artifacts/mdmt_overnight_ab_20261103/attempt1
+for file in PREPARED.json SOURCE_LOCK.json DATA_MANIFEST.json CONFIGURATION_FROZEN.json \
+  IMPLEMENTATION_LOCK_A_AUTOIFS.json IMPLEMENTATION_LOCK_A_HYPERGATE.json IMPLEMENTATION_LOCK_B_CP.json; do
+  tar -xOzf scalars.tar.gz "$archive_prefix/$file" > "$file"
+done
+"$python" -B - <<'PY'
+import hashlib
+import json
+from pathlib import Path
+
+manifest = json.loads(Path("RAW_ARTIFACTS_MANIFEST.json").read_text())
+checks = {row["path"]: row["sha256"] for row in manifest["files"]}
+prefix = "artifacts/mdmt_overnight_ab_20261103/attempt1/"
+for name in ("PREPARED.json", "SOURCE_LOCK.json", "DATA_MANIFEST.json", "CONFIGURATION_FROZEN.json",
+             "IMPLEMENTATION_LOCK_A_AUTOIFS.json", "IMPLEMENTATION_LOCK_A_HYPERGATE.json",
+             "IMPLEMENTATION_LOCK_B_CP.json"):
+    assert hashlib.sha256(Path(name).read_bytes()).hexdigest() == checks[prefix + name], name
+PY
+
+fetch_pinned() {
+  git init -q "$1"
+  git -C "$1" fetch -q --depth=1 "$2" "$3"
+  git -C "$1" checkout -q --detach FETCH_HEAD
+  test "$(git -C "$1" rev-parse HEAD)" = "$3"
+}
+fetch_pinned HyperGate https://github.com/XuHwang/HyperGate.git fdc82e3f3feee23694a8123f91092615f977900e
+fetch_pinned RecStudio https://github.com/XuHwang/RecStudio.git f08cca607e998e8be4c5e915a393346baffa71f6
+fetch_pinned AutoIFS https://github.com/ChaohuaYang/AutoIFS.git 65fc27cdfad1eb6d7a4a2cc69cd31f61cc8e3d7e
+
+cp "$receipt_dir/count_parameters.py" "$receipt_dir/extract_costs.py" .
+CUDA_VISIBLE_DEVICES='' OMP_NUM_THREADS=1 MKL_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 \
+  /usr/bin/time -v nice -n 10 "$python" -B count_parameters.py > parameters.json 2> parameter_console.log
+cmp parameters.json "$receipt_dir/parameters.json"
+"$python" -B extract_costs.py exp068_costs.csv
+cmp exp068_costs.csv "$receipt_dir/../exp068_costs.csv"
+
+printf 'Staged scalar results in %s\n' "$staging"

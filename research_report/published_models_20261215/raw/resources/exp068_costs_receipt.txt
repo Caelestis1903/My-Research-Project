@@ -1,0 +1,34 @@
+EXP068 COST AND MODEL PARAMETER RECEIPT
+2026-12-16T20:28:29+08:00
+Read-only historical source repository /home/xzf/Code/phase0-3_gaussian_coverage
+Source commit c8675ae2923c15b6965884b140b5b646690cd95e
+Input Git blobs
+a3d7aa3e2035f0b7ff55406e260fc59c880ba254  research_reports/2026-11-03_overnight_AB/ENDPOINTS.csv
+4202c198990770d3d513d07ab9642c8efc238bd3  research_reports/2026-11-03_overnight_AB/COSTS.csv
+c1c8437ebcaf517981d0746b0d27a3f7a9463ca2  research_reports/2026-11-03_overnight_AB/NEW_TRAINING_COST_SUMMARY.csv
+f9028502b4925d589a9238dbc1efba416ea487db  research_reports/2026-11-03_mdmt_five_seed_completion/costs.csv
+
+Reassembled overnight raw_training_scalars.tar.gz parts 000–004 with git show at that commit. Archive SHA-256 8b136d2b2cb70ba4f61f8afd0dbbee098363078c20e95342d034d85f49a9c66e. Verified the archived DATA_MANIFEST.json, CONFIGURATION_FROZEN.json, SOURCE_LOCK.json, family implementation locks, and PREPARED.json against RAW_ARTIFACTS_MANIFEST.json. The selected endpoint joins use source result identifiers and hashes or trajectory IDs. A0 and Gaussian also require the archived run/config identity, dataset, seed, and expected stage/trial. Both estimators of one trajectory share a single cost row. Cohort rows sum additive fields and take maxima of binary-byte peak fields across five seeds. Blanks indicate unavailable or inapplicable values. Logical worker, physical worker including RAM IPC, training wall, and CUDA event timings retain their original scopes. AutoIFS logical cost covers both search and reuse. Published new-trajectory totals reconcile to the six source summary rows.
+
+Archived schema features and original job configuration were checked against dataset/config/source digests. Parameter counts for HyperGate and AutoIFS used the unmodified published adapter factory from the pinned code, after relocating its source_root to temporary clones of the original upstream commits. The HyperGate gitlink and external file hashes were checked. AutoIFS reuse trainable count follows the original freeze_gate method. Fixed1 architecture counts use the original CPU history/pair factories and a matching archived C_MIX_P01_SERIAL_V1 parameter manifest. Counted registered parameters include the single prediction model and exclude optimizer state, EMA replicas, and training working memory. No data arrays, model weights, sampling, forward passes, training, or Test scoring were used for counts.
+
+HyperGate https://github.com/XuHwang/HyperGate fdc82e3f3feee23694a8123f91092615f977900e
+RecStudio https://github.com/XuHwang/RecStudio f08cca607e998e8be4c5e915a393346baffa71f6
+AutoIFS https://github.com/ChaohuaYang/AutoIFS 65fc27cdfad1eb6d7a4a2cc69cd31f61cc8e3d7e
+
+Temporary staging directory /tmp/exp068_costs_XDfCWv
+CUDA_VISIBLE_DEVICES='' OMP_NUM_THREADS=1 MKL_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 /usr/bin/time -v nice -n 10 /home_new/xzf/envs/published_models_20261215/phase0-3-env/bin/python -B count_parameters.py > parameters.json 2> parameter_console.log
+/home_new/xzf/envs/published_models_20261215/phase0-3-env/bin/python -B extract_costs.py exp068_costs.csv
+
+SHA-256 for staged extraction scripts, parameters and final CSV
+ed213466bbe943ee8c2abed7719163a6569170c82684910781299555235843c5  count_parameters.py
+de9ca1929aa151f2add5fd42e6b4c61ab5db1a7c9257728e23b7914533ffee21  extract_costs.py
+2044c4406a41da2cbe0deb3296ba91deeb91841609b0791b586eecd9735e22f3  parameters.json
+97090d9d348b4c71e922c4c01fd1a08f454197975e71d12997001e64068f0bc4  exp068_costs.csv
+
+CPU factory console timing
+	User time (seconds): 3.01
+	System time (seconds): 0.28
+	Elapsed (wall clock) time (h:mm:ss or m:ss): 0:03.50
+	Maximum resident set size (kbytes): 662584
+	Exit status: 0
