@@ -1,19 +1,27 @@
-"""Make comparison and cost CSVs from frozen published-model and EXP068 receipts."""
+"""Make audit CSVs or export selected Test endpoints from frozen EXP088 and EXP068 receipts."""
 
 import argparse
 import csv
+import fcntl
 import hashlib
 import io
 import json
 import math
+import os
 from collections import defaultdict
 from pathlib import Path
 from statistics import mean, stdev
+from tempfile import TemporaryDirectory
 
 
 HERE = Path(__file__).resolve().parent
 EXP068_COMMIT = "c8675ae2923c15b6965884b140b5b646690cd95e"
 EXP068_BLOB = "a3d7aa3e2035f0b7ff55406e260fc59c880ba254"
+EXP068_CSV_URL = (
+    f"https://github.com/Caelestis1903/My-Research-Project/blob/{EXP068_COMMIT}/"
+    "research_reports/2026-11-03_overnight_AB/ENDPOINTS.csv"
+)
+PUBLISHED_SOURCE = "published_models_20261215"
 POPULATION_PATH = HERE.parents[1] / (
     "experiments/mdmt_history_information_20261103/vendor/v3/vendor/ema02/vendor/"
     "gradient_aug_20261031_v2/vendor_ga31/resolved_protocol.json"
@@ -33,11 +41,12 @@ REFERENCES = {
     ("HYPERGATE", "online"): "HyperGate",
     ("AUTOIFS", "online"): "AutoIFS",
 }
-HISTORICAL = set(REFERENCES) | {
-    ("A0", "fixed_ema"), ("GAUSSIAN_A1", "fixed_ema"),
+HISTORICAL = (
+    ("A0", "online"), ("A0", "fixed_ema"), ("HYPERGATE", "online"), ("AUTOIFS", "online"),
+    ("GAUSSIAN_A1", "fixed_ema"),
     *((arm, estimator) for arm in ("C_MIX", "P01", "C_MIX_P01_SERIAL_V1")
       for estimator in ("online", "fixed_ema")),
-}
+)
 CELLS = tuple(f"d{d}t{t}" for d in range(3) for t in range(2))
 REGIONS = {"macro": CELLS, **{cell: (cell,) for cell in CELLS}}
 REGIONS.update({f"domain{d}_macro": CELLS[2*d:2*d+2] for d in range(3)})
@@ -55,6 +64,11 @@ FIT_COST = (
 COST_ID = ("model", "dataset", "seed", "routing", "command", "result_path", "events_path", "lr_search_receipt")
 GROUP_ID = ("source", "model", "arm", "estimator", "dataset", "role")
 PAIR_ID = (*GROUP_ID, "reference_model", "reference_arm", "reference_estimator", "region", "metric")
+TEST_REGIONS = ("macro", *CELLS)
+PUBLISHED_RECEIPTS = (
+    "result_path", "configuration_path", "selection_receipt", "authorization_receipt",
+    "population_receipt", "source_receipt", "events_path",
+)
 
 
 def require(condition, message):
@@ -107,6 +121,10 @@ def check_support(populations, dataset, role, measures, context):
     require(values == frozen, f"{context}: {role} six-cell population differs")
 
 
+def historical_model(arm, estimator):
+    return "CP" if arm == "C_MIX_P01_SERIAL_V1" else REFERENCES.get((arm, estimator), arm)
+
+
 def read_historical(path, populations):
     content = path.read_bytes()
     header = f"blob {len(content)}\0".encode()
@@ -116,18 +134,17 @@ def read_historical(path, populations):
     for number, row in enumerate(csv.DictReader(io.StringIO(content.decode())), 2):
         if row["checkpoint"] != "selected":
             continue
-        context = f"{path}:{number}"
         dataset, arm, estimator, role = (row[key] for key in ("dataset", "arm", "estimator", "split"))
         seed = int(row["seed"])
+        context = f"{path}:{number} EXP068/{arm}/{estimator}/{dataset}/{seed}/{role}"
         key = (dataset, arm, estimator, seed, role)
         require(key not in indexed, f"{context}: duplicate historical endpoint")
         require(row["data_protocol"] == PROTOCOL["population"] and row["protocol_id"] == PROTOCOL["selection"],
                 f"{context}: historical protocol mismatch")
         values = measures(row, context)
         check_support(populations, dataset, role, values, context)
-        model = "CP" if arm == "C_MIX_P01_SERIAL_V1" else REFERENCES.get((arm, estimator), arm)
         indexed[key] = dict(
-            source="EXP068", model=model, arm=arm,
+            source="EXP068", model=historical_model(arm, estimator), arm=arm,
             estimator=estimator, dataset=dataset, role=role, seed=seed,
             method=row["method"], model_role=row["role"], stage=row["stage"],
             selected_epoch=int(row["epoch"]), configuration=row["configuration"],
@@ -139,7 +156,9 @@ def read_historical(path, populations):
         )
     expected = {(ds, arm, estimator, seed, role) for ds in DATASETS
                 for arm, estimator in HISTORICAL for seed in SEEDS for role in ROLES}
-    require(indexed.keys() == expected, f"{path}: incomplete or unexpected historical cohort")
+    require(indexed.keys() == expected,
+            f"{path}: EXP068 missing {sorted(expected - indexed.keys())}, "
+            f"unexpected {sorted(indexed.keys() - expected)}")
     for dataset, arm, estimator, seed, role in sorted(expected):
         if role == "test":
             validation = indexed[dataset, arm, estimator, seed, "validation"]
@@ -172,8 +191,13 @@ def read_matrix(path, model, dataset, identity):
     return frozen, sha(path)
 
 
-def verify_curves(path, fits, populations, dataset):
+def verify_curves(path, fits, populations, dataset, *, completion=None):
     validations = defaultdict(list)
+    authorized = completed = False
+    if completion is not None:
+        seal = completion["test"]["selection"]
+        authorization = dict(event="test_authorized", seed=completion["seed"], epoch=seal["epoch"],
+                             state_sha256=seal["state_sha256"])
     with path.open() as handle:
         for line in handle:
             event = json.loads(line)
@@ -184,6 +208,17 @@ def verify_curves(path, fits, populations, dataset):
                 auc = math.fsum(values[f"{cell}_auc"] for cell in CELLS) / len(CELLS)
                 require(event["metrics"]["macro_auc"] == auc, f"{path}: wrong strict selector value")
                 validations[event["lr"]].append(event)
+            elif completion is not None:
+                if event["event"] == "test_authorized":
+                    require(not authorized and not completed and event == authorization,
+                            f"{path}: duplicate or mismatched test_authorized event")
+                    authorized = True
+                elif event["event"] == "complete":
+                    require(authorized and not completed and digest(event) == digest(completion),
+                            f"{path}: complete event must follow Test authorization and match the official result")
+                    completed = True
+    if completion is not None:
+        require(authorized and completed, f"{path}: missing test_authorized or complete event")
     require(validations.keys() == {fit["lr"] for fit in fits}, f"{path}: missing or unexpected LR curve")
     for fit in fits:
         curve = validations[fit["lr"]]
@@ -203,7 +238,7 @@ def verify_curves(path, fits, populations, dataset):
                for i in range(len(fit["members"]))]
 
 
-def read_seed(path, model, dataset, seed, frozen, matrix_sha, populations, raw_dir):
+def read_seed(path, model, dataset, seed, frozen, matrix_sha, populations, raw_dir, *, test_only=False):
     result = read_json(path)
     endpoint, fit = result["test"], result["fit"]
     require((result["status"], result["event"], result["model"], result["dataset"], result["seed"])
@@ -249,7 +284,8 @@ def read_seed(path, model, dataset, seed, frozen, matrix_sha, populations, raw_d
         require(search["winner"] == winner and candidates[winner] == fit,
                 f"{lr_path}: retained seed differs from the promoted candidate")
         extra = candidates[1 - winner]
-    steps = list(verify_curves(events_path, candidates, populations, dataset))
+    steps = list(verify_curves(events_path, candidates, populations, dataset,
+                               completion=result if test_only else None))
     route_count = {"mdmt": 1, "mdr": 2, "mtl": 3}[entry["routing"]]
     require(len(seal["state_sha256"]) == len(fit["members"]) == route_count
             and seal["optimizer_steps"] == steps[candidates.index(fit)]
@@ -261,7 +297,7 @@ def read_seed(path, model, dataset, seed, frozen, matrix_sha, populations, raw_d
 
     result_sha = sha(path)
     common = dict(
-        source="published_models_20261215", model=model, arm=model, estimator="online",
+        source=PUBLISHED_SOURCE, model=model, arm=model, estimator="online",
         dataset=dataset, seed=seed, model_role="PUBLISHED_BASELINE", stage="train",
         routing=entry["routing"], selected_epoch=seal["epoch"], selected_lr=fit["lr"],
         selected_optimizer_calls=sum(seal["optimizer_steps"]), configuration_sha256=matrix_sha,
@@ -275,13 +311,18 @@ def read_seed(path, model, dataset, seed, frozen, matrix_sha, populations, raw_d
         events_path=link(events_path), lr_search_receipt=link(lr_path) if extra else "",
     )
     rows = []
-    for role, scores in zip(ROLES, (fit["validation"], endpoint["metrics"])):
+    readings = [("test", endpoint["metrics"])]
+    if not test_only:
+        readings.insert(0, ("validation", fit["validation"]))
+    for role, scores in readings:
         values = measures(scores, f"{path} {role}")
         check_support(populations, dataset, role, values, path)
         rows.append(dict(**common, role=role, raw_sha256=identity["raw_sha256"],
                          endpoint_id=common["selection_id" if role == "validation" else "test_receipt_sha256"],
                          split_row_fingerprint=identity["split_row_fingerprints"][role],
                          split_row_id_hash=identity["split_row_id_hashes"][role], **values))
+    if test_only:
+        return rows, None, []
     costs, graphs = seed_cost(result, fit, extra, common, path)
     return rows, costs, graphs
 
@@ -366,12 +407,18 @@ def group_by(rows, fields):
     return groups
 
 
-def summary(rows):
+def seed_subsets(cohort, five_seeds_only):
+    yield cohort
+    if not five_seeds_only:
+        yield [row for row in cohort if row["seed"] != SEEDS[0]]
+
+
+def summary(rows, *, regions=REGIONS, five_seeds_only=False):
     for group, cohort in group_by(rows, GROUP_ID).items():
         require(tuple(sorted(row["seed"] for row in cohort)) == SEEDS,
                 f"{group}: incomplete endpoint cohort")
-        for subset in (cohort, [row for row in cohort if row["seed"] != SEEDS[0]]):
-            for region in REGIONS:
+        for subset in seed_subsets(cohort, five_seeds_only):
+            for region in regions:
                 for metric in METRICS:
                     values = [row[f"{region}_{metric}"] for row in subset]
                     yield dict(zip(GROUP_ID, group), region=region, metric=metric,
@@ -379,16 +426,18 @@ def summary(rows):
                                mean=mean(values), sample_sd=stdev(values))
 
 
-def pairs(rows):
+def pairs(rows, *, regions=REGIONS, source=None):
     references = {(row["model"], row["dataset"], row["seed"], row["role"]): row for row in rows
                   if (row["arm"], row["estimator"]) in REFERENCES and row["source"] == "EXP068"}
     for row in rows:
+        if source is not None and row["source"] != source:
+            continue
         for reference in REFERENCES.values():
             baseline = references[reference, row["dataset"], row["seed"], row["role"]]
             if row is baseline:
                 continue
             key = {field: row[field] for field in GROUP_ID}
-            for region in REGIONS:
+            for region in regions:
                 for metric in METRICS:
                     model_value = row[f"{region}_{metric}"]
                     reference_value = baseline[f"{region}_{metric}"]
@@ -401,11 +450,11 @@ def pairs(rows):
                     )
 
 
-def paired_summary(rows):
+def paired_summary(rows, *, five_seeds_only=False):
     for group, cohort in group_by(rows, PAIR_ID).items():
         require(tuple(sorted(row["seed"] for row in cohort)) == SEEDS, f"{group}: missing paired seeds")
         metric = group[-1]
-        for subset in (cohort, [row for row in cohort if row["seed"] != SEEDS[0]]):
+        for subset in seed_subsets(cohort, five_seeds_only):
             deltas = [row["delta"] for row in subset]
             n = len(deltas)
             average, sd = mean(deltas), stdev(deltas)
@@ -478,7 +527,7 @@ def write_csv(path, rows, first_fields=()):
         writer.writerows(rows)
 
 
-def build_tables(raw_dir, endpoints_path, output_dir):
+def collect_endpoints(raw_dir, endpoints_path, *, test_only=False):
     populations = {}
     rows = read_historical(endpoints_path, populations)
     identities = read_json(POPULATION_PATH)["datasets"]
@@ -486,22 +535,33 @@ def build_tables(raw_dir, endpoints_path, output_dir):
     for model in MODELS:
         for dataset in DATASETS:
             directory = raw_dir / model / dataset
+            cohort = f"EXP088/{model}/{model}/online/{dataset}"
             paths = {seed: directory / f"seed_{seed}.json" for seed in SEEDS}
             missing = [seed for seed, path in paths.items() if not path.is_file()]
             coverage.append(dict(model=model, dataset=dataset, official_files=len(SEEDS)-len(missing),
                                  expected_seeds=len(SEEDS), missing_seeds=" ".join(map(str, missing)),
                                  status="INCOMPLETE" if missing else "COMPLETE"))
             if missing:
+                require(not test_only, f"{cohort}: missing official Test seed(s) {missing}")
                 continue
             identity = {key: identities[dataset][key] for key in IDENTITY_FIELDS}
-            frozen, matrix_sha = read_matrix(directory / "CONFIGURATION_FROZEN.json", model, dataset, identity)
-            for seed, path in paths.items():
-                endpoints, cost, graph = read_seed(path, model, dataset, seed, frozen, matrix_sha,
-                                                   populations, raw_dir)
-                rows.extend(endpoints)
-                costs.append(cost)
-                graphs.extend(graph)
+            path = directory / "CONFIGURATION_FROZEN.json"
+            try:
+                frozen, matrix_sha = read_matrix(path, model, dataset, identity)
+                for seed, path in paths.items():
+                    endpoints, cost, graph = read_seed(path, model, dataset, seed, frozen, matrix_sha,
+                                                       populations, raw_dir, test_only=test_only)
+                    rows.extend(endpoints)
+                    if cost is not None:
+                        costs.append(cost)
+                    graphs.extend(graph)
+            except (OSError, ValueError, KeyError, TypeError, IndexError, OverflowError) as exc:
+                raise ValueError(f"{cohort} {path}: {exc}") from exc
+    return rows, coverage, costs, graphs
 
+
+def build_tables(raw_dir, endpoints_path, output_dir):
+    rows, coverage, costs, graphs = collect_endpoints(raw_dir, endpoints_path)
     paired = list(pairs(rows))
     artifacts, cohort_graphs = graph_summary(graphs)
     output_dir.mkdir(parents=True, exist_ok=True)
@@ -521,14 +581,141 @@ def build_tables(raw_dir, endpoints_path, output_dir):
         write_csv(output_dir / f"{name}.csv", records, fields)
 
 
+FINAL_README = """# 最终选点 Test 性能
+
+- [性能主表](test_performance.csv)
+- [逐 seed 指标与凭证](test_seed_metrics.csv)
+- [逐 seed 配对差值](test_paired_seed.csv)
+- [配对汇总](test_paired_summary.csv)
+
+`movielens` 为 MovieLens-1M，`kuairand` 为 KuaiRand-Pure。六格 `d0t0` 至 `d2t1`
+对应三个域和两个任务。MovieLens 的域按年龄 `{1,18}`、`{25}`、`{35,45,50,56}` 排列，
+两个任务为 `rating > 3` 与 `rating > 4`。KuaiRand 的域为 `tab=0`、`tab=1`、`tab=4`，
+两个任务为 `is_click` 与 `long_view`。 [数据、路由与选点](../REPRODUCTION.md#数据路由与选点)
+
+端点采用 `FULLTRAIN_NATURAL80_10_10 / AUC_SELECTED_V1`。每个 seed 的 Macro 对六格取
+等权均值。主表与配对汇总使用 seeds 2022–2026，样本 SD 的
+分母为 4。配对差值为模型减参照，正 AUC 差值和负 LogLoss 差值计为胜，零差值计为平。
+配对区间采用双侧 95% Student t 区间。
+
+逐 seed 表的 `endpoint_id` 连接配对表两端。`published_models_20261215` 指 EXP088，
+凭证路径相对于本目录，官方结果的 `test.metrics` 对应逐 seed 指标。EXP068 使用
+`historical_csv_url` 定位固定提交的 CSV 行，历史结果路径相对于该历史仓库根目录。
+"""
+
+
+def publish_final(final_dir, outputs):
+    final_dir.parent.mkdir(parents=True, exist_ok=True)
+    with TemporaryDirectory(prefix=".final-tables-", dir=final_dir.parent) as work_dir:
+        staged = Path(work_dir) / "export"
+        staged.mkdir()
+        for name, (rows, fields, size) in outputs.items():
+            require(len(rows) == size and all(row["role"] == "test" for row in rows),
+                    f"{name}: expected {size} Test rows, got {len(rows)} rows")
+            write_csv(staged / name, rows, fields)
+        (staged / "README.md").write_text(FINAL_README, encoding="utf-8")
+
+        directory_fd = os.open(final_dir.parent, os.O_RDONLY | os.O_DIRECTORY)
+        try:
+            fcntl.flock(directory_fd, fcntl.LOCK_EX)
+            previous = Path(work_dir) / "previous"
+            require(not final_dir.is_symlink(), f"{final_dir}: expected a final export directory")
+            if final_dir.exists():
+                require(final_dir.is_dir() and all(
+                    child.is_file() and child.name in {*outputs, "README.md"}
+                    for child in final_dir.iterdir()
+                ), f"{final_dir}: contains files outside the final export")
+                final_dir.rename(previous)
+            try:
+                staged.rename(final_dir)
+            except OSError:
+                if previous.exists():
+                    previous.rename(final_dir)
+                raise
+        finally:
+            os.close(directory_fd)
+
+
+def build_final(raw_dir, endpoints_path, final_dir):
+    rows, _, _, _ = collect_endpoints(raw_dir, endpoints_path, test_only=True)
+    models = [(PUBLISHED_SOURCE, model, model, "online") for model in MODELS]
+    models += [("EXP068", historical_model(arm, estimator), arm, estimator)
+               for arm, estimator in HISTORICAL]
+    fields = (*GROUP_ID, "seed")
+    expected = [(*model, dataset, "test", seed) for dataset in DATASETS for model in models for seed in SEEDS]
+    indexed, endpoint_ids = {}, set()
+    for row in rows:
+        if row["source"] == "EXP068" and row["role"] == "validation":
+            continue
+        key = tuple(row[field] for field in fields)
+        require(key not in indexed, f"{key}: duplicate Test key")
+        endpoint_id = row["endpoint_id"]
+        require(endpoint_id and endpoint_id not in endpoint_ids, f"{key}: missing or duplicate endpoint ID")
+        indexed[key] = row
+        endpoint_ids.add(endpoint_id)
+    missing = set(expected) - indexed.keys()
+    unexpected = indexed.keys() - set(expected)
+    require(not missing and not unexpected,
+            f"Final Test keys missing {sorted(missing)}, unexpected {sorted(unexpected)}")
+    test_rows = [indexed[key] for key in expected]
+
+    performance_fields = ("dataset", "region", "source", "model", "arm", "estimator", "role", "n", "seeds")
+    grouped = group_by(summary(test_rows, regions=TEST_REGIONS, five_seeds_only=True), performance_fields)
+    performance = []
+    for dataset in DATASETS:
+        for region in TEST_REGIONS:
+            for model in models:
+                key = (dataset, region, *model, "test", len(SEEDS), " ".join(map(str, SEEDS)))
+                stats = dict(zip(performance_fields, key))
+                for metric in grouped[key]:
+                    stats[f"{metric['metric']}_mean"] = metric["mean"]
+                    stats[f"{metric['metric']}_sample_sd"] = metric["sample_sd"]
+                require(all(f"{metric}_mean" in stats for metric in METRICS), f"{key}: missing summary metric")
+                performance.append(stats)
+
+    provenance = ("configuration_sha256", "source_sha256", "state_sha256", *PUBLISHED_RECEIPTS,
+                  "result_sha256", "test_receipt_sha256", "split_row_fingerprint", "split_row_id_hash",
+                  "historical_source_commit", "historical_endpoint_blob", "historical_csv_line",
+                  "historical_csv_url", "historical_source_result", "historical_source_result_sha256")
+    seed_fields = (*fields, "selected_epoch",
+                   *(f"{region}_{metric}" for region in TEST_REGIONS for metric in METRICS),
+                   *ENDPOINT_IDS, *provenance)
+    seed_rows = []
+    for row in test_rows:
+        record = {field: row[field] for field in seed_fields if field in row}
+        if row["source"] == PUBLISHED_SOURCE:
+            for field in PUBLISHED_RECEIPTS:
+                record[field] = Path(os.path.relpath(raw_dir / row[field], final_dir)).as_posix()
+        else:
+            record["historical_csv_url"] = f"{EXP068_CSV_URL}#L{row['historical_csv_line']}"
+        seed_rows.append(record)
+
+    paired = list(pairs(test_rows, regions=TEST_REGIONS, source=PUBLISHED_SOURCE))
+    pair_stats = list(paired_summary(paired, five_seeds_only=True))
+    outputs = {
+        "test_performance.csv": (performance, performance_fields, 210),
+        "test_seed_metrics.csv": (seed_rows, seed_fields, 150),
+        "test_paired_seed.csv": (paired, PAIR_ID, 1680),
+        "test_paired_summary.csv": (pair_stats, PAIR_ID, 336),
+    }
+    publish_final(final_dir, outputs)
+    published = sum(row["source"] == PUBLISHED_SOURCE for row in test_rows)
+    print(f"{final_dir}: EXP088={published}, EXP068={len(test_rows) - published}")
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--exp068-endpoints", type=Path, required=True)
     parser.add_argument("--raw-dir", type=Path, default=HERE / "raw")
-    parser.add_argument("--output-dir", type=Path, required=True)
+    output = parser.add_mutually_exclusive_group(required=True)
+    output.add_argument("--output-dir", type=Path, help="write audit tables")
+    output.add_argument("--final-dir", type=Path, help="write the complete selected Test export")
     args = parser.parse_args()
     try:
-        build_tables(args.raw_dir, args.exp068_endpoints, args.output_dir)
+        if args.final_dir is None:
+            build_tables(args.raw_dir, args.exp068_endpoints, args.output_dir)
+        else:
+            build_final(args.raw_dir, args.exp068_endpoints, args.final_dir)
     except (OSError, ValueError, KeyError) as exc:
         parser.exit(1, f"{exc}\n")
 
