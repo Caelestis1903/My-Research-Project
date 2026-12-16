@@ -34,6 +34,7 @@ IDENTITY_FIELDS = (
 SEEDS = tuple(range(2022, 2027))
 ROLES = ("validation", "test")
 MODELS = ("MGOE", "MMFI", "MPT-Rec", "STEM")
+EXTRA_ROUTING = {"HiNet": "mdmt", "SDSP": "mdr", "AREAD": "mdr"}
 DATASETS = ("movielens", "kuairand")
 T95 = {4: 3.182446305284263, 5: 2.776445105197799}
 REFERENCES = {
@@ -47,6 +48,7 @@ HISTORICAL = (
     *((arm, estimator) for arm in ("C_MIX", "P01", "C_MIX_P01_SERIAL_V1")
       for estimator in ("online", "fixed_ema")),
 )
+MGOE_VARIANTS = tuple(key for key in HISTORICAL if key not in REFERENCES)
 CELLS = tuple(f"d{d}t{t}" for d in range(3) for t in range(2))
 REGIONS = {"macro": CELLS, **{cell: (cell,) for cell in CELLS}}
 REGIONS.update({f"domain{d}_macro": CELLS[2*d:2*d+2] for d in range(3)})
@@ -60,6 +62,22 @@ FIT_COST = (
     "validation_accelerator_seconds", "graph_coverage_accelerator_seconds", "accelerator_seconds",
     "optimizer_calls", "train_examples", "train_labels", "accelerator_peak_allocated_bytes",
     "accelerator_peak_reserved_bytes", "host_peak_rss_bytes",
+)
+COST_TIMES = ("seconds", "accelerator_seconds")
+SDSP_PHASES = ("warmup", "search")
+SDSP_COUNTS = ("rows", "labels", "optimizer_calls")
+AREAD_STAGES = (
+    "train_item_identity", "augmentation_construction", "warmup", "mask_refresh",
+    "candidate_adaptation", "candidate_scoring",
+)
+AREAD_COUNTS = (
+    "natural_rows", "natural_labels", "counterfactual_rows", "counterfactual_labels",
+    "optimizer_calls", "forwards",
+)
+AREAD_UPDATES = ("natural_optimizer_calls", "native_optimizer_calls", "optimizer_calls_including_native")
+ATTEMPT_RECEIPTS = (
+    "events.jsonl", "SOURCE.json", "POPULATION.json", "LR_SEARCH.json", "SELECTION_FROZEN.json",
+    "TEST_AUTHORIZED.json", "RECOVERY.json", "RECOVERY_SOURCE.json",
 )
 COST_ID = ("model", "dataset", "seed", "routing", "command", "result_path", "events_path", "lr_search_receipt")
 GROUP_ID = ("source", "model", "arm", "estimator", "dataset", "role")
@@ -177,6 +195,8 @@ def read_matrix(path, model, dataset, identity):
             f"{path}: invalid configuration freeze")
     require((frozen["model"], frozen["dataset"], frozen["protocol"], frozen["data_identity"])
             == (model, dataset, PROTOCOL, identity), f"{path}: wrong frozen configuration identity")
+    if model in EXTRA_ROUTING:
+        require(frozen["routing"] == EXTRA_ROUTING[model], f"{path}: wrong {model} routing")
     candidates = frozen["candidate_selection"]
     rates = frozen["config"]["learning_rates"]
     require(len(rates) == 2 and len(set(rates)) == 2 and [row["lr"] for row in candidates] == rates,
@@ -202,6 +222,7 @@ def verify_curves(path, fits, populations, dataset, *, completion=None):
         for line in handle:
             event = json.loads(line)
             if event["event"] == "validation":
+                require(not authorized, f"{path}: validation event after Test authorization")
                 require(event["seed"] == fits[0]["seed"], f"{path}: wrong validation seed")
                 values = measures(event["metrics"], path)
                 check_support(populations, dataset, "validation", values, path)
@@ -229,13 +250,21 @@ def verify_curves(path, fits, populations, dataset, *, completion=None):
                 and curve[-1]["metrics"] == fit["last_validation"]
                 and fit["epochs_after_best"] == fit["last_epoch"] - winner["epoch"],
                 f"{path}: fit differs from the earliest validation maximum")
+        if "selected_masks" in fit:
+            require([route["scored_mask"] for route in winner["training"]] == fit["selected_masks"],
+                    f"{path}: selected masks differ from the scored masks at LR {fit['lr']}")
+        routes = [member["route"] for member in fit["members"]]
+        require(routes == list(range(len(routes)))
+                and all([member["route"] for member in event["training"]] == routes for event in curve),
+                f"{path}: wrong validation training routes for LR {fit['lr']}")
         training = [member for epoch in curve for member in epoch["training"]]
         for total, field in (("train_examples", "rows"), ("train_labels", "labels"),
                              ("optimizer_calls", "optimizer_calls")):
             require(fit["cost"][total] == sum(member[field] for member in training),
                     f"{path}: {total} differs from its route records")
-        yield [sum(epoch["training"][i]["optimizer_calls"] for epoch in curve[:winner["epoch"]])
-               for i in range(len(fit["members"]))]
+        steps = [sum(epoch["training"][route]["optimizer_calls"] for epoch in curve[:winner["epoch"]])
+                 for route in routes]
+        yield steps, training
 
 
 def read_seed(path, model, dataset, seed, frozen, matrix_sha, populations, raw_dir, *, test_only=False):
@@ -255,6 +284,9 @@ def read_seed(path, model, dataset, seed, frozen, matrix_sha, populations, raw_d
     population_path = attempt / "POPULATION.json"
     events_path = attempt / "events.jsonl"
     lr_path = attempt / "LR_SEARCH.json"
+    if test_only or model in EXTRA_ROUTING:
+        require(list((path.parent / storage).glob("run_*/TEST_AUTHORIZED.json")) == [receipt_path],
+                f"{path}: expected one Test authorization in the official seed attempt")
     seal, receipt, source, population = map(read_json, (seal_path, receipt_path, source_path, population_path))
     entry = frozen["matrix"][SEEDS.index(seed)]
     identity = entry["data_identity"]
@@ -273,25 +305,47 @@ def read_seed(path, model, dataset, seed, frozen, matrix_sha, populations, raw_d
             and sha(receipt_path) == endpoint["test_receipt_sha256"],
             f"{path}: Test authorization does not match the selected state")
 
+    route_count = {"mdmt": 1, "mdr": 2, "mtl": 3}[entry["routing"]]
     candidates = [fit]
     extra = None
+    winner = 0
     if seed == SEEDS[0]:
         search = read_json(lr_path)
         candidates = search["candidates"]
         require([{key: row[key] for key in ("lr", "best_epoch", "validation")} for row in candidates]
                 == frozen["candidate_selection"], f"{lr_path}: candidates differ from the freeze")
+        if model == "SDSP":
+            frozen_fits = frozen.get("candidates")
+            context = f"{lr_path}: SDSP seed {seed} frozen candidate"
+            require(isinstance(frozen_fits, list) and len(frozen_fits) == len(candidates)
+                    and all(isinstance(row, dict) for row in frozen_fits),
+                    f"{context} states missing or invalid")
+            for index, (candidate, frozen_fit) in enumerate(zip(candidates, frozen_fits, strict=True), 1):
+                state = candidate.get("selected_state_sha256")
+                require(isinstance(state, list) and len(state) == route_count
+                        and all(isinstance(digest, str) and digest for digest in state)
+                        and state == frozen_fit.get("selected_state_sha256"),
+                        f"{context} {index} selected_state_sha256 missing or mismatched")
         winner = max(range(len(candidates)), key=lambda i: candidates[i]["validation"]["macro_auc"])
         require(search["winner"] == winner and candidates[winner] == fit,
                 f"{lr_path}: retained seed differs from the promoted candidate")
         extra = candidates[1 - winner]
-    steps = list(verify_curves(events_path, candidates, populations, dataset,
-                               completion=result if test_only else None))
-    route_count = {"mdmt": 1, "mdr": 2, "mtl": 3}[entry["routing"]]
-    require(len(seal["state_sha256"]) == len(fit["members"]) == route_count
-            and seal["optimizer_steps"] == steps[candidates.index(fit)]
+    curves = list(verify_curves(events_path, candidates, populations, dataset,
+                                completion=result if test_only or model in EXTRA_ROUTING else None))
+    require(len(seal["state_sha256"]) == route_count
+            and all(len(candidate["members"]) == route_count for candidate in candidates)
+            and seal["optimizer_steps"] == curves[winner][0]
             and seal["member_graph_cache_keys"] == [
                 member.get("graph_receipt", {}).get("cache_key") for member in fit["members"]],
             f"{path}: wrong selected route state")
+    if model in EXTRA_ROUTING:
+        expected_routes = [(None, task) for task in (0, 1)] if route_count == 2 else [(None, None)]
+        require(all([(member["domain"], member["task"]) for member in candidate["members"]]
+                    == expected_routes for candidate in candidates), f"{path}: wrong {model} route identities")
+    if model == "SDSP":
+        require(seal["state_sha256"] == fit["selected_state_sha256"]
+                and all(len(candidate["selected_masks"]) == route_count for candidate in candidates),
+                f"{path}: SDSP selected state differs from its fit receipt")
     def link(file):
         return file.relative_to(raw_dir).as_posix()
 
@@ -324,6 +378,8 @@ def read_seed(path, model, dataset, seed, frozen, matrix_sha, populations, raw_d
     if test_only:
         return rows, None, []
     costs, graphs = seed_cost(result, fit, extra, common, path)
+    if model in {"SDSP", "AREAD"}:
+        costs.update(native_cost(result, candidates, [training for _, training in curves], winner, events_path))
     return rows, costs, graphs
 
 
@@ -400,6 +456,114 @@ def seed_cost(result, fit, extra, common, path):
     return cost, graph_rows
 
 
+def sum_cost(records, times, counts=()):
+    return {**{key: math.fsum(row[key] for row in records) for key in times},
+            **{key: sum(row[key] for row in records) for key in counts}}
+
+
+def reconcile_cost(receipt, totals, context):
+    for key, expected in totals.items():
+        actual = receipt[key]
+        if key.endswith("seconds"):
+            matches = math.isfinite(expected) and math.isclose(actual, expected, rel_tol=1e-9, abs_tol=1e-9)
+        else:
+            matches = actual == expected
+        require(matches, f"{context}: {key} is {actual}, expected {expected}")
+
+
+def sdsp_cost(fit, routes, context):
+    groups = group_by(routes, ("phase",))
+    require(all(phase in SDSP_PHASES for (phase,) in groups), f"{context}: invalid SDSP training phase")
+    phases = {phase: sum_cost(groups.get((phase,), []), COST_TIMES, SDSP_COUNTS) for phase in SDSP_PHASES}
+    detail = {f"{phase}_train_{key}": value for phase, totals in phases.items() for key, value in totals.items()}
+    reconcile_cost(fit, {key: value for key, value in detail.items() if key.endswith("seconds")}, context)
+    train = sum_cost(list(phases.values()), COST_TIMES, SDSP_COUNTS)
+    refresh = {f"refresh_{key}": value for key, value in
+               sum_cost([route["refresh_cost"] for route in routes], COST_TIMES).items()}
+    reconcile_cost(fit, {**{f"train_{key}": train[key] for key in COST_TIMES}, **refresh,
+                         "train_examples": train["rows"], "train_labels": train["labels"],
+                         "optimizer_calls": train["optimizer_calls"]}, context)
+    return detail
+
+
+def aread_stage_totals(records):
+    return {name: sum_cost(group, COST_TIMES, AREAD_COUNTS)
+            for (name,), group in group_by(records, ("stage",)).items()}
+
+
+def reconcile_aread_stages(actual, expected, context):
+    require(actual.keys() == expected.keys(),
+            f"{context}: native_stages missing {sorted(expected.keys() - actual.keys())}, "
+            f"unexpected {sorted(actual.keys() - expected.keys())}")
+    for name, values in expected.items():
+        reconcile_cost(actual[name], values, f"{context}: native_stages.{name}")
+
+
+def aread_cost(fit, routes, preprocessing, *, first, context):
+    records = [stage for route in routes for stage in route["native_stages"]]
+    stages = aread_stage_totals(records)
+    require(stages.keys() <= set(AREAD_STAGES), f"{context}: unrecognized AREAD native stage")
+    reconcile_aread_stages(fit["native_stages"], stages, context)
+    for index, route in enumerate(routes):
+        native = route["native_stages"]
+        reconcile_cost(route["refresh_cost"], sum_cost(native, COST_TIMES), f"{context}: route record {index}")
+    refresh = sum_cost([route["refresh_cost"] for route in routes], COST_TIMES)
+    reconcile_cost(fit, {f"refresh_{key}": value for key, value in refresh.items()}, context)
+
+    shared = [stage for stage in records if stage["stage"] == "train_item_identity"]
+    require(len(shared) == int(first) and (not first or shared[0] in routes[0]["native_stages"]),
+            f"{context}: train_item_identity must occur once in the first fit's first route record")
+    shared_seconds = shared[0]["seconds"] if first else 0
+    if first:
+        reconcile_cost(preprocessing, {"train_item_identity_seconds": shared_seconds,
+                                       "wall_seconds_including_train_item_identity":
+                                           preprocessing["total_seconds"] + shared_seconds}, context)
+    calls = sum(stage["optimizer_calls"] for stage in stages.values())
+    reconcile_cost(fit, {"seconds": fit["measured_fit_wall_seconds"] + shared_seconds,
+                         "native_optimizer_calls": calls,
+                         "optimizer_calls_including_native": fit["optimizer_calls"] + calls}, context)
+    return dict(native_stages=stages, natural_optimizer_calls=fit["optimizer_calls"],
+                native_optimizer_calls=calls, optimizer_calls_including_native=fit["optimizer_calls"] + calls)
+
+
+def native_cost(result, fits, training, winner, events_path):
+    model = result["model"]
+    contexts = [f"{events_path}: {model} LR {fit['lr']} cost" for fit in fits]
+    if model == "SDSP":
+        detail = [sdsp_cost(fit["cost"], routes, context)
+                  for fit, routes, context in zip(fits, training, contexts, strict=True)]
+    else:
+        receipt = result["native_cost"]
+        detail = []
+        for index, (fit, routes, context) in enumerate(zip(fits, training, contexts, strict=True)):
+            detail.append(aread_cost(fit["cost"], routes, result["preprocessing"], first=index == 0, context=context))
+        summaries = {"promoted_fit": detail[winner],
+                     "extra_search": detail[1 - winner] if len(fits) == 2 else
+                     dict(native_stages={}, **dict.fromkeys(AREAD_UPDATES, 0)),
+                     "all_fits": dict(native_stages=aread_stage_totals([
+                         dict(stage=name, **values) for cost in detail for name, values in cost["native_stages"].items()
+                     ]), **sum_cost(detail, (), AREAD_UPDATES))}
+        for key, expected in summaries.items():
+            context = f"{events_path}: native_cost.{key}"
+            reconcile_aread_stages(receipt[key]["native_stages"], expected["native_stages"], context)
+            reconcile_cost(receipt[key], {field: expected[field] for field in AREAD_UPDATES}, context)
+        detail = [{**{f"{name}_{key}": cost["native_stages"].get(name, {}).get(key, 0)
+                      for name in AREAD_STAGES for key in (*COST_TIMES, *AREAD_COUNTS)},
+                   **{key: cost[key] for key in AREAD_UPDATES}} for cost in detail]
+
+    promoted = detail[winner]
+    extra = detail[1 - winner] if len(fits) == 2 else dict.fromkeys(promoted, 0)
+    columns = {f"{prefix}_{key}": value for prefix, costs in (
+        ("fit", promoted), ("extra_search", extra),
+        ("all_fit", {key: promoted[key] + extra[key] for key in promoted}),
+    ) for key, value in costs.items()}
+    for key in FIT_COST:
+        if key not in {"seconds", "accelerator_seconds"}:
+            values = [fit["cost"][key] for fit in fits]
+            columns[f"all_fit_{key}"] = max(values) if key.endswith("_bytes") else sum(values)
+    return columns
+
+
 def group_by(rows, fields):
     groups = defaultdict(list)
     for row in rows:
@@ -426,14 +590,16 @@ def summary(rows, *, regions=REGIONS, five_seeds_only=False):
                                mean=mean(values), sample_sd=stdev(values))
 
 
-def pairs(rows, *, regions=REGIONS, source=None):
-    references = {(row["model"], row["dataset"], row["seed"], row["role"]): row for row in rows
-                  if (row["arm"], row["estimator"]) in REFERENCES and row["source"] == "EXP068"}
+def pairs(rows, *, regions=REGIONS, source=None, model=None, reference_keys=REFERENCES):
+    references = {(row["arm"], row["estimator"], row["dataset"], row["seed"], row["role"]): row
+                  for row in rows if row["source"] == "EXP068" and (row["arm"], row["estimator"]) in reference_keys}
     for row in rows:
         if source is not None and row["source"] != source:
             continue
-        for reference in REFERENCES.values():
-            baseline = references[reference, row["dataset"], row["seed"], row["role"]]
+        if model is not None and row["model"] != model:
+            continue
+        for arm, estimator in reference_keys:
+            baseline = references[arm, estimator, row["dataset"], row["seed"], row["role"]]
             if row is baseline:
                 continue
             key = {field: row[field] for field in GROUP_ID}
@@ -442,7 +608,7 @@ def pairs(rows, *, regions=REGIONS, source=None):
                     model_value = row[f"{region}_{metric}"]
                     reference_value = baseline[f"{region}_{metric}"]
                     yield dict(
-                        **key, reference_model=reference, reference_arm=baseline["arm"],
+                        **key, reference_model=baseline["model"], reference_arm=baseline["arm"],
                         reference_estimator=baseline["estimator"], seed=row["seed"],
                         region=region, metric=metric, value=model_value, reference_value=reference_value,
                         delta=model_value-reference_value, endpoint_id=row["endpoint_id"],
@@ -475,7 +641,8 @@ def cost_summary(costs):
             values = [row[key] for row in cohort]
             if any(type(value) not in (int, float) for value in values):
                 continue
-            additive = key.endswith(("_seconds", "_calls", "_examples", "_labels"))
+            additive = key.endswith(("_seconds", "_calls", "_examples", "_labels", "_rows", "_forwards",
+                                     "_calls_including_native"))
             yield dict(model=model, dataset=dataset, quantity=key, n=len(values),
                        mean=mean(values), sample_sd=stdev(values), maximum=max(values),
                        sum=math.fsum(values) if additive else "")
@@ -527,41 +694,73 @@ def write_csv(path, rows, first_fields=()):
         writer.writerows(rows)
 
 
-def collect_endpoints(raw_dir, endpoints_path, *, test_only=False):
-    populations = {}
-    rows = read_historical(endpoints_path, populations)
-    identities = read_json(POPULATION_PATH)["datasets"]
-    coverage, costs, graphs = [], [], []
-    for model in MODELS:
+def selected_models(include_extra):
+    return (*MODELS, *(model for model in EXTRA_ROUTING if model in include_extra))
+
+
+def require_started_models(raw_dir, models):
+    for model in EXTRA_ROUTING:
+        if model in models:
+            continue
         for dataset in DATASETS:
             directory = raw_dir / model / dataset
-            cohort = f"EXP088/{model}/{model}/online/{dataset}"
+            receipts = [directory / "CONFIGURATION_FROZEN.json"]
+            for seed in SEEDS:
+                receipts.append(directory / f"seed_{seed}.json")
+                for attempt in (directory / f"seed_{seed}_attempts").glob("run_*"):
+                    receipts.extend(attempt / name for name in ATTEMPT_RECEIPTS)
+            started = next((path for path in receipts if path.is_file()), None)
+            require(started is None, f"{started}: EXP088 {model}/{dataset} has started, use --include-extra {model}")
+
+
+def collect_endpoints(raw_dir, endpoints_path, *, test_only=False, models=MODELS):
+    coverage, complete, missing_keys = [], [], []
+    for model in models:
+        for dataset in DATASETS:
+            directory = raw_dir / model / dataset
             paths = {seed: directory / f"seed_{seed}.json" for seed in SEEDS}
             missing = [seed for seed, path in paths.items() if not path.is_file()]
             coverage.append(dict(model=model, dataset=dataset, official_files=len(SEEDS)-len(missing),
                                  expected_seeds=len(SEEDS), missing_seeds=" ".join(map(str, missing)),
                                  status="INCOMPLETE" if missing else "COMPLETE"))
-            if missing:
-                require(not test_only, f"{cohort}: missing official Test seed(s) {missing}")
-                continue
-            identity = {key: identities[dataset][key] for key in IDENTITY_FIELDS}
-            path = directory / "CONFIGURATION_FROZEN.json"
-            try:
-                frozen, matrix_sha = read_matrix(path, model, dataset, identity)
-                for seed, path in paths.items():
-                    endpoints, cost, graph = read_seed(path, model, dataset, seed, frozen, matrix_sha,
-                                                       populations, raw_dir, test_only=test_only)
-                    rows.extend(endpoints)
-                    if cost is not None:
-                        costs.append(cost)
-                    graphs.extend(graph)
-            except (OSError, ValueError, KeyError, TypeError, IndexError, OverflowError) as exc:
-                raise ValueError(f"{cohort} {path}: {exc}") from exc
+            if not missing:
+                complete.append((model, dataset, directory, paths))
+            elif test_only or model in EXTRA_ROUTING:
+                missing_keys.extend((PUBLISHED_SOURCE, model, model, "online", dataset, "test", seed)
+                                    for seed in missing)
+    require(not missing_keys, f"EXP088 missing official Test keys in {raw_dir}: {missing_keys}")
+
+    populations = {}
+    rows = read_historical(endpoints_path, populations)
+    identities = read_json(POPULATION_PATH)["datasets"]
+    costs, graphs = [], []
+    for model, dataset, directory, paths in complete:
+        cohort = f"EXP088/{model}/{model}/online/{dataset}"
+        identity = {key: identities[dataset][key] for key in IDENTITY_FIELDS}
+        path = directory / "CONFIGURATION_FROZEN.json"
+        try:
+            frozen, matrix_sha = read_matrix(path, model, dataset, identity)
+            for seed, path in paths.items():
+                endpoints, cost, graph = read_seed(path, model, dataset, seed, frozen, matrix_sha,
+                                                   populations, raw_dir, test_only=test_only)
+                rows.extend(endpoints)
+                if cost is not None:
+                    costs.append(cost)
+                graphs.extend(graph)
+        except (OSError, ValueError, KeyError, TypeError, IndexError, OverflowError) as exc:
+            raise ValueError(f"{cohort} {path}: {exc}") from exc
     return rows, coverage, costs, graphs
 
 
-def build_tables(raw_dir, endpoints_path, output_dir):
-    rows, coverage, costs, graphs = collect_endpoints(raw_dir, endpoints_path)
+def log_export(output_dir, models, rows):
+    test = [row for row in rows if row["role"] == "test"]
+    published = sum(row["source"] == PUBLISHED_SOURCE for row in test)
+    print(f"{output_dir}: models={', '.join(models)}, EXP088={published}, EXP068={len(test) - published}")
+
+
+def build_tables(raw_dir, endpoints_path, output_dir, *, include_extra=()):
+    models = selected_models(include_extra)
+    rows, coverage, costs, graphs = collect_endpoints(raw_dir, endpoints_path, models=models)
     paired = list(pairs(rows))
     artifacts, cohort_graphs = graph_summary(graphs)
     output_dir.mkdir(parents=True, exist_ok=True)
@@ -579,6 +778,7 @@ def build_tables(raw_dir, endpoints_path, output_dir):
     }
     for name, (records, fields) in outputs.items():
         write_csv(output_dir / f"{name}.csv", records, fields)
+    log_export(output_dir, models, rows)
 
 
 FINAL_README = """# 最终选点 Test 性能
@@ -587,6 +787,7 @@ FINAL_README = """# 最终选点 Test 性能
 - [逐 seed 指标与凭证](test_seed_metrics.csv)
 - [逐 seed 配对差值](test_paired_seed.csv)
 - [配对汇总](test_paired_summary.csv)
+- [MGOE 对 EXP068 八组自研变体的逐 seed 配对差值](test_mgoe_variant_pairs.csv)
 
 `movielens` 为 MovieLens-1M，`kuairand` 为 KuaiRand-Pure。六格 `d0t0` 至 `d2t1`
 对应三个域和两个任务。MovieLens 的域按年龄 `{1,18}`、`{25}`、`{35,45,50,56}` 排列，
@@ -636,9 +837,11 @@ def publish_final(final_dir, outputs):
             os.close(directory_fd)
 
 
-def build_final(raw_dir, endpoints_path, final_dir):
-    rows, _, _, _ = collect_endpoints(raw_dir, endpoints_path, test_only=True)
-    models = [(PUBLISHED_SOURCE, model, model, "online") for model in MODELS]
+def build_final(raw_dir, endpoints_path, final_dir, *, include_extra=()):
+    published_models = selected_models(include_extra)
+    require_started_models(raw_dir, published_models)
+    rows, _, _, _ = collect_endpoints(raw_dir, endpoints_path, test_only=True, models=published_models)
+    models = [(PUBLISHED_SOURCE, model, model, "online") for model in published_models]
     models += [("EXP068", historical_model(arm, estimator), arm, estimator)
                for arm, estimator in HISTORICAL]
     fields = (*GROUP_ID, "seed")
@@ -692,30 +895,36 @@ def build_final(raw_dir, endpoints_path, final_dir):
 
     paired = list(pairs(test_rows, regions=TEST_REGIONS, source=PUBLISHED_SOURCE))
     pair_stats = list(paired_summary(paired, five_seeds_only=True))
+    variants = list(pairs(test_rows, regions=TEST_REGIONS, source=PUBLISHED_SOURCE,
+                          model="MGOE", reference_keys=MGOE_VARIANTS))
+    m = len(published_models)
     outputs = {
-        "test_performance.csv": (performance, performance_fields, 210),
-        "test_seed_metrics.csv": (seed_rows, seed_fields, 150),
-        "test_paired_seed.csv": (paired, PAIR_ID, 1680),
-        "test_paired_summary.csv": (pair_stats, PAIR_ID, 336),
+        "test_performance.csv": (performance, performance_fields, 14 * (m + len(HISTORICAL))),
+        "test_seed_metrics.csv": (seed_rows, seed_fields, 10 * (m + len(HISTORICAL))),
+        "test_paired_seed.csv": (paired, PAIR_ID, 420 * m),
+        "test_paired_summary.csv": (pair_stats, PAIR_ID, 84 * m),
+        "test_mgoe_variant_pairs.csv": (variants, PAIR_ID, 1120),
     }
+    require_started_models(raw_dir, published_models)
     publish_final(final_dir, outputs)
-    published = sum(row["source"] == PUBLISHED_SOURCE for row in test_rows)
-    print(f"{final_dir}: EXP088={published}, EXP068={len(test_rows) - published}")
+    log_export(final_dir, published_models, test_rows)
 
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--exp068-endpoints", type=Path, required=True)
     parser.add_argument("--raw-dir", type=Path, default=HERE / "raw")
+    parser.add_argument("--include-extra", choices=EXTRA_ROUTING, action="append", default=[],
+                        help="include a complete additional model cohort (repeat for multiple models)")
     output = parser.add_mutually_exclusive_group(required=True)
     output.add_argument("--output-dir", type=Path, help="write audit tables")
     output.add_argument("--final-dir", type=Path, help="write the complete selected Test export")
     args = parser.parse_args()
     try:
         if args.final_dir is None:
-            build_tables(args.raw_dir, args.exp068_endpoints, args.output_dir)
+            build_tables(args.raw_dir, args.exp068_endpoints, args.output_dir, include_extra=args.include_extra)
         else:
-            build_final(args.raw_dir, args.exp068_endpoints, args.final_dir)
+            build_final(args.raw_dir, args.exp068_endpoints, args.final_dir, include_extra=args.include_extra)
     except (OSError, ValueError, KeyError) as exc:
         parser.exit(1, f"{exc}\n")
 
