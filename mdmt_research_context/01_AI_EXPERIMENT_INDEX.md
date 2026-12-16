@@ -73,3 +73,7 @@ AI 先用本索引的实验编号、干预对象、匹配对照和主终点检�
 ### 续录 · EXP087
 
 [EXP087](02_AI_EXPERIMENT_DETAILS/EXP087.md) 在 KuaiRand-Pure 冻结 Validation 完成 5 项干预 × 3 种子的配对筛查。D2 的 d2 均差最大（+0.005128），仅 2/3 为正，d1 均差 −0.001179。五臂均未晋级，模式 4 为假。Stage 1B 新增 0 条，Phase 2 与 Test 保持关闭。[报告](../research_report/direction_a_phase1_20261208/REPORT.md)
+
+### 续录 · EXP089
+
+[EXP089](02_AI_EXPERIMENT_DETAILS/EXP089.md) 在 KuaiRand-Pure 自然 Validation 完成 2022–2026 五种子、10 条轨迹的 HA-VAT / 双 EMA 验证。fixed1 Fast Macro AUC 为 0.702581，对 A2 Online +0.006980，但 d2t0 破逐格保护；ResLive 为 0.698569，对 A2 Online +0.002969，未过总门槛且 d0t1 破保护。两臂均未晋级，Test 访问 0。[结果](03_EXPERIMENT_RESULTS/EXP089.md) · [报告](../research_report/m3oe_havat_r5_20261215/REPORT.md)
