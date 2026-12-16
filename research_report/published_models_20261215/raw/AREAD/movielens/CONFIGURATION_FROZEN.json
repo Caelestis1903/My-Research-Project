@@ -1,0 +1,920 @@
+{
+  "model": "AREAD",
+  "dataset": "movielens",
+  "protocol": {
+    "population": "FULLTRAIN_NATURAL80_10_10",
+    "selection": "AUC_SELECTED_V1"
+  },
+  "routing": "mdr",
+  "config": {
+    "learning_rates": [
+      0.001,
+      0.0005
+    ],
+    "batch_size": 1024,
+    "max_epochs": 20,
+    "min_epochs": 4,
+    "patience": 3,
+    "shuffle": true,
+    "adam_betas": [
+      0.9,
+      0.99
+    ],
+    "adam_eps": 1e-08,
+    "adam_weight_decay": 1e-08,
+    "embedding_dim": 32,
+    "mmoe_experts": 4,
+    "mmoe_widths": [
+      256,
+      128,
+      64
+    ],
+    "hei_widths": [
+      [
+        64,
+        32
+      ],
+      [
+        32,
+        16
+      ],
+      [
+        16,
+        8
+      ]
+    ],
+    "cross_layers": 3,
+    "dropout": 0.2,
+    "l2": 1e-05,
+    "warmup_batches": 100,
+    "refresh_interval": 2000,
+    "gate_window_batches": 100,
+    "candidate_update_steps": 5,
+    "candidate_score_steps": 5,
+    "candidate_lr": 0.01,
+    "candidate_count": 10,
+    "candidate_count_decay": 0.99,
+    "initial_perturbation_sigma": 0.2,
+    "perturbation_decay": 0.99,
+    "initial_active_fraction": 0.7,
+    "active_fraction_decay": 0.95,
+    "active_fraction_floor": 0.1,
+    "prune_quantile": 0.05,
+    "paper_interlevel_target": 0.4,
+    "positive_gate_floor": 1e-08,
+    "perturbation_redraw_attempts": 64,
+    "max_proposal_attempts": 4096,
+    "augmentation_fraction": 0.1,
+    "streams": {
+      "augmentation": 1,
+      "domain_schedule": 2,
+      "warmup": 3,
+      "masked_fit": 4,
+      "candidate_adaptation": 5,
+      "candidate_scoring": 6,
+      "mask_search": 7
+    },
+    "aread_train_item_identity": {
+      "version": 1,
+      "dataset": "movielens",
+      "role": "train",
+      "rows": 800167,
+      "ordered_rows_sha256": "1147b6b641b0b7e6e512fc4be66222f170d0a3515bc235356fb8a3cca610fe6c",
+      "ordered_items_sha256": "5ad6b63ef3b0068796b7526775563c6c40f35f74b41cba92eeea24ea44c44c8e",
+      "frozen_split_row_fingerprint": "3524e8f34c5ad86cae8ea298e95454e5d64c75f378ee9e03259e46f0ec93f154",
+      "source_sha256": {
+        "/home_new/xzf/datasets/ml-1m/ml-1m.csv": "f060ecb8fb7745f1e24998837ca5a1ec3e18b610f288e73549c0203a9822b5e4"
+      },
+      "projection": {
+        "kind": "MovieLens CSV movie_id at Train positions",
+        "verified_raw_encoded_bijection": true
+      }
+    }
+  },
+  "source_sha256": "c7c20366511d820de23c302e959dfeda25fd4fe18253286392f23bd231ebfaf1",
+  "data_identity": {
+    "raw_sha256": "f060ecb8fb7745f1e24998837ca5a1ec3e18b610f288e73549c0203a9822b5e4",
+    "array_hashes": {
+      "test_x": "2fef4db06b4f2ea2fc24c1ff0a1d9ee0b69efafe150bbbd66d62832e1bf0b438",
+      "test_y": "9f6031971626fb097b1cdd9841330a669e5448e1f1fabd3bc5deec9ef299d3cd",
+      "train_x": "d2919282eba0e16475546a0ca7cb03c4dd859f530ca78bbf5a31a590b1c36cb1",
+      "train_y": "ad22072413d8a2f39325291b7154ab808195f574090a2156879331d71ab22094",
+      "val_x": "c677ffb04ca7a0fc03d4152e500c87216c4da37b87b153ad6488528c38b02779",
+      "val_y": "b310bae9a55dcf37fe77afd9aeb55fa445f767120439cd9901d9b06011ce2cd1"
+    },
+    "split_row_fingerprints": {
+      "train": "3524e8f34c5ad86cae8ea298e95454e5d64c75f378ee9e03259e46f0ec93f154",
+      "validation": "c2910f696310bbffaed6b3e921a5c54f26be9135f9052abdffb208195b60b2e6",
+      "test": "c29ac98bc6cba18d459fe2c91e2b9252091908e05d9e11f369c31d3a220144e7"
+    },
+    "split_row_id_hashes": {
+      "train": "a58f8ea1c284adad7bde05e3811c4055ba85db95613523048f613a220f93bcfe",
+      "validation": "3cf4c7b1d5dab7ef3ef8d6783faecde7f580337bcdbe4e9c3af37fe1813bbea4",
+      "test": "b9ff6de1e3a6f0f601d6843f1be66d40ee292681e3a91688c87ad3b818382ddf"
+    },
+    "encoder_hash": "05ab58ef6b9baf0589a3a476789006d8cc1b5c10eba53f1934c0c42d755f9e6b",
+    "scaler_hash": "b73c4a08a40b2059f892c72edc6f659baf2acdd430b6ca1a50068bcd0dde1c1e",
+    "train_domain_counts": [
+      155949,
+      318599,
+      325619
+    ],
+    "split_rows": {
+      "train": 800167,
+      "validation": 100021,
+      "test": 100021
+    }
+  },
+  "graph_source_receipt": {},
+  "status": "FROZEN",
+  "selection_seed": 2022,
+  "selected_lr": 0.001,
+  "selection_rule": "strict maximum validation macro AUC, published LR wins exact tie",
+  "candidate_selection": [
+    {
+      "lr": 0.001,
+      "best_epoch": 8,
+      "validation": {
+        "d0t0_auc": 0.7549685270836839,
+        "d0t0_logloss": 0.5870482910710704,
+        "d0t0_count": 27111,
+        "d0t0_positive": 14634,
+        "d0t1_auc": 0.7616596083667394,
+        "d0t1_logloss": 0.45355699990744286,
+        "d0t1_count": 27111,
+        "d0t1_positive": 5781,
+        "d1t0_auc": 0.7513212048348223,
+        "d1t0_logloss": 0.5766257658049972,
+        "d1t0_count": 35523,
+        "d1t0_positive": 21027,
+        "d1t1_auc": 0.7448365083241912,
+        "d1t1_logloss": 0.48499444233606537,
+        "d1t1_count": 35523,
+        "d1t1_positive": 8541,
+        "d2t0_auc": 0.7477239568451824,
+        "d2t0_logloss": 0.5760466068532025,
+        "d2t0_count": 37387,
+        "d2t0_positive": 22148,
+        "d2t1_auc": 0.7448365087677965,
+        "d2t1_logloss": 0.48367076453303776,
+        "d2t1_count": 37387,
+        "d2t1_positive": 8889,
+        "macro_auc": 0.7508910523704025,
+        "sample_weighted_cell_auc": 0.750180831788407,
+        "domain0_macro_auc": 0.7583140677252116,
+        "domain1_macro_auc": 0.7480788565795068,
+        "domain2_macro_auc": 0.7462802328064895,
+        "task0_macro_auc": 0.7513378962545629,
+        "task1_macro_auc": 0.7504442084862424,
+        "macro_logloss": 0.5269904784176361,
+        "sample_weighted_cell_logloss": 0.5276063929651313,
+        "domain0_macro_logloss": 0.5203026454892566,
+        "domain1_macro_logloss": 0.5308101040705313,
+        "domain2_macro_logloss": 0.5298586856931201,
+        "task0_macro_logloss": 0.5799068879097568,
+        "task1_macro_logloss": 0.47407406892551535,
+        "task0_pooled_auc": 0.7488359474654014,
+        "task0_pooled_logloss": 0.5792343386722728,
+        "task1_pooled_auc": 0.7493325227936861,
+        "task1_pooled_logloss": 0.47597844725799,
+        "pooled_task_mean_auc": 0.7490842351295437,
+        "pooled_logloss": 0.5276063929651315,
+        "worst_cell_auc": 0.7448365083241912,
+        "d0t0_negative": 12477,
+        "d0t1_negative": 21330,
+        "d1t0_negative": 14496,
+        "d1t1_negative": 26982,
+        "d2t0_negative": 15239,
+        "d2t1_negative": 28498,
+        "d0t0_positive_rate": 0.5397809007413965,
+        "d0t1_positive_rate": 0.21323448046918225,
+        "d1t0_positive_rate": 0.5919263575711511,
+        "d1t1_positive_rate": 0.24043577400557387,
+        "d2t0_positive_rate": 0.5923984272608126,
+        "d2t1_positive_rate": 0.23775643940407093
+      }
+    },
+    {
+      "lr": 0.0005,
+      "best_epoch": 11,
+      "validation": {
+        "d0t0_auc": 0.7542006360994923,
+        "d0t0_logloss": 0.5848951970896751,
+        "d0t0_count": 27111,
+        "d0t0_positive": 14634,
+        "d0t1_auc": 0.7585661574813073,
+        "d0t1_logloss": 0.458421068297412,
+        "d0t1_count": 27111,
+        "d0t1_positive": 5781,
+        "d1t0_auc": 0.7453185403718818,
+        "d1t0_logloss": 0.5792692431309958,
+        "d1t0_count": 35523,
+        "d1t0_positive": 21027,
+        "d1t1_auc": 0.7392731980508914,
+        "d1t1_logloss": 0.49103464333916347,
+        "d1t1_count": 35523,
+        "d1t1_positive": 8541,
+        "d2t0_auc": 0.7431650308065424,
+        "d2t0_logloss": 0.5786044295865145,
+        "d2t0_count": 37387,
+        "d2t0_positive": 22148,
+        "d2t1_auc": 0.742205625449192,
+        "d2t1_logloss": 0.487288355888486,
+        "d2t1_count": 37387,
+        "d2t1_positive": 8889,
+        "macro_auc": 0.7471215313765512,
+        "sample_weighted_cell_auc": 0.7462599133691643,
+        "domain0_macro_auc": 0.7563833967903998,
+        "domain1_macro_auc": 0.7422958692113866,
+        "domain2_macro_auc": 0.7426853281278671,
+        "task0_macro_auc": 0.7475614024259722,
+        "task1_macro_auc": 0.7466816603271301,
+        "macro_logloss": 0.5299188228887078,
+        "sample_weighted_cell_logloss": 0.5306699883051691,
+        "domain0_macro_logloss": 0.5216581326935436,
+        "domain1_macro_logloss": 0.5351519432350796,
+        "domain2_macro_logloss": 0.5329463927375002,
+        "task0_macro_logloss": 0.5809229566023951,
+        "task1_macro_logloss": 0.4789146891750205,
+        "task0_pooled_auc": 0.74811588215434,
+        "task0_pooled_logloss": 0.5805456736184559,
+        "task1_pooled_auc": 0.745012537069361,
+        "task1_pooled_logloss": 0.4807943029918824,
+        "pooled_task_mean_auc": 0.7465642096118505,
+        "pooled_logloss": 0.530669988305169,
+        "worst_cell_auc": 0.7392731980508914,
+        "d0t0_negative": 12477,
+        "d0t1_negative": 21330,
+        "d1t0_negative": 14496,
+        "d1t1_negative": 26982,
+        "d2t0_negative": 15239,
+        "d2t1_negative": 28498,
+        "d0t0_positive_rate": 0.5397809007413965,
+        "d0t1_positive_rate": 0.21323448046918225,
+        "d1t0_positive_rate": 0.5919263575711511,
+        "d1t1_positive_rate": 0.24043577400557387,
+        "d2t0_positive_rate": 0.5923984272608126,
+        "d2t1_positive_rate": 0.23775643940407093
+      }
+    }
+  ],
+  "matrix": [
+    {
+      "seed": 2022,
+      "lr": 0.001,
+      "model": "AREAD",
+      "dataset": "movielens",
+      "protocol": {
+        "population": "FULLTRAIN_NATURAL80_10_10",
+        "selection": "AUC_SELECTED_V1"
+      },
+      "routing": "mdr",
+      "config": {
+        "learning_rates": [
+          0.001,
+          0.0005
+        ],
+        "batch_size": 1024,
+        "max_epochs": 20,
+        "min_epochs": 4,
+        "patience": 3,
+        "shuffle": true,
+        "adam_betas": [
+          0.9,
+          0.99
+        ],
+        "adam_eps": 1e-08,
+        "adam_weight_decay": 1e-08,
+        "embedding_dim": 32,
+        "mmoe_experts": 4,
+        "mmoe_widths": [
+          256,
+          128,
+          64
+        ],
+        "hei_widths": [
+          [
+            64,
+            32
+          ],
+          [
+            32,
+            16
+          ],
+          [
+            16,
+            8
+          ]
+        ],
+        "cross_layers": 3,
+        "dropout": 0.2,
+        "l2": 1e-05,
+        "warmup_batches": 100,
+        "refresh_interval": 2000,
+        "gate_window_batches": 100,
+        "candidate_update_steps": 5,
+        "candidate_score_steps": 5,
+        "candidate_lr": 0.01,
+        "candidate_count": 10,
+        "candidate_count_decay": 0.99,
+        "initial_perturbation_sigma": 0.2,
+        "perturbation_decay": 0.99,
+        "initial_active_fraction": 0.7,
+        "active_fraction_decay": 0.95,
+        "active_fraction_floor": 0.1,
+        "prune_quantile": 0.05,
+        "paper_interlevel_target": 0.4,
+        "positive_gate_floor": 1e-08,
+        "perturbation_redraw_attempts": 64,
+        "max_proposal_attempts": 4096,
+        "augmentation_fraction": 0.1,
+        "streams": {
+          "augmentation": 1,
+          "domain_schedule": 2,
+          "warmup": 3,
+          "masked_fit": 4,
+          "candidate_adaptation": 5,
+          "candidate_scoring": 6,
+          "mask_search": 7
+        },
+        "aread_train_item_identity": {
+          "version": 1,
+          "dataset": "movielens",
+          "role": "train",
+          "rows": 800167,
+          "ordered_rows_sha256": "1147b6b641b0b7e6e512fc4be66222f170d0a3515bc235356fb8a3cca610fe6c",
+          "ordered_items_sha256": "5ad6b63ef3b0068796b7526775563c6c40f35f74b41cba92eeea24ea44c44c8e",
+          "frozen_split_row_fingerprint": "3524e8f34c5ad86cae8ea298e95454e5d64c75f378ee9e03259e46f0ec93f154",
+          "source_sha256": {
+            "/home_new/xzf/datasets/ml-1m/ml-1m.csv": "f060ecb8fb7745f1e24998837ca5a1ec3e18b610f288e73549c0203a9822b5e4"
+          },
+          "projection": {
+            "kind": "MovieLens CSV movie_id at Train positions",
+            "verified_raw_encoded_bijection": true
+          }
+        }
+      },
+      "source_sha256": "c7c20366511d820de23c302e959dfeda25fd4fe18253286392f23bd231ebfaf1",
+      "data_identity": {
+        "raw_sha256": "f060ecb8fb7745f1e24998837ca5a1ec3e18b610f288e73549c0203a9822b5e4",
+        "array_hashes": {
+          "test_x": "2fef4db06b4f2ea2fc24c1ff0a1d9ee0b69efafe150bbbd66d62832e1bf0b438",
+          "test_y": "9f6031971626fb097b1cdd9841330a669e5448e1f1fabd3bc5deec9ef299d3cd",
+          "train_x": "d2919282eba0e16475546a0ca7cb03c4dd859f530ca78bbf5a31a590b1c36cb1",
+          "train_y": "ad22072413d8a2f39325291b7154ab808195f574090a2156879331d71ab22094",
+          "val_x": "c677ffb04ca7a0fc03d4152e500c87216c4da37b87b153ad6488528c38b02779",
+          "val_y": "b310bae9a55dcf37fe77afd9aeb55fa445f767120439cd9901d9b06011ce2cd1"
+        },
+        "split_row_fingerprints": {
+          "train": "3524e8f34c5ad86cae8ea298e95454e5d64c75f378ee9e03259e46f0ec93f154",
+          "validation": "c2910f696310bbffaed6b3e921a5c54f26be9135f9052abdffb208195b60b2e6",
+          "test": "c29ac98bc6cba18d459fe2c91e2b9252091908e05d9e11f369c31d3a220144e7"
+        },
+        "split_row_id_hashes": {
+          "train": "a58f8ea1c284adad7bde05e3811c4055ba85db95613523048f613a220f93bcfe",
+          "validation": "3cf4c7b1d5dab7ef3ef8d6783faecde7f580337bcdbe4e9c3af37fe1813bbea4",
+          "test": "b9ff6de1e3a6f0f601d6843f1be66d40ee292681e3a91688c87ad3b818382ddf"
+        },
+        "encoder_hash": "05ab58ef6b9baf0589a3a476789006d8cc1b5c10eba53f1934c0c42d755f9e6b",
+        "scaler_hash": "b73c4a08a40b2059f892c72edc6f659baf2acdd430b6ca1a50068bcd0dde1c1e",
+        "train_domain_counts": [
+          155949,
+          318599,
+          325619
+        ],
+        "split_rows": {
+          "train": 800167,
+          "validation": 100021,
+          "test": 100021
+        }
+      },
+      "graph_source_receipt": {}
+    },
+    {
+      "seed": 2023,
+      "lr": 0.001,
+      "model": "AREAD",
+      "dataset": "movielens",
+      "protocol": {
+        "population": "FULLTRAIN_NATURAL80_10_10",
+        "selection": "AUC_SELECTED_V1"
+      },
+      "routing": "mdr",
+      "config": {
+        "learning_rates": [
+          0.001,
+          0.0005
+        ],
+        "batch_size": 1024,
+        "max_epochs": 20,
+        "min_epochs": 4,
+        "patience": 3,
+        "shuffle": true,
+        "adam_betas": [
+          0.9,
+          0.99
+        ],
+        "adam_eps": 1e-08,
+        "adam_weight_decay": 1e-08,
+        "embedding_dim": 32,
+        "mmoe_experts": 4,
+        "mmoe_widths": [
+          256,
+          128,
+          64
+        ],
+        "hei_widths": [
+          [
+            64,
+            32
+          ],
+          [
+            32,
+            16
+          ],
+          [
+            16,
+            8
+          ]
+        ],
+        "cross_layers": 3,
+        "dropout": 0.2,
+        "l2": 1e-05,
+        "warmup_batches": 100,
+        "refresh_interval": 2000,
+        "gate_window_batches": 100,
+        "candidate_update_steps": 5,
+        "candidate_score_steps": 5,
+        "candidate_lr": 0.01,
+        "candidate_count": 10,
+        "candidate_count_decay": 0.99,
+        "initial_perturbation_sigma": 0.2,
+        "perturbation_decay": 0.99,
+        "initial_active_fraction": 0.7,
+        "active_fraction_decay": 0.95,
+        "active_fraction_floor": 0.1,
+        "prune_quantile": 0.05,
+        "paper_interlevel_target": 0.4,
+        "positive_gate_floor": 1e-08,
+        "perturbation_redraw_attempts": 64,
+        "max_proposal_attempts": 4096,
+        "augmentation_fraction": 0.1,
+        "streams": {
+          "augmentation": 1,
+          "domain_schedule": 2,
+          "warmup": 3,
+          "masked_fit": 4,
+          "candidate_adaptation": 5,
+          "candidate_scoring": 6,
+          "mask_search": 7
+        },
+        "aread_train_item_identity": {
+          "version": 1,
+          "dataset": "movielens",
+          "role": "train",
+          "rows": 800167,
+          "ordered_rows_sha256": "1147b6b641b0b7e6e512fc4be66222f170d0a3515bc235356fb8a3cca610fe6c",
+          "ordered_items_sha256": "5ad6b63ef3b0068796b7526775563c6c40f35f74b41cba92eeea24ea44c44c8e",
+          "frozen_split_row_fingerprint": "3524e8f34c5ad86cae8ea298e95454e5d64c75f378ee9e03259e46f0ec93f154",
+          "source_sha256": {
+            "/home_new/xzf/datasets/ml-1m/ml-1m.csv": "f060ecb8fb7745f1e24998837ca5a1ec3e18b610f288e73549c0203a9822b5e4"
+          },
+          "projection": {
+            "kind": "MovieLens CSV movie_id at Train positions",
+            "verified_raw_encoded_bijection": true
+          }
+        }
+      },
+      "source_sha256": "c7c20366511d820de23c302e959dfeda25fd4fe18253286392f23bd231ebfaf1",
+      "data_identity": {
+        "raw_sha256": "f060ecb8fb7745f1e24998837ca5a1ec3e18b610f288e73549c0203a9822b5e4",
+        "array_hashes": {
+          "test_x": "2fef4db06b4f2ea2fc24c1ff0a1d9ee0b69efafe150bbbd66d62832e1bf0b438",
+          "test_y": "9f6031971626fb097b1cdd9841330a669e5448e1f1fabd3bc5deec9ef299d3cd",
+          "train_x": "d2919282eba0e16475546a0ca7cb03c4dd859f530ca78bbf5a31a590b1c36cb1",
+          "train_y": "ad22072413d8a2f39325291b7154ab808195f574090a2156879331d71ab22094",
+          "val_x": "c677ffb04ca7a0fc03d4152e500c87216c4da37b87b153ad6488528c38b02779",
+          "val_y": "b310bae9a55dcf37fe77afd9aeb55fa445f767120439cd9901d9b06011ce2cd1"
+        },
+        "split_row_fingerprints": {
+          "train": "3524e8f34c5ad86cae8ea298e95454e5d64c75f378ee9e03259e46f0ec93f154",
+          "validation": "c2910f696310bbffaed6b3e921a5c54f26be9135f9052abdffb208195b60b2e6",
+          "test": "c29ac98bc6cba18d459fe2c91e2b9252091908e05d9e11f369c31d3a220144e7"
+        },
+        "split_row_id_hashes": {
+          "train": "a58f8ea1c284adad7bde05e3811c4055ba85db95613523048f613a220f93bcfe",
+          "validation": "3cf4c7b1d5dab7ef3ef8d6783faecde7f580337bcdbe4e9c3af37fe1813bbea4",
+          "test": "b9ff6de1e3a6f0f601d6843f1be66d40ee292681e3a91688c87ad3b818382ddf"
+        },
+        "encoder_hash": "05ab58ef6b9baf0589a3a476789006d8cc1b5c10eba53f1934c0c42d755f9e6b",
+        "scaler_hash": "b73c4a08a40b2059f892c72edc6f659baf2acdd430b6ca1a50068bcd0dde1c1e",
+        "train_domain_counts": [
+          155949,
+          318599,
+          325619
+        ],
+        "split_rows": {
+          "train": 800167,
+          "validation": 100021,
+          "test": 100021
+        }
+      },
+      "graph_source_receipt": {}
+    },
+    {
+      "seed": 2024,
+      "lr": 0.001,
+      "model": "AREAD",
+      "dataset": "movielens",
+      "protocol": {
+        "population": "FULLTRAIN_NATURAL80_10_10",
+        "selection": "AUC_SELECTED_V1"
+      },
+      "routing": "mdr",
+      "config": {
+        "learning_rates": [
+          0.001,
+          0.0005
+        ],
+        "batch_size": 1024,
+        "max_epochs": 20,
+        "min_epochs": 4,
+        "patience": 3,
+        "shuffle": true,
+        "adam_betas": [
+          0.9,
+          0.99
+        ],
+        "adam_eps": 1e-08,
+        "adam_weight_decay": 1e-08,
+        "embedding_dim": 32,
+        "mmoe_experts": 4,
+        "mmoe_widths": [
+          256,
+          128,
+          64
+        ],
+        "hei_widths": [
+          [
+            64,
+            32
+          ],
+          [
+            32,
+            16
+          ],
+          [
+            16,
+            8
+          ]
+        ],
+        "cross_layers": 3,
+        "dropout": 0.2,
+        "l2": 1e-05,
+        "warmup_batches": 100,
+        "refresh_interval": 2000,
+        "gate_window_batches": 100,
+        "candidate_update_steps": 5,
+        "candidate_score_steps": 5,
+        "candidate_lr": 0.01,
+        "candidate_count": 10,
+        "candidate_count_decay": 0.99,
+        "initial_perturbation_sigma": 0.2,
+        "perturbation_decay": 0.99,
+        "initial_active_fraction": 0.7,
+        "active_fraction_decay": 0.95,
+        "active_fraction_floor": 0.1,
+        "prune_quantile": 0.05,
+        "paper_interlevel_target": 0.4,
+        "positive_gate_floor": 1e-08,
+        "perturbation_redraw_attempts": 64,
+        "max_proposal_attempts": 4096,
+        "augmentation_fraction": 0.1,
+        "streams": {
+          "augmentation": 1,
+          "domain_schedule": 2,
+          "warmup": 3,
+          "masked_fit": 4,
+          "candidate_adaptation": 5,
+          "candidate_scoring": 6,
+          "mask_search": 7
+        },
+        "aread_train_item_identity": {
+          "version": 1,
+          "dataset": "movielens",
+          "role": "train",
+          "rows": 800167,
+          "ordered_rows_sha256": "1147b6b641b0b7e6e512fc4be66222f170d0a3515bc235356fb8a3cca610fe6c",
+          "ordered_items_sha256": "5ad6b63ef3b0068796b7526775563c6c40f35f74b41cba92eeea24ea44c44c8e",
+          "frozen_split_row_fingerprint": "3524e8f34c5ad86cae8ea298e95454e5d64c75f378ee9e03259e46f0ec93f154",
+          "source_sha256": {
+            "/home_new/xzf/datasets/ml-1m/ml-1m.csv": "f060ecb8fb7745f1e24998837ca5a1ec3e18b610f288e73549c0203a9822b5e4"
+          },
+          "projection": {
+            "kind": "MovieLens CSV movie_id at Train positions",
+            "verified_raw_encoded_bijection": true
+          }
+        }
+      },
+      "source_sha256": "c7c20366511d820de23c302e959dfeda25fd4fe18253286392f23bd231ebfaf1",
+      "data_identity": {
+        "raw_sha256": "f060ecb8fb7745f1e24998837ca5a1ec3e18b610f288e73549c0203a9822b5e4",
+        "array_hashes": {
+          "test_x": "2fef4db06b4f2ea2fc24c1ff0a1d9ee0b69efafe150bbbd66d62832e1bf0b438",
+          "test_y": "9f6031971626fb097b1cdd9841330a669e5448e1f1fabd3bc5deec9ef299d3cd",
+          "train_x": "d2919282eba0e16475546a0ca7cb03c4dd859f530ca78bbf5a31a590b1c36cb1",
+          "train_y": "ad22072413d8a2f39325291b7154ab808195f574090a2156879331d71ab22094",
+          "val_x": "c677ffb04ca7a0fc03d4152e500c87216c4da37b87b153ad6488528c38b02779",
+          "val_y": "b310bae9a55dcf37fe77afd9aeb55fa445f767120439cd9901d9b06011ce2cd1"
+        },
+        "split_row_fingerprints": {
+          "train": "3524e8f34c5ad86cae8ea298e95454e5d64c75f378ee9e03259e46f0ec93f154",
+          "validation": "c2910f696310bbffaed6b3e921a5c54f26be9135f9052abdffb208195b60b2e6",
+          "test": "c29ac98bc6cba18d459fe2c91e2b9252091908e05d9e11f369c31d3a220144e7"
+        },
+        "split_row_id_hashes": {
+          "train": "a58f8ea1c284adad7bde05e3811c4055ba85db95613523048f613a220f93bcfe",
+          "validation": "3cf4c7b1d5dab7ef3ef8d6783faecde7f580337bcdbe4e9c3af37fe1813bbea4",
+          "test": "b9ff6de1e3a6f0f601d6843f1be66d40ee292681e3a91688c87ad3b818382ddf"
+        },
+        "encoder_hash": "05ab58ef6b9baf0589a3a476789006d8cc1b5c10eba53f1934c0c42d755f9e6b",
+        "scaler_hash": "b73c4a08a40b2059f892c72edc6f659baf2acdd430b6ca1a50068bcd0dde1c1e",
+        "train_domain_counts": [
+          155949,
+          318599,
+          325619
+        ],
+        "split_rows": {
+          "train": 800167,
+          "validation": 100021,
+          "test": 100021
+        }
+      },
+      "graph_source_receipt": {}
+    },
+    {
+      "seed": 2025,
+      "lr": 0.001,
+      "model": "AREAD",
+      "dataset": "movielens",
+      "protocol": {
+        "population": "FULLTRAIN_NATURAL80_10_10",
+        "selection": "AUC_SELECTED_V1"
+      },
+      "routing": "mdr",
+      "config": {
+        "learning_rates": [
+          0.001,
+          0.0005
+        ],
+        "batch_size": 1024,
+        "max_epochs": 20,
+        "min_epochs": 4,
+        "patience": 3,
+        "shuffle": true,
+        "adam_betas": [
+          0.9,
+          0.99
+        ],
+        "adam_eps": 1e-08,
+        "adam_weight_decay": 1e-08,
+        "embedding_dim": 32,
+        "mmoe_experts": 4,
+        "mmoe_widths": [
+          256,
+          128,
+          64
+        ],
+        "hei_widths": [
+          [
+            64,
+            32
+          ],
+          [
+            32,
+            16
+          ],
+          [
+            16,
+            8
+          ]
+        ],
+        "cross_layers": 3,
+        "dropout": 0.2,
+        "l2": 1e-05,
+        "warmup_batches": 100,
+        "refresh_interval": 2000,
+        "gate_window_batches": 100,
+        "candidate_update_steps": 5,
+        "candidate_score_steps": 5,
+        "candidate_lr": 0.01,
+        "candidate_count": 10,
+        "candidate_count_decay": 0.99,
+        "initial_perturbation_sigma": 0.2,
+        "perturbation_decay": 0.99,
+        "initial_active_fraction": 0.7,
+        "active_fraction_decay": 0.95,
+        "active_fraction_floor": 0.1,
+        "prune_quantile": 0.05,
+        "paper_interlevel_target": 0.4,
+        "positive_gate_floor": 1e-08,
+        "perturbation_redraw_attempts": 64,
+        "max_proposal_attempts": 4096,
+        "augmentation_fraction": 0.1,
+        "streams": {
+          "augmentation": 1,
+          "domain_schedule": 2,
+          "warmup": 3,
+          "masked_fit": 4,
+          "candidate_adaptation": 5,
+          "candidate_scoring": 6,
+          "mask_search": 7
+        },
+        "aread_train_item_identity": {
+          "version": 1,
+          "dataset": "movielens",
+          "role": "train",
+          "rows": 800167,
+          "ordered_rows_sha256": "1147b6b641b0b7e6e512fc4be66222f170d0a3515bc235356fb8a3cca610fe6c",
+          "ordered_items_sha256": "5ad6b63ef3b0068796b7526775563c6c40f35f74b41cba92eeea24ea44c44c8e",
+          "frozen_split_row_fingerprint": "3524e8f34c5ad86cae8ea298e95454e5d64c75f378ee9e03259e46f0ec93f154",
+          "source_sha256": {
+            "/home_new/xzf/datasets/ml-1m/ml-1m.csv": "f060ecb8fb7745f1e24998837ca5a1ec3e18b610f288e73549c0203a9822b5e4"
+          },
+          "projection": {
+            "kind": "MovieLens CSV movie_id at Train positions",
+            "verified_raw_encoded_bijection": true
+          }
+        }
+      },
+      "source_sha256": "c7c20366511d820de23c302e959dfeda25fd4fe18253286392f23bd231ebfaf1",
+      "data_identity": {
+        "raw_sha256": "f060ecb8fb7745f1e24998837ca5a1ec3e18b610f288e73549c0203a9822b5e4",
+        "array_hashes": {
+          "test_x": "2fef4db06b4f2ea2fc24c1ff0a1d9ee0b69efafe150bbbd66d62832e1bf0b438",
+          "test_y": "9f6031971626fb097b1cdd9841330a669e5448e1f1fabd3bc5deec9ef299d3cd",
+          "train_x": "d2919282eba0e16475546a0ca7cb03c4dd859f530ca78bbf5a31a590b1c36cb1",
+          "train_y": "ad22072413d8a2f39325291b7154ab808195f574090a2156879331d71ab22094",
+          "val_x": "c677ffb04ca7a0fc03d4152e500c87216c4da37b87b153ad6488528c38b02779",
+          "val_y": "b310bae9a55dcf37fe77afd9aeb55fa445f767120439cd9901d9b06011ce2cd1"
+        },
+        "split_row_fingerprints": {
+          "train": "3524e8f34c5ad86cae8ea298e95454e5d64c75f378ee9e03259e46f0ec93f154",
+          "validation": "c2910f696310bbffaed6b3e921a5c54f26be9135f9052abdffb208195b60b2e6",
+          "test": "c29ac98bc6cba18d459fe2c91e2b9252091908e05d9e11f369c31d3a220144e7"
+        },
+        "split_row_id_hashes": {
+          "train": "a58f8ea1c284adad7bde05e3811c4055ba85db95613523048f613a220f93bcfe",
+          "validation": "3cf4c7b1d5dab7ef3ef8d6783faecde7f580337bcdbe4e9c3af37fe1813bbea4",
+          "test": "b9ff6de1e3a6f0f601d6843f1be66d40ee292681e3a91688c87ad3b818382ddf"
+        },
+        "encoder_hash": "05ab58ef6b9baf0589a3a476789006d8cc1b5c10eba53f1934c0c42d755f9e6b",
+        "scaler_hash": "b73c4a08a40b2059f892c72edc6f659baf2acdd430b6ca1a50068bcd0dde1c1e",
+        "train_domain_counts": [
+          155949,
+          318599,
+          325619
+        ],
+        "split_rows": {
+          "train": 800167,
+          "validation": 100021,
+          "test": 100021
+        }
+      },
+      "graph_source_receipt": {}
+    },
+    {
+      "seed": 2026,
+      "lr": 0.001,
+      "model": "AREAD",
+      "dataset": "movielens",
+      "protocol": {
+        "population": "FULLTRAIN_NATURAL80_10_10",
+        "selection": "AUC_SELECTED_V1"
+      },
+      "routing": "mdr",
+      "config": {
+        "learning_rates": [
+          0.001,
+          0.0005
+        ],
+        "batch_size": 1024,
+        "max_epochs": 20,
+        "min_epochs": 4,
+        "patience": 3,
+        "shuffle": true,
+        "adam_betas": [
+          0.9,
+          0.99
+        ],
+        "adam_eps": 1e-08,
+        "adam_weight_decay": 1e-08,
+        "embedding_dim": 32,
+        "mmoe_experts": 4,
+        "mmoe_widths": [
+          256,
+          128,
+          64
+        ],
+        "hei_widths": [
+          [
+            64,
+            32
+          ],
+          [
+            32,
+            16
+          ],
+          [
+            16,
+            8
+          ]
+        ],
+        "cross_layers": 3,
+        "dropout": 0.2,
+        "l2": 1e-05,
+        "warmup_batches": 100,
+        "refresh_interval": 2000,
+        "gate_window_batches": 100,
+        "candidate_update_steps": 5,
+        "candidate_score_steps": 5,
+        "candidate_lr": 0.01,
+        "candidate_count": 10,
+        "candidate_count_decay": 0.99,
+        "initial_perturbation_sigma": 0.2,
+        "perturbation_decay": 0.99,
+        "initial_active_fraction": 0.7,
+        "active_fraction_decay": 0.95,
+        "active_fraction_floor": 0.1,
+        "prune_quantile": 0.05,
+        "paper_interlevel_target": 0.4,
+        "positive_gate_floor": 1e-08,
+        "perturbation_redraw_attempts": 64,
+        "max_proposal_attempts": 4096,
+        "augmentation_fraction": 0.1,
+        "streams": {
+          "augmentation": 1,
+          "domain_schedule": 2,
+          "warmup": 3,
+          "masked_fit": 4,
+          "candidate_adaptation": 5,
+          "candidate_scoring": 6,
+          "mask_search": 7
+        },
+        "aread_train_item_identity": {
+          "version": 1,
+          "dataset": "movielens",
+          "role": "train",
+          "rows": 800167,
+          "ordered_rows_sha256": "1147b6b641b0b7e6e512fc4be66222f170d0a3515bc235356fb8a3cca610fe6c",
+          "ordered_items_sha256": "5ad6b63ef3b0068796b7526775563c6c40f35f74b41cba92eeea24ea44c44c8e",
+          "frozen_split_row_fingerprint": "3524e8f34c5ad86cae8ea298e95454e5d64c75f378ee9e03259e46f0ec93f154",
+          "source_sha256": {
+            "/home_new/xzf/datasets/ml-1m/ml-1m.csv": "f060ecb8fb7745f1e24998837ca5a1ec3e18b610f288e73549c0203a9822b5e4"
+          },
+          "projection": {
+            "kind": "MovieLens CSV movie_id at Train positions",
+            "verified_raw_encoded_bijection": true
+          }
+        }
+      },
+      "source_sha256": "c7c20366511d820de23c302e959dfeda25fd4fe18253286392f23bd231ebfaf1",
+      "data_identity": {
+        "raw_sha256": "f060ecb8fb7745f1e24998837ca5a1ec3e18b610f288e73549c0203a9822b5e4",
+        "array_hashes": {
+          "test_x": "2fef4db06b4f2ea2fc24c1ff0a1d9ee0b69efafe150bbbd66d62832e1bf0b438",
+          "test_y": "9f6031971626fb097b1cdd9841330a669e5448e1f1fabd3bc5deec9ef299d3cd",
+          "train_x": "d2919282eba0e16475546a0ca7cb03c4dd859f530ca78bbf5a31a590b1c36cb1",
+          "train_y": "ad22072413d8a2f39325291b7154ab808195f574090a2156879331d71ab22094",
+          "val_x": "c677ffb04ca7a0fc03d4152e500c87216c4da37b87b153ad6488528c38b02779",
+          "val_y": "b310bae9a55dcf37fe77afd9aeb55fa445f767120439cd9901d9b06011ce2cd1"
+        },
+        "split_row_fingerprints": {
+          "train": "3524e8f34c5ad86cae8ea298e95454e5d64c75f378ee9e03259e46f0ec93f154",
+          "validation": "c2910f696310bbffaed6b3e921a5c54f26be9135f9052abdffb208195b60b2e6",
+          "test": "c29ac98bc6cba18d459fe2c91e2b9252091908e05d9e11f369c31d3a220144e7"
+        },
+        "split_row_id_hashes": {
+          "train": "a58f8ea1c284adad7bde05e3811c4055ba85db95613523048f613a220f93bcfe",
+          "validation": "3cf4c7b1d5dab7ef3ef8d6783faecde7f580337bcdbe4e9c3af37fe1813bbea4",
+          "test": "b9ff6de1e3a6f0f601d6843f1be66d40ee292681e3a91688c87ad3b818382ddf"
+        },
+        "encoder_hash": "05ab58ef6b9baf0589a3a476789006d8cc1b5c10eba53f1934c0c42d755f9e6b",
+        "scaler_hash": "b73c4a08a40b2059f892c72edc6f659baf2acdd430b6ca1a50068bcd0dde1c1e",
+        "train_domain_counts": [
+          155949,
+          318599,
+          325619
+        ],
+        "split_rows": {
+          "train": 800167,
+          "validation": 100021,
+          "test": 100021
+        }
+      },
+      "graph_source_receipt": {}
+    }
+  ],
+  "validation_only_selection": true,
+  "test_opened": false
+}
