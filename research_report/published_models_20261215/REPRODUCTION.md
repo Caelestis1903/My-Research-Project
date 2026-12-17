@@ -54,35 +54,209 @@ AREAD 根据自然 Train 频数确定增强的接收域与供给域，再用已�
 2. 比较两个候选各自的最高 Validation Macro AUC，严格并列取配置中列在第一位的学习率。保留获胜的 2022 轨迹，写入 `LR_SEARCH.json` 和 `CONFIGURATION_FROZEN.json`。其余 seeds 2023–2026 各从自身随机初始化训练一次，沿用该初始学习率。
 3. 每个 seed 先在 `SELECTION_FROZEN.json` 封存选中 epoch、各路由状态哈希及数据、配置和来源身份。验证通过并写入 `TEST_AUTHORIZED.json` 后，评估入口才读取 Test 数组并以恢复的同一组成员评分。模型前向仅接收特征与必要的图键，评估器接收标签。正式目录保留标量日志、冻结与授权凭证，权重留在 RAM。 [训练及 Test 门](../../experiments/published_models_20261215/runner.py)
 
-## 新建复现运行
+## 正式 CUDA 端点
 
-EXP088 的 70 个正式 seed 均已完成，每个 seed 有一次选中 checkpoint 的 Test 读出。正式记录位于 `raw/<模型>/<数据集>/seed_<seed>.json`。以下命令用于已获 Test 授权的独立复现，写入新建的结果和缓存目录。训练入口在选点冻结后自动进入 Test 门。 [最终逐 seed 表](final/test_seed_metrics.csv)
+七个模型在两个数据集上各提供 seeds 2022–2026 的正式端点，共 70 个，训练与选点均使用 CUDA。七个模型–数据集组从头重训了原先使用 CPU 的 34 个端点，连同各组 seed 2022 的落选候选共 41 条新 fit。MMFI KuaiRand 和 HiNet、SDSP、AREAD 两个数据集的 35 个独立 CUDA 端点原样保留。MGOE KuaiRand 2026 经沿用判定保留原 CUDA 端点。 [最终逐 seed 表](final/test_seed_metrics.csv) · [发布凭证](raw/resources/gpu_replay_publication.json) · [原 CPU/CUDA 混合版复现说明](https://github.com/Caelestis1903/My-Research-Project/blob/ab874036811669f5aac74d7270394a726f735d23/research_report/published_models_20261215/REPRODUCTION.md)
 
-在交付分支仓库根目录执行以下 Bash 设置。记录环境为 Linux x86_64、Python 3.13.5、PyTorch `2.9.0+cu126`，CPU 和 CUDA 均使用 FP32。新建环境时执行 `conda create -n exp088 python=3.13.5 pip` 和 `conda run -n exp088 python -m pip install -r requirements-phase0-3.lock PyYAML==6.0.2 pyarrow==19.0.1`，然后以 `conda run -n exp088 python -c 'import sys; print(sys.executable)'` 取得 `PUB_PYTHON` 的路径。 [依赖锁定文件](../../requirements-phase0-3.lock)
+MGOE KuaiRand 的新、旧冻结所选初始学习率均为 `0.005`，两份冻结的 2026 矩阵条目逐字段相等。已执行的 `decide` 返回 `REUSE`。官方端点保留原 `seed_2026_attempts/run_y6f0mg_g` 的选点和唯一 Test 授权，原冻结以 `CONFIGURATION_FROZEN_2026_ORIGINAL.json` 单独保存。同组 2022–2025 使用新冻结。 [沿用判定](raw/resources/gpu_replay_mgoe_kuairand_2026_decision.json) · [原冻结](raw/MGOE/kuairand/CONFIGURATION_FROZEN_2026_ORIGINAL.json)
+
+在交付分支 `26-12-15` 的仓库根目录运行后续 Bash 命令。表格重建只使用 Git 中的标量凭证。两条训练路径须先获得相应复现的 Test 授权，使用新的输出与缓存根。每组从 seed 2022 开始，两个候选都在 CUDA 上训练并按 Validation 六格宏平均 AUC 选择。每个正式 seed 的入口冻结唯一选中状态后生成一次 `TEST_AUTHORIZED.json`，随即执行一次 Test 读出。落选候选只使用 Train 和 Validation。
 
 ```bash
+set -o pipefail
 PUB_REPO=$(git rev-parse --show-toplevel)
+PUB_REPORT="$PUB_REPO/research_report/published_models_20261215"
+PUB_EXAMPLES="$PUB_REPO/experiments/published_models_20261215/examples"
 PUB_PYTHON=${PUB_PYTHON:-/home_new/xzf/envs/published_models_20261215/phase0-3-env/bin/python}
+```
+
+运行环境为 Linux x86_64、Python 3.13.5、PyTorch `2.9.0+cu126`、CUDA 12.6。训练使用 FP32，关闭 TF32 和 cuDNN benchmark。新建同版本环境可执行 `conda create -n exp088 python=3.13.5 pip` 和 `conda run -n exp088 python -m pip install -r requirements-phase0-3.lock PyYAML==6.0.2 pyarrow==19.0.1`，然后用 `conda run -n exp088 python -c 'import sys; print(sys.executable)'` 取得 `PUB_PYTHON` 的路径。 [依赖锁定文件](../../requirements-phase0-3.lock)
+
+## 从官方标量记录重建表格
+
+从当前交付提交的 `raw/` 直接重建选点 Test 表和成本表。唯一的历史输入是 EXP068 固定 Git blob 中的比较端点 CSV。命令在临时目录解出已提交的标量，并保留 `raw/`、`final/`、`tables/` 的相对布局。
+
+```bash
+pub_exp068() {
+  local csv=$1 commit=c8675ae2923c15b6965884b140b5b646690cd95e
+  if ! git -C "$PUB_REPO" cat-file -e "$commit^{commit}"; then
+    git -C "$PUB_REPO" fetch origin research/26-11-04-gaussian-domain-coverage || return
+  fi
+  git -C "$PUB_REPO" show "$commit:research_reports/2026-11-03_overnight_AB/ENDPOINTS.csv" \
+    > "$csv" || return
+  test "$(git -C "$PUB_REPO" hash-object "$csv")" = a3d7aa3e2035f0b7ff55406e260fc59c880ba254
+}
+
+pub_tables() {
+  local raw=$1 out=$2
+  local args=(--raw-dir "$raw" --exp068-endpoints "$out/ENDPOINTS.csv" --require-cuda
+              --include-extra HiNet --include-extra SDSP --include-extra AREAD)
+  pub_exp068 "$out/ENDPOINTS.csv" || return
+  "$PUB_PYTHON" -B "$PUB_REPORT/tables.py" "${args[@]}" --final-dir "$out/final" || return
+  "$PUB_PYTHON" -B "$PUB_REPORT/tables.py" "${args[@]}" --output-dir "$out/tables"
+}
+```
+
+```bash
+PUB_TABLE_WORK=$(mktemp -d "${TMPDIR:-/tmp}/exp088-tables.XXXXXXXX")
+PUB_REPORT_REL=research_report/published_models_20261215
+git -C "$PUB_REPO" archive HEAD -- "$PUB_REPORT_REL/raw" | tar -x -C "$PUB_TABLE_WORK" || exit
+pub_tables "$PUB_TABLE_WORK/$PUB_REPORT_REL/raw" "$PUB_TABLE_WORK/$PUB_REPORT_REL" || exit
+```
+
+`--final-dir` 导出 70 个 EXP088 正式 CUDA 端点与 110 个 EXP068 选中 Test 读出。五份 CSV 为性能主表、逐 seed 指标、主参照逐 seed 配对、主参照配对汇总和 MGOE 对 EXP068 八个变体的配对，数据行数依次为 252、180、2940、588、1120。`--output-dir` 导出十份审计 CSV，提供 Validation 与 Test 标量、逐组覆盖、逐 seed 与汇总成本、建图成本，以及 2023–2026 敏感性汇总。 [最终 Test 表](final/) · [审计及成本表](tables/) · [固定 EXP068 端点](https://github.com/Caelestis1903/My-Research-Project/blob/c8675ae2923c15b6965884b140b5b646690cd95e/research_reports/2026-11-03_overnight_AB/ENDPOINTS.csv)
+
+## CUDA 数据与资源
+
+训练入口从 `experiments/published_models_20261215/examples/` 运行，显式传入绝对数据路径、配置、seed、线程、`--device cuda:0`、输出根与缓存根。`CUDA_VISIBLE_DEVICES` 将选中的物理卡 UUID 映射为进程内的 `cuda:0`。34 项替换启动器内置下列数据路径。全新重放可在其他机器上为同一份数据设置绝对路径。缓存供同次重放各 seed 共享处理数组、图键和 Train 图。
+
+```bash
 PUB_ML=/home_new/xzf/datasets/ml-1m/ml-1m.csv
 PUB_KR=/home_new/xzf/datasets/kuairand/processed/kuai_rand.csv
 PUB_GRAPH=/home_new/xzf/datasets/kuairand/kaggle_raw/KuaiRand-Pure/KuaiRand-Pure/data
-PUB_OUTPUT=$(mktemp -d "${TMPDIR:-/tmp}/exp088-replay.XXXXXXXX")
-PUB_CACHE=$(mktemp -d "${TMPDIR:-/tmp}/exp088-cache.XXXXXXXX")
-cd "$PUB_REPO/experiments/published_models_20261215/examples" || exit
+nvidia-smi --query-gpu=index,uuid,name,memory.used,memory.total --format=csv
+# 将 PUB_GPU 设为选定物理卡的 UUID，再测量该卡的 PyTorch 可用容量。
+: "${PUB_GPU:?set PUB_GPU to the selected physical GPU UUID}"
+PUB_USABLE_MIB=$(CUDA_VISIBLE_DEVICES="$PUB_GPU" "$PUB_PYTHON" -B -c '
+import torch
+if not torch.cuda.is_available() or torch.cuda.device_count() != 1:
+    raise SystemExit("Expected one visible CUDA device")
+print(torch.cuda.get_device_properties(0).total_memory // 1024**2)
+') || exit
+```
 
-run_exp088() {
-  local entry=$1 model=$2 dataset=$3 seed=$4 threads=$5 device=$6
-  local data=$PUB_ML config="$model.json" visible=''
-  local allocator_fraction='' allocator_mib=''
-  local entry_kind=path entry_args=("$entry") flags=()
+MovieLens 原 CSV 的 SHA-256 为 `f060ecb8fb7745f1e24998837ca5a1ec3e18b610f288e73549c0203a9822b5e4`，KuaiRand 正式处理 CSV 为 `a1872911e49cb9324a89faf84df1dbed2077357496edd760ba0ab7b8f4fc681f`。MGOE KuaiRand 用图源重建和核验图身份键，AREAD KuaiRand 用同一图源核验 Train 物品身份。 [数据、路由与选点](#数据路由与选点)
+
+每张物理卡独立准入。当前整卡显存使用率须低于 85%，当前主机 RAM 须低于 90%，新进程须能放入 CUDA 可用物理容量。按 NVML 汇总本会话在该物理卡上各 PID 的完整显存占用，含 CUDA 上下文和分配器外显存，合计上限为 8192 MiB。启动器为新进程和在跑进程尚未分配的额度预留实际空间，整卡 85% 按当前实测值判定。每卡并发进程数由这些资源条件决定。自 2026-12-17 05:32:47 UTC 起，功耗与功率上限只记录为遥测。启动后和首次显存分配后重采样，PID 尚未出现在 NVML 时等待该卡重采样。 [启动及采样实现](GPU_REPLAY_LAUNCH_IMPLEMENTATION.md)
+
+下面的函数给出实际替换批次的「线程数、分配器额度 MiB、完整进程预留 MiB」。MGOE KuaiRand 2026 的预留配置也可在新冻结下确需重训时使用。正式沿用的原 2026 运行是 `--device cuda:0 --threads 2`、分配器比例 `0.29`。 [替换显存校准](raw/resources/gpu_replay/memory_calibration.tsv) · [MGOE 原 2026 启动日志](https://github.com/Caelestis1903/My-Research-Project/blob/ab874036811669f5aac74d7270394a726f735d23/research_report/published_models_20261215/raw/console/MGOE-kuairand-2026-cuda1-RUyQHH.log)
+
+```bash
+pub_cuda_profile() {
+  case "$1/$2/$3" in
+    MGOE/kuairand/202[2-6])    printf '2 1024 2048\n' ;;
+    MGOE/movielens/202[2-4])   printf '1 1024 2048\n' ;;
+    MGOE/movielens/202[56])    printf '1 512 1536\n' ;;
+    MMFI/movielens/2022)       printf '1 2048 3072\n' ;;
+    MMFI/movielens/2023)       printf '1 512 1536\n' ;;
+    MMFI/movielens/202[4-6])   printf '1 256 1280\n' ;;
+    MPT-Rec/kuairand/2022)     printf '1 2048 6144\n' ;;
+    MPT-Rec/kuairand/202[3-6]) printf '1 512 1536\n' ;;
+    MPT-Rec/movielens/202[23]) printf '1 512 1536\n' ;;
+    MPT-Rec/movielens/202[4-6]) printf '1 256 1280\n' ;;
+    STEM/kuairand/2022)        printf '1 2048 6144\n' ;;
+    STEM/kuairand/202[34])     printf '1 768 1792\n' ;;
+    STEM/kuairand/202[56])     printf '1 512 1536\n' ;;
+    STEM/movielens/2022)       printf '1 1024 2048\n' ;;
+    STEM/movielens/202[3-6])   printf '1 512 1536\n' ;;
+    *) return 2 ;;
+  esac
+}
+```
+
+## 从固定历史提交重放 34 个替换端点
+
+本路径依赖历史提交 `ab874036811669f5aac74d7270394a726f735d23`。启动器核验配置和批准源码身份。装配器读取该历史提交的标量凭证，组合 34 个新端点、35 个独立保留端点和按条件处理的 MGOE KuaiRand 2026。配置与选点在新 staging 内由 CUDA seed 2022 生成。 [重放设计](GPU_REPLAY_DESIGN.md) · [装配器](gpu_replay_publish.py)
+
+```bash
+PUB_BASE=ab874036811669f5aac74d7270394a726f735d23
+if ! git -C "$PUB_REPO" cat-file -e "$PUB_BASE^{commit}"; then
+  git -C "$PUB_REPO" fetch origin 26-12-15 || exit
+  git -C "$PUB_REPO" cat-file -e "$PUB_BASE^{commit}" || exit
+fi
+PUB_STAGE=$(mktemp -d "${TMPDIR:-/tmp}/exp088-cuda.XXXXXXXX")
+mkdir -p "$PUB_STAGE"/{raw,cache,console,resources}
+
+pub_replace() {
+  local model=$1 dataset=$2 seed=$3
+  local threads allocator reserve log profile
+  shift 3
+  profile=$(pub_cuda_profile "$model" "$dataset" "$seed") || return
+  read -r threads allocator reserve <<< "$profile"
+  log=$(mktemp "$PUB_STAGE/console/$model-$dataset-$seed.XXXXXXXX.log") || return
+  "$PUB_PYTHON" -B "$PUB_REPORT/gpu_replay_launch.py" run --stage "$PUB_STAGE" \
+    --usable-mib "$PUB_USABLE_MIB" --allocator-mib "$allocator" --reserve-mib "$reserve" \
+    --gpu "$PUB_GPU" --model "$model" --dataset "$dataset" --seed "$seed" "$@" 2>&1 | tee "$log"
+}
+```
+
+`pub_replace MPT-Rec movielens 2022 --dry-run` 可核对启动参数。各任务在前台共用同一个 `PUB_STAGE`，下列循环依序跑完 34 条。并发运行时等同组 2022 正式完成后再派发后续 seed，并在启动及分配后用 `"$PUB_PYTHON" -B "$PUB_REPORT/gpu_replay_launch.py" sample --stage "$PUB_STAGE" --usable-mib "$PUB_USABLE_MIB" --reserve-mib "$RESERVE" --log` 记录采样。`RESERVE` 是待启动任务的完整进程预留 MiB，启动器也会独立核对该卡准入。 [完整参数与监督方法](GPU_REPLAY_LAUNCH_IMPLEMENTATION.md)
+
+```bash
+while read -r model dataset final_seed; do
+  for ((seed=2022; seed<=final_seed; seed++)); do
+    pub_replace "$model" "$dataset" "$seed" || exit
+  done
+done <<'MATRIX'
+MGOE movielens 2026
+MGOE kuairand 2025
+MMFI movielens 2026
+MPT-Rec movielens 2026
+MPT-Rec kuairand 2026
+STEM movielens 2026
+STEM kuairand 2026
+MATRIX
+```
+
+MGOE KuaiRand seed 2022 完成后即可运行判定。历史冻结与 2026 原凭证校验通过、两次 Validation 学习率赢家均为 `0.005` 且 2026 矩阵条目相等时，沿用原授权和原冻结。判定要求重训时，使用本次 CUDA 胜出的学习率新跑 2026。
+
+```bash
+"$PUB_PYTHON" -B "$PUB_REPORT/gpu_replay_publish.py" decide \
+  --replay-raw "$PUB_STAGE/raw" > "$PUB_STAGE/mgoe_2026_decision.json" || exit
+cat "$PUB_STAGE/mgoe_2026_decision.json"
+PUB_DECISION=$("$PUB_PYTHON" -B -c 'import json,sys; print(json.load(sys.stdin)["action"])' \
+  < "$PUB_STAGE/mgoe_2026_decision.json") || exit
+case "$PUB_DECISION" in
+  REUSE) ;;
+  RERUN) pub_replace MGOE kuairand 2026 --rerun-mgoe-kuairand-2026 || exit ;;
+  *) exit 1 ;;
+esac
+```
+
+全部任务完成后装配正式标量目录、审计和成本表及选点 Test 表。
+
+```bash
+pub_exp068 "$PUB_STAGE/ENDPOINTS.csv" || exit
+"$PUB_PYTHON" -B "$PUB_REPORT/gpu_replay_publish.py" assemble \
+  --replay-raw "$PUB_STAGE/raw" --staging-dir "$PUB_STAGE/publication" \
+  --exp068-endpoints "$PUB_STAGE/ENDPOINTS.csv" || exit
+PUB_PUBLISHED_RAW="$PUB_STAGE/publication/raw"
+mkdir -p "$PUB_PUBLISHED_RAW"/{resources,console}/gpu_replay
+cp "$PUB_STAGE"/resources/{launches,samples}.jsonl "$PUB_PUBLISHED_RAW/resources/gpu_replay/"
+cp "$PUB_STAGE"/console/*.log "$PUB_PUBLISHED_RAW/console/gpu_replay/"
+```
+
+实际交付的重放日志位于 `raw/console/gpu_replay/`，资源采样、启动台账与标定在 `raw/resources/gpu_replay/`。台账首条标记为 `power_gate: false` 的样本记录于 05:34:10 UTC。MMFI MovieLens seed 2026 的启动样本记录了待分配 PID，进程在下一次采样前完成，该条的 NVML 分配后完整进程显存观测缺失。分配器记录、退出及唯一授权凭证可核对。 [执行摘要](raw/resources/gpu_replay/execution_summary.json) · [控制台日志](raw/console/gpu_replay/) · [启动台账](raw/resources/gpu_replay/launches.jsonl) · [NVML 采样](raw/resources/gpu_replay/samples.jsonl) · [观测缺口](raw/resources/gpu_replay/nvml_observation_gap.json) · [装配与校验](GPU_REPLAY_TABLES_IMPLEMENTATION.md)
+
+## 从空目录全新 CUDA 重放七个模型
+
+新目录中的十四个模型–数据集组各自搜索并冻结，七十个正式 seed 均从初值训练，包括 MGOE KuaiRand 2026。它使用本次新冻结，并生成本次唯一的选点和授权。此路径使用当前版本源码和锁定配置。下面的串行命令在同一物理卡上为每次启动独立采样。MMFI KuaiRand 沿用 2 线程和分配器比例 `0.08333333333333333`，MMFI MovieLens 沿用上节 1 线程和按 seed 的分配器 MiB。HiNet、SDSP、AREAD 均用 2 线程，分配器分别为 1024、768、1024 MiB。分配器比例按该卡 CUDA 可用内存换算预留，另计至少 1024 MiB 的进程开销。 [原扩展启动参数](raw/resources/EXP088_supplement_execution_20261216.json)
+
+```bash
+PUB_FRESH=$(mktemp -d "${TMPDIR:-/tmp}/exp088-fresh.XXXXXXXX")
+mkdir -p "$PUB_FRESH"/{raw,cache,console,resources}
+
+pub_fresh() (
+  local model=$1 dataset=$2 seed=$3
+  local threads allocator reserve profile data=$PUB_ML config="$model.json"
+  local kind=path entry=train.py flags=()
   case "$model" in
-    SDSP)
-      entry_kind=module
-      entry_args=(-m "$entry")
-      config="SDSP-$dataset.json"
+    HiNet) threads=2; allocator=1024; reserve=2048; entry=../HiNet/run.py ;;
+    SDSP) threads=2; allocator=768; reserve=1792; kind=module
+          entry=experiments.published_models_20261215.SDSP.train; config="SDSP-$dataset.json" ;;
+    AREAD) threads=2; allocator=1024; reserve=2048; entry=../AREAD/run.py ;;
+    *)
+      flags=(--model "$model")
+      if [[ "$model/$dataset" == MMFI/kuairand ]]; then
+        threads=2
+        allocator=0.08333333333333333
+        reserve=$("$PUB_PYTHON" -B -c 'import math,sys; print(math.ceil(int(sys.argv[1])*float(sys.argv[2])+1024))' \
+          "$PUB_USABLE_MIB" "$allocator") || exit
+      else
+        profile=$(pub_cuda_profile "$model" "$dataset" "$seed") || exit
+        read -r threads allocator reserve <<< "$profile"
+      fi
       ;;
-    HiNet|AREAD) ;;
-    *) flags=(--model "$model") ;;
   esac
   if [[ $dataset == kuairand ]]; then
     data=$PUB_KR
@@ -90,131 +264,72 @@ run_exp088() {
       flags+=(--graph-source "$PUB_GRAPH")
     fi
   fi
-  if [[ $device == cuda:0 ]]; then
-    visible=${PUB_GPU:?set PUB_GPU to the admitted physical GPU UUID or index}
-    case "$model" in
-      MGOE) allocator_fraction=0.29 ;;
-      MMFI) allocator_fraction=0.08333333333333333 ;;
-      HiNet|AREAD) allocator_mib=1024 ;;
-      SDSP) allocator_mib=768 ;;
-    esac
-    entry_args=(-c '
+  local group="$PUB_FRESH/raw/$model/$dataset"
+  if [[ -e "$group/seed_$seed.json" ]] ||
+     compgen -G "$group/seed_${seed}_attempts/*/TEST_AUTHORIZED.json" > /dev/null; then
+    printf 'Endpoint or Test authorization already exists in %s (seed %s)\n' "$group" "$seed" >&2
+    exit 1
+  fi
+  "$PUB_PYTHON" -B "$PUB_REPORT/gpu_replay_launch.py" sample --stage "$PUB_FRESH" \
+    --usable-mib "$PUB_USABLE_MIB" --reserve-mib "$reserve" --log |
+    "$PUB_PYTHON" -B -c '
+import json
+import sys
+
+sample = json.load(sys.stdin)
+print(json.dumps(sample))
+if not any(card["uuid"] == sys.argv[1] and card["admit"] for card in sample["cards"]):
+    raise SystemExit("Selected GPU did not meet admission conditions")
+' "$PUB_GPU" || exit
+  cd "$PUB_EXAMPLES" || exit
+  CUDA_VISIBLE_DEVICES="$PUB_GPU" PYTHONPATH="$PUB_REPO${PYTHONPATH:+:$PYTHONPATH}" \
+    NVIDIA_TF32_OVERRIDE=0 TORCH_ALLOW_TF32_CUBLAS_OVERRIDE=0 \
+    OMP_NUM_THREADS="$threads" MKL_NUM_THREADS="$threads" \
+    OPENBLAS_NUM_THREADS="$threads" NUMEXPR_NUM_THREADS="$threads" \
+    "$PUB_PYTHON" -B -u -c '
 import runpy
 import sys
 import torch
 
-kind, entry, fraction, cap_mib = sys.argv[1:5]
-sys.argv = [entry, *sys.argv[5:]]
+kind, entry, allocator, usable_mib = sys.argv[1:5]
+if not torch.cuda.is_available() or torch.cuda.device_count() != 1:
+    raise SystemExit("Expected one visible CUDA device")
 device = torch.device("cuda:0")
-if cap_mib:
-    total_bytes = torch.cuda.get_device_properties(device).total_memory
-    fraction = int(cap_mib) * 1024**2 / total_bytes
-torch.cuda.set_per_process_memory_fraction(float(fraction), device)
+total = torch.cuda.get_device_properties(device).total_memory
+if total // 1024**2 != int(usable_mib):
+    raise SystemExit("CUDA usable capacity differs from admission sample")
+fraction = float(allocator) if "." in allocator else int(allocator) * 1024**2 / total
+torch.cuda.set_per_process_memory_fraction(fraction, device)
+sys.argv = [entry, *sys.argv[5:]]
 if kind == "module":
     runpy.run_module(entry, run_name="__main__", alter_sys=True)
 else:
     runpy.run_path(entry, run_name="__main__")
-' "$entry_kind" "$entry" "$allocator_fraction" "$allocator_mib")
-  fi
-  CUDA_VISIBLE_DEVICES="$visible" PYTHONPATH="$PUB_REPO${PYTHONPATH:+:$PYTHONPATH}" \
-    OMP_NUM_THREADS="$threads" MKL_NUM_THREADS="$threads" \
-    OPENBLAS_NUM_THREADS="$threads" NUMEXPR_NUM_THREADS="$threads" \
-    "$PUB_PYTHON" -B -u "${entry_args[@]}" "${flags[@]}" --dataset "$dataset" --data "$data" \
-    --config "$PUB_REPO/research_report/published_models_20261215/raw/configs/$config" \
-    --seed "$seed" --device "$device" --threads "$threads" --output "$PUB_OUTPUT" --cache-dir "$PUB_CACHE"
-}
-```
-
-在其他机器上替换三个数据目录为对应的绝对路径。MovieLens 原 CSV 的 SHA-256 为 `f060ecb8fb7745f1e24998837ca5a1ec3e18b610f288e73549c0203a9822b5e4`，KuaiRand 正式处理表为 `a1872911e49cb9324a89faf84df1dbed2077357496edd760ba0ab7b8f4fc681f`。结果目录保存新轨迹收据，独立的临时缓存目录供同一次复现中的 seeds 共享处理数组、图身份键和 Train 图。
-
-以下命令按正式端点记录的入口、后端和线程数设置。先完成各模型和数据集的 seed 2022，再沿用同一输出和缓存目录运行 seeds 2023–2026。MGOE KuaiRand 的 2023–2025 沿用 CPU 恢复入口，2026 使用单列的 CUDA 命令。每次 CUDA 启动前将 `PUB_GPU` 设为满足下节准入条件的物理卡 UUID 或索引。正式环境的精确命令、环境变量和包装见控制台日志及 `events.jsonl` 的首条 `start` 记录。 [控制台日志](raw/console/) · [30 项扩展运行凭证](raw/resources/EXP088_supplement_execution_20261216.json)
-
-```bash
-run_exp088 train_recovery.py MGOE movielens 2022 1 cpu
-run_exp088 train.py MMFI movielens 2022 1 cpu
-run_exp088 train.py MPT-Rec movielens 2022 1 cpu
-run_exp088 train.py STEM movielens 2022 1 cpu
-run_exp088 ../HiNet/run.py HiNet movielens 2022 2 cuda:0
-run_exp088 experiments.published_models_20261215.SDSP.train SDSP movielens 2022 2 cuda:0
-run_exp088 ../AREAD/run.py AREAD movielens 2022 2 cuda:0
-
-run_exp088 train_recovery.py MGOE kuairand 2022 2 cpu
-run_exp088 train.py MMFI kuairand 2022 2 cuda:0
-run_exp088 train.py MPT-Rec kuairand 2022 1 cpu
-run_exp088 train_recovery.py STEM kuairand 2022 1 cpu
-run_exp088 ../HiNet/run.py HiNet kuairand 2022 2 cuda:0
-run_exp088 experiments.published_models_20261215.SDSP.train SDSP kuairand 2022 2 cuda:0
-run_exp088 ../AREAD/run.py AREAD kuairand 2022 2 cuda:0
-```
-
-```bash
-run_exp088 train.py MGOE kuairand 2026 2 cuda:0
-```
-
-`train.py` 也可换成四个优先模型各自的独立入口。HiNet 和 AREAD 用各自的 `run.py`，SDSP 从 `examples/` 以模块方式启动，`PYTHONPATH` 包含仓库根目录。AREAD KuaiRand 的 `--graph-source` 用于核验 Train 物品身份。 [MGOE](../../experiments/published_models_20261215/MGOE/run.py) · [MMFI](../../experiments/published_models_20261215/MMFI/examples/train.py) · [MPT-Rec](../../experiments/published_models_20261215/MPT-Rec/examples/train.py) · [STEM](../../experiments/published_models_20261215/STEM/run.py) · [HiNet](../../experiments/published_models_20261215/HiNet/run.py) · [SDSP](../../experiments/published_models_20261215/SDSP/train.py) · [AREAD](../../experiments/published_models_20261215/AREAD/run.py)
-
-入口用 `--config` 校验配置。以下只打印配置，SDSP 按数据集分别打印。
-
-```bash
-"$PUB_PYTHON" -B train.py --model STEM --print-config
-"$PUB_PYTHON" -B ../HiNet/run.py --print-config
-PYTHONPATH="$PUB_REPO" "$PUB_PYTHON" -B -m experiments.published_models_20261215.SDSP.train \
-  --print-config --dataset movielens
-PYTHONPATH="$PUB_REPO" "$PUB_PYTHON" -B -m experiments.published_models_20261215.SDSP.train \
-  --print-config --dataset kuairand
-"$PUB_PYTHON" -B ../AREAD/run.py --print-config
-```
-
-**CPU RAM 恢复。** 在新轨迹开始时选择 `run_exp088 train_recovery.py <模型> <数据集> <seed> <线程数> cpu`。进程在 Test 授权前中断且 `/dev/shm` 私有 tmpfs 状态仍可用时，以相同输出目录、配置、设备、线程和环境重发同一命令，从最后已提交边界恢复。`RECOVERY.json` 保存各次进程命令、游标和计时，`RECOVERY_SOURCE.json` 保存恢复代码哈希。 [恢复入口](../../experiments/published_models_20261215/examples/train_recovery.py) · [恢复实现](../../experiments/published_models_20261215/recovery.py) · [实施说明](RAM_RECOVERY_IMPLEMENTATION.md) · [独立审查](RAM_RECOVERY_REVIEW.md)
-
-## CPU 与 CUDA 调度
-
-正式端点中 34 个使用 CPU，36 个使用 CUDA。CUDA 包括 MGOE KuaiRand seed 2026、MMFI KuaiRand 五个 seed，以及 HiNet、SDSP、AREAD 在两个数据集的全部 30 个 seed。 [逐 seed 成本和后端](tables/seed_cost.csv)
-
-启动前检查主机 RAM 使用率低于 90%，CUDA 运行另查 `nvidia-smi`、`torch.cuda.is_available()` 和可见设备映射。每张物理 GPU 独立准入，要求当前整卡显存和功耗分别低于各自上限的 85%，进程可放入 CUDA 可用物理容量，且本会话进程在该卡的实际显存合计不超过 8192 MiB。显存按 NVML 的 PID 记录核算，包含上下文和分配器之外的开销。进程数由实测资源决定，启动与分配后重测。PyTorch 分配器额度用于限制单进程的分配器。以上为 2026-12-16 21:12（北京时间）确认的准入口径。 [会话准入记录](raw/resources/session_admission_20261216.jsonl)
-
-早期 KuaiRand Train 工程探针按当时的整卡 8192 MiB 口径记录。HiNet、SDSP、AREAD 的 NVML 进程显存峰值分别为 712、394、512 MiB，相应的 PyTorch 分配器预留峰值为 398、80、196 MiB。MMFI 的 2048 行完整 batch 更新及 RAM 恢复检查观测到进程峰值 1768 MiB 和分配器预留峰值 1452 MiB。 [扩展 CUDA 探针](raw/resources/EXP088_supplement_cuda_20261216_receipt.json) · [MMFI CUDA 探针](raw/resources/mmfi_kuairand_cuda_fixture_20261216T203942_receipt.json)
-
-HiNet、SDSP、AREAD 的正式运行均从 `examples/` 启动，每进程 2 线程，分配器额度依次为 1024、768、1024 MiB。正式执行凭证记录各次运行使用的命令、准入记录、控制台日志和端点摘要。2026-12-16 23:50:41 至 12-17 03:58:30（北京时间）的扩展运行共有 3948 次资源采样，最高同时运行 13 个扩展进程，物理卡 0 和 1 分别为 6 和 7 个。该采样段内两卡的本会话显存峰值分别为 3112 和 3624 MiB，主机 RAM 峰值为 50.73%，报警数为 0。较早的 MMFI KuaiRand 正式采样记录两卡各 3688 MiB 的本会话显存占用。 [扩展正式执行凭证](raw/resources/EXP088_supplement_execution_20261216.json) · [扩展资源采样](raw/resources/EXP088_supplement_resources_20261216.jsonl) · [MMFI 正式监督记录](raw/resources/supervision_20261216T2010.log#L1188)
-
-MGOE KuaiRand seed 2026 在物理卡 1 完成，进程内指定 `--device cuda:0 --threads 2`，分配器比例为 `0.29`。早先使用无索引 `cuda` 的尝试在设备初始化时结束。 [MGOE 正式启动日志](raw/console/MGOE-kuairand-2026-cuda1-RUyQHH.log)
-
-MMFI KuaiRand 的五个 seed 均使用 `--device cuda:0 --threads 2`，分配器比例为 `0.08333333333333333`。seed 2022 的正式尝试 `run_4sfyl3bt` 在同一 CUDA 后端从随机初始化完成 `1e-3` 与 `3e-4` 两条候选，冻结 `1e-3` 和第 5 个 epoch。先前 CPU 尝试停在 Test 授权前。CUDA 端点核验后，CPU 状态记为 `SUPERSEDED`，私有 RAM 状态已清除。共保留 15 条在 Test 授权前中断或退出的尝试记录及已生成的日志前缀。 [MMFI 配置冻结](raw/MMFI/kuairand/CONFIGURATION_FROZEN.json) · [MMFI 选点凭证](raw/MMFI/kuairand/seed_2022_attempts/run_4sfyl3bt/SELECTION_FROZEN.json) · [CPU 替换及清理凭证](raw/resources/mmfi_kuairand_2022_cpu_handoff.json) · [中断台账](raw/resources/interrupted_attempts.tsv)
-
-## 从官方标量记录重建表格
-
-以下命令从仓库根目录执行。它从 EXP068 固定 Git blob 提取端点 CSV，结合交付分支 `raw/` 的标量记录和凭证重建表格。若本地缺少历史提交，命令会从同仓库的 EXP068 历史分支取回 Git 对象。`--final-dir` 导出 70 个 EXP088 正式端点与 110 个 EXP068 读出，均为选中 checkpoint 的 Test 结果。
-
-```bash
-PUB_REPO=$(git rev-parse --show-toplevel)
-PUB_PYTHON=${PUB_PYTHON:-/home_new/xzf/envs/published_models_20261215/phase0-3-env/bin/python}
-PUB_TABLE_WORK=$(mktemp -d "${TMPDIR:-/tmp}/exp088-tables.XXXXXXXX")
-PUB_EXP068=c8675ae2923c15b6965884b140b5b646690cd95e
-if ! git -C "$PUB_REPO" cat-file -e "$PUB_EXP068^{commit}"; then
-  git -C "$PUB_REPO" fetch origin research/26-11-04-gaussian-domain-coverage || exit
-fi
-git -C "$PUB_REPO" show "$PUB_EXP068:research_reports/2026-11-03_overnight_AB/ENDPOINTS.csv" \
-  > "$PUB_TABLE_WORK/ENDPOINTS.csv" || exit
-test "$(git -C "$PUB_REPO" hash-object "$PUB_TABLE_WORK/ENDPOINTS.csv")" = \
-  a3d7aa3e2035f0b7ff55406e260fc59c880ba254 || exit
-PUB_TABLE_ARGS=(
-  --exp068-endpoints "$PUB_TABLE_WORK/ENDPOINTS.csv"
-  --raw-dir "$PUB_REPO/research_report/published_models_20261215/raw"
-  --include-extra HiNet --include-extra SDSP --include-extra AREAD
+' "$kind" "$entry" "$allocator" "$PUB_USABLE_MIB" "${flags[@]}" --dataset "$dataset" --data "$data" \
+    --config "$PUB_REPORT/raw/configs/$config" --seed "$seed" --device cuda:0 --threads "$threads" \
+    --output "$PUB_FRESH/raw" --cache-dir "$PUB_FRESH/cache" 2>&1 |
+    tee "$PUB_FRESH/console/$model-$dataset-$seed.log"
 )
-"$PUB_PYTHON" -B "$PUB_REPO/research_report/published_models_20261215/tables.py" \
-  "${PUB_TABLE_ARGS[@]}" --final-dir "$PUB_TABLE_WORK/final"
-"$PUB_PYTHON" -B "$PUB_REPO/research_report/published_models_20261215/tables.py" \
-  "${PUB_TABLE_ARGS[@]}" --output-dir "$PUB_TABLE_WORK/tables"
 ```
 
-为重建完整名单，命令分别用 `--include-extra` 加入 HiNet、SDSP、AREAD。最终导出核对正式端点、冻结与授权凭证，生成性能主表、逐 seed 指标、主参照逐 seed 配对、主参照配对汇总和 MGOE 对 EXP068 八个自研变体的配对。CSV 依次包含 252、180、2940、588、1120 行数据。 [最终 Test 表](final/) · [固定 EXP068 端点](https://github.com/Caelestis1903/My-Research-Project/blob/c8675ae2923c15b6965884b140b5b646690cd95e/research_reports/2026-11-03_overnight_AB/ENDPOINTS.csv) · [扩展表设计](EXTENDED_TABLES_DESIGN.md) · [扩展表审查](EXTENDED_TABLES_REVIEW.md)
+```bash
+for dataset in movielens kuairand; do
+  for model in MGOE MMFI MPT-Rec STEM HiNet SDSP AREAD; do
+    for seed in 2022 2023 2024 2025 2026; do
+      pub_fresh "$model" "$dataset" "$seed" || exit
+    done
+  done
+done
+pub_tables "$PUB_FRESH/raw" "$PUB_FRESH" || exit
+```
 
-`--output-dir` 生成审计表，保留 Validation 与 Test 标量、逐组覆盖、逐 seed 成本、图成本，以及 2023–2026 敏感性汇总。正式性能数据取 `--final-dir` 的选中 Test 表。 [表格脚本](tables.py) · [审计表](tables/)
+并发复现时，在同一会话按卡跟踪每个训练 PID，启动和分配后重测显存及 RAM，并按上节资源口径准入。授权前异常先保留失败尝试，以原 batch、FP32 和同 seed 初值重试。若 2022 已写冻结，先确认无授权、无后续依赖，再把失败冻结随该次尝试归档。授权后中断应核对原标量凭证，无法核实读出时将该 seed 登记为技术阻塞。 [恢复规则](GPU_REPLAY_LAUNCH_IMPLEMENTATION.md#采样与恢复)
+
+四个优先模型也有独立入口。HiNet 和 AREAD 使用各自的 `run.py`，SDSP 在 `examples/` 用模块入口并在 `PYTHONPATH` 中提供仓库根目录。 [MGOE](../../experiments/published_models_20261215/MGOE/run.py) · [MMFI](../../experiments/published_models_20261215/MMFI/examples/train.py) · [MPT-Rec](../../experiments/published_models_20261215/MPT-Rec/examples/train.py) · [STEM](../../experiments/published_models_20261215/STEM/run.py) · [HiNet](../../experiments/published_models_20261215/HiNet/run.py) · [SDSP](../../experiments/published_models_20261215/SDSP/train.py) · [AREAD](../../experiments/published_models_20261215/AREAD/run.py)
 
 ## 计算成本口径
 
-- `seed_wall_seconds` 记录普通入口自启动计时至端点写入前的墙钟时间。恢复入口累计同一逻辑轨迹各进程已观测的墙钟时间。未监测到的中断末段、排队等待及被放弃尝试的时间不计入正式轨迹成本，中断尝试见单独台账。 [中断台账](raw/resources/interrupted_attempts.tsv)
-- `fit_seconds` 覆盖最终保留轨迹从初始化至停止的预算，含成员构建、训练、原生回调与 Validation。`extra_search_seconds` 为 seed 2022 落选候选的成本，`all_fit_seconds` 把两者各计一次。预处理、Test 和各路由参数量另列。MPT-Rec 的潜在任务重分配、SDSP 的距离计算与域选择记入 `refresh`。AREAD 的阶段账目包括物品身份投影、增强构建、warm-up、掩码刷新、候选适配和打分，物品身份投影在每 seed 首条 fit 计一次。掩码主训练和原生阶段的优化步数各自对账，再相加。正式 CPU 记录的加速器时间及显存为零，CUDA 记录分别保留加速器时间与显存峰值。主机峰值 RSS 为进程累计高水位，计时反映运行期间共享机器的实际负载。 [扩展成本实现](EXTENDED_TABLES_IMPLEMENTATION.md)
+- `seed_wall_seconds` 记录正式轨迹自训练入口开始到端点写入前的墙钟时间。排队和失败尝试另由启动台账记录。 [启动台账](raw/resources/gpu_replay/launches.jsonl)
+- `fit_seconds` 覆盖最终保留轨迹从初始化至停止的预算，含成员构建、训练、原生回调与 Validation。`extra_search_seconds` 为 seed 2022 落选候选的成本，`all_fit_seconds` 把两者各计一次。预处理、Test 和各路由参数量另列。MPT-Rec 的潜在任务重分配、SDSP 的距离计算与域选择记入 `refresh`。AREAD 的阶段账目包括物品身份投影、增强构建、warm-up、掩码刷新、候选适配和打分，物品身份投影在每 seed 首条 fit 计一次。掩码主训练和原生阶段的优化步数各自对账，再相加。成本表保留 CUDA 加速器时间和 PyTorch 已分配、已预留显存峰值。主机峰值 RSS 为进程累计高水位，计时反映运行期间共享机器的实际负载。 [扩展成本实现](EXTENDED_TABLES_IMPLEMENTATION.md)
 - `graph_access.csv` 区分 P3 图身份键预处理和每域 Train 图。实测构建时间只对缓存未命中计费。冷启动按每个缓存键构建一次，五 seed 摊销将共享成本除以五。已存在的缓存可携带早先构建耗时，其原始尝试无法由缓存收据定位。阶段墙钟已包含当阶段的图访问。 [逐 seed 成本](tables/seed_cost.csv) · [图成本](tables/graph_cost_summary.csv) · [成本实现](TABLES_IMPLEMENTATION.md)
 - EXP068 的参数和资源开销使用固定提交 `c8675ae2923c15b6965884b140b5b646690cd95e` 的成本文件、归档回执和原始架构，单独保存在 `exp068_costs.csv`。同一历史轨迹的两个估计器共用一份成本，累加时间及更新数、取内存峰值，并保留原始时间字段的计量边界。CSV 空值对应原始记录缺失或字段不适用。 [EXP068 成本](raw/resources/exp068_costs.csv) · [提取和校验凭证](raw/resources/exp068_costs_receipt.txt)
