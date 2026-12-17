@@ -1,0 +1,929 @@
+{
+  "model": "MMFI",
+  "dataset": "kuairand",
+  "protocol": {
+    "population": "FULLTRAIN_NATURAL80_10_10",
+    "selection": "AUC_SELECTED_V1"
+  },
+  "source_sha256": "c0d73cecb51a67fe52b12cc738d987c90231aab74152170390951d365b93cc24",
+  "recheck_source_sha256": "3a5ee924ba22806dbc63ccfb511206e67e0d5956bd2c61f0dedd94801ee2dc1d",
+  "config_sha256": "9139c920edf9fa9b66a29201f8219a33b0760b1a28a5b129de07253f3a74aea3",
+  "candidate_configs": [
+    {
+      "id": "tower_dropout",
+      "lr": 0.001,
+      "overrides": {
+        "tower_dropout": 0.2
+      },
+      "model_module": "experiments.published_models_20261215.recheck.MMFI.model",
+      "routing": "mdmt",
+      "config": {
+        "learning_rates": [
+          0.001
+        ],
+        "batch_size": 2048,
+        "max_epochs": 25,
+        "min_epochs": 4,
+        "patience": 5,
+        "shuffle": true,
+        "adam_betas": [
+          0.9,
+          0.999
+        ],
+        "adam_eps": 1e-08,
+        "adam_weight_decay": 1e-06,
+        "embedding_dim": 16,
+        "indicator_dim": 4,
+        "shared_bottom_dim": 14,
+        "expert_dim": 4,
+        "shared_experts": 4,
+        "local_experts": 2,
+        "tower_widths": [
+          40,
+          32,
+          8
+        ],
+        "hard_sparse": true,
+        "temperature": 1.0,
+        "source": {
+          "paper": "https://doi.org/10.1145/3651312",
+          "repository": "https://github.com/EnnengYang/MMFI",
+          "commit": "1bfaf547b032132bea8a6f270e2260ef1954b62b",
+          "files": [
+            "models/mmfi.py",
+            "models/layers.py",
+            "datasets/aliexpress_all.py",
+            "main.py"
+          ]
+        },
+        "tower_dropout": 0.2
+      }
+    },
+    {
+      "id": "soft_pair",
+      "lr": 0.001,
+      "overrides": {
+        "hard_sparse": false,
+        "tower_dropout": 0
+      },
+      "model_module": "experiments.published_models_20261215.recheck.MMFI.model",
+      "routing": "mdmt",
+      "config": {
+        "learning_rates": [
+          0.001
+        ],
+        "batch_size": 2048,
+        "max_epochs": 25,
+        "min_epochs": 4,
+        "patience": 5,
+        "shuffle": true,
+        "adam_betas": [
+          0.9,
+          0.999
+        ],
+        "adam_eps": 1e-08,
+        "adam_weight_decay": 1e-06,
+        "embedding_dim": 16,
+        "indicator_dim": 4,
+        "shared_bottom_dim": 14,
+        "expert_dim": 4,
+        "shared_experts": 4,
+        "local_experts": 2,
+        "tower_widths": [
+          40,
+          32,
+          8
+        ],
+        "hard_sparse": false,
+        "temperature": 1.0,
+        "source": {
+          "paper": "https://doi.org/10.1145/3651312",
+          "repository": "https://github.com/EnnengYang/MMFI",
+          "commit": "1bfaf547b032132bea8a6f270e2260ef1954b62b",
+          "files": [
+            "models/mmfi.py",
+            "models/layers.py",
+            "datasets/aliexpress_all.py",
+            "main.py"
+          ]
+        },
+        "tower_dropout": 0
+      }
+    },
+    {
+      "id": "paper_recipe",
+      "lr": 0.0001,
+      "overrides": {
+        "tower_dropout": 0.2,
+        "batch_size": 512
+      },
+      "model_module": "experiments.published_models_20261215.recheck.MMFI.model",
+      "routing": "mdmt",
+      "config": {
+        "learning_rates": [
+          0.0001
+        ],
+        "batch_size": 512,
+        "max_epochs": 25,
+        "min_epochs": 4,
+        "patience": 5,
+        "shuffle": true,
+        "adam_betas": [
+          0.9,
+          0.999
+        ],
+        "adam_eps": 1e-08,
+        "adam_weight_decay": 1e-06,
+        "embedding_dim": 16,
+        "indicator_dim": 4,
+        "shared_bottom_dim": 14,
+        "expert_dim": 4,
+        "shared_experts": 4,
+        "local_experts": 2,
+        "tower_widths": [
+          40,
+          32,
+          8
+        ],
+        "hard_sparse": true,
+        "temperature": 1.0,
+        "source": {
+          "paper": "https://doi.org/10.1145/3651312",
+          "repository": "https://github.com/EnnengYang/MMFI",
+          "commit": "1bfaf547b032132bea8a6f270e2260ef1954b62b",
+          "files": [
+            "models/mmfi.py",
+            "models/layers.py",
+            "datasets/aliexpress_all.py",
+            "main.py"
+          ]
+        },
+        "tower_dropout": 0.2
+      }
+    }
+  ],
+  "data_identity": {
+    "raw_sha256": "a1872911e49cb9324a89faf84df1dbed2077357496edd760ba0ab7b8f4fc681f",
+    "array_hashes": {
+      "test_x": "6e090d9628c54042208e090fd5bda546577f6d8470725df9cbdff8bc8b96f91b",
+      "test_y": "065a31a7ffe9da9547f0f72086e984c4177803008d7641ae75719a285bb05745",
+      "train_x": "ad562a0708316156dff5734a67fc0512ba1831c48c2436e9dee633c41288fa1a",
+      "train_y": "48a4db0faa150b89fb84634c4326deecef36178993d414916aff3507a7b4d024",
+      "val_x": "27cd0279622a61e8314211e360f4902e3deac0c56ee0886a64bea621be0ab952",
+      "val_y": "550cd056aaf891d63f835c38dea7a4ed580985e33036d577a18404ee531b0b0e"
+    },
+    "split_row_fingerprints": {
+      "train": "d2855a27bbfb88e6e391e6b235b47dc3e5f01c51018cc0324f43c4464ac9c479",
+      "validation": "0e8f49a972a0c102b89329aa3b232b2a92f2b793c33a7459baa1d92a2dbe515d",
+      "test": "6f5c25cfa2e38d8842c0a6c00131e12d2bbeaef89dfbb7d834d6b81736238057"
+    },
+    "split_row_id_hashes": {
+      "train": "e296205c2df6a61dd3108a0eefeec00904616ac07c8ce65253e9e7008c180d20",
+      "validation": "02b8690eb5184db4e4cd60c41f6c5156df4c068b0dbdd03cf368d73f139bc8bd",
+      "test": "05985c4068faf12439837e3b4400ad7715049d5f074a721b380af414f1cfa58e"
+    },
+    "encoder_hash": "58ff742e14eabc33ed001ad6ec2e4f74c6be375ab4b2a68028277b7b9bb3e33a",
+    "scaler_hash": "44136fa355b3678a1146ad16f7e8649e94fb4fc21fe77e8310c060f61caaff8a",
+    "train_domain_counts": [
+      172782,
+      1743898,
+      89452
+    ],
+    "split_rows": {
+      "train": 2006132,
+      "validation": 250767,
+      "test": 250767
+    }
+  },
+  "graph_source_receipt": {},
+  "status": "FROZEN",
+  "selection_seed": 2022,
+  "selected_id": "tower_dropout",
+  "selected_lr": 0.001,
+  "selection_rule": "strict maximum validation macro AUC, candidate order wins exact tie",
+  "candidate_selection": [
+    {
+      "id": "tower_dropout",
+      "lr": 0.001,
+      "best_epoch": 3,
+      "validation": {
+        "d0t0_auc": 0.6846734443675304,
+        "d0t0_logloss": 0.28507666845158425,
+        "d0t0_count": 2692,
+        "d0t0_positive": 245,
+        "d0t1_auc": 0.6552575365602944,
+        "d0t1_logloss": 0.15556258818712468,
+        "d0t1_count": 2692,
+        "d0t1_positive": 101,
+        "d1t0_auc": 0.6920780011311813,
+        "d1t0_logloss": 0.5076125056310483,
+        "d1t0_count": 246232,
+        "d1t0_positive": 51644,
+        "d1t1_auc": 0.716078525962484,
+        "d1t1_logloss": 0.34719043476648526,
+        "d1t1_count": 246232,
+        "d1t1_positive": 27460,
+        "d2t0_auc": 0.6578599512748148,
+        "d2t0_logloss": 0.642626267555114,
+        "d2t0_count": 1843,
+        "d2t0_positive": 1063,
+        "d2t1_auc": 0.6436511278767937,
+        "d2t1_logloss": 0.6561871445087671,
+        "d2t1_count": 1843,
+        "d2t1_positive": 829,
+        "macro_auc": 0.6749330978621831,
+        "sample_weighted_cell_auc": 0.7033201679225367,
+        "domain0_macro_auc": 0.6699654904639124,
+        "domain1_macro_auc": 0.7040782635468327,
+        "domain2_macro_auc": 0.6507555395758042,
+        "task0_macro_auc": 0.6782037989245088,
+        "task1_macro_auc": 0.6716623967998574,
+        "macro_logloss": 0.4323759348500206,
+        "sample_weighted_cell_logloss": 0.42681005000113775,
+        "domain0_macro_logloss": 0.22031962831935448,
+        "domain1_macro_logloss": 0.4274014701987668,
+        "domain2_macro_logloss": 0.6494067060319406,
+        "task0_macro_logloss": 0.4784384805459155,
+        "task1_macro_logloss": 0.3863133891541257,
+        "task0_pooled_auc": 0.6963480030513294,
+        "task0_pooled_logloss": 0.5062158461405208,
+        "task1_pooled_auc": 0.7213872613279624,
+        "task1_pooled_logloss": 0.3474042538617546,
+        "pooled_task_mean_auc": 0.7088676321896459,
+        "pooled_logloss": 0.4268100500011378,
+        "worst_cell_auc": 0.6436511278767937,
+        "d0t0_negative": 2447,
+        "d0t1_negative": 2591,
+        "d1t0_negative": 194588,
+        "d1t1_negative": 218772,
+        "d2t0_negative": 780,
+        "d2t1_negative": 1014,
+        "d0t0_positive_rate": 0.09101040118870728,
+        "d0t1_positive_rate": 0.037518573551263,
+        "d1t0_positive_rate": 0.20973715845219143,
+        "d1t1_positive_rate": 0.1115208421326229,
+        "d2t0_positive_rate": 0.5767769940314704,
+        "d2t1_positive_rate": 0.44981009224091156
+      }
+    },
+    {
+      "id": "soft_pair",
+      "lr": 0.001,
+      "best_epoch": 4,
+      "validation": {
+        "d0t0_auc": 0.6672693760789972,
+        "d0t0_logloss": 0.29658360560165925,
+        "d0t0_count": 2692,
+        "d0t0_positive": 245,
+        "d0t1_auc": 0.6283594009729032,
+        "d0t1_logloss": 0.16714165679912715,
+        "d0t1_count": 2692,
+        "d0t1_positive": 101,
+        "d1t0_auc": 0.7016145544750292,
+        "d1t0_logloss": 0.5389102561347581,
+        "d1t0_count": 246232,
+        "d1t0_positive": 51644,
+        "d1t1_auc": 0.7260096651821571,
+        "d1t1_logloss": 0.33226734043584855,
+        "d1t1_count": 246232,
+        "d1t1_positive": 27460,
+        "d2t0_auc": 0.6488566466459222,
+        "d2t0_logloss": 0.6835742225755551,
+        "d2t0_count": 1843,
+        "d2t0_positive": 1063,
+        "d2t1_auc": 0.6609386561599608,
+        "d2t1_logloss": 0.6761126358537181,
+        "d2t1_count": 1843,
+        "d2t1_positive": 829,
+        "macro_auc": 0.6721747165858284,
+        "sample_weighted_cell_auc": 0.712670631035031,
+        "domain0_macro_auc": 0.6478143885259502,
+        "domain1_macro_auc": 0.7138121098285932,
+        "domain2_macro_auc": 0.6548976514029415,
+        "task0_macro_auc": 0.6725801923999829,
+        "task1_macro_auc": 0.6717692407716737,
+        "macro_logloss": 0.44909828623344433,
+        "sample_weighted_cell_logloss": 0.4351969223327665,
+        "domain0_macro_logloss": 0.2318626312003932,
+        "domain1_macro_logloss": 0.4355887982853033,
+        "domain2_macro_logloss": 0.6798434292146366,
+        "task0_macro_logloss": 0.5063560281039908,
+        "task1_macro_logloss": 0.3918405443628979,
+        "task0_pooled_auc": 0.7046120874157208,
+        "task0_pooled_logloss": 0.5373720646937602,
+        "task1_pooled_auc": 0.7305828199975378,
+        "task1_pooled_logloss": 0.33302177997177257,
+        "pooled_task_mean_auc": 0.7175974537066293,
+        "pooled_logloss": 0.43519692233276636,
+        "worst_cell_auc": 0.6283594009729032,
+        "d0t0_negative": 2447,
+        "d0t1_negative": 2591,
+        "d1t0_negative": 194588,
+        "d1t1_negative": 218772,
+        "d2t0_negative": 780,
+        "d2t1_negative": 1014,
+        "d0t0_positive_rate": 0.09101040118870728,
+        "d0t1_positive_rate": 0.037518573551263,
+        "d1t0_positive_rate": 0.20973715845219143,
+        "d1t1_positive_rate": 0.1115208421326229,
+        "d2t0_positive_rate": 0.5767769940314704,
+        "d2t1_positive_rate": 0.44981009224091156
+      }
+    },
+    {
+      "id": "paper_recipe",
+      "lr": 0.0001,
+      "best_epoch": 23,
+      "validation": {
+        "d0t0_auc": 0.6611144008073192,
+        "d0t0_logloss": 0.2959985809223652,
+        "d0t0_count": 2692,
+        "d0t0_positive": 245,
+        "d0t1_auc": 0.6398041965524225,
+        "d0t1_logloss": 0.1603543888949388,
+        "d0t1_count": 2692,
+        "d0t1_positive": 101,
+        "d1t0_auc": 0.6949151459988984,
+        "d1t0_logloss": 0.507305682150628,
+        "d1t0_count": 246232,
+        "d1t0_positive": 51644,
+        "d1t1_auc": 0.7150286380021575,
+        "d1t1_logloss": 0.35226101815239824,
+        "d1t1_count": 246232,
+        "d1t1_positive": 27460,
+        "d2t0_auc": 0.6484924138263742,
+        "d2t0_logloss": 0.659536765713977,
+        "d2t0_count": 1843,
+        "d2t0_positive": 1063,
+        "d2t1_auc": 0.6483037237421575,
+        "d2t1_logloss": 0.6659735724722143,
+        "d2t1_count": 1843,
+        "d2t1_positive": 829,
+        "macro_auc": 0.6679430864882215,
+        "sample_weighted_cell_auc": 0.7039709091861752,
+        "domain0_macro_auc": 0.6504592986798708,
+        "domain1_macro_auc": 0.7049718920005279,
+        "domain2_macro_auc": 0.6483980687842659,
+        "task0_macro_auc": 0.6681739868775306,
+        "task1_macro_auc": 0.6677121860989126,
+        "macro_logloss": 0.4402383347177536,
+        "sample_weighted_cell_logloss": 0.4293313025578328,
+        "domain0_macro_logloss": 0.228176484908652,
+        "domain1_macro_logloss": 0.42978335015151314,
+        "domain2_macro_logloss": 0.6627551690930957,
+        "task0_macro_logloss": 0.4876136762623234,
+        "task1_macro_logloss": 0.39286299317318374,
+        "task0_pooled_auc": 0.6986226056913051,
+        "task0_pooled_logloss": 0.5061561017453144,
+        "task1_pooled_auc": 0.7198220051129246,
+        "task1_pooled_logloss": 0.35250650337035094,
+        "pooled_task_mean_auc": 0.7092223054021148,
+        "pooled_logloss": 0.42933130255783286,
+        "worst_cell_auc": 0.6398041965524225,
+        "d0t0_negative": 2447,
+        "d0t1_negative": 2591,
+        "d1t0_negative": 194588,
+        "d1t1_negative": 218772,
+        "d2t0_negative": 780,
+        "d2t1_negative": 1014,
+        "d0t0_positive_rate": 0.09101040118870728,
+        "d0t1_positive_rate": 0.037518573551263,
+        "d1t0_positive_rate": 0.20973715845219143,
+        "d1t1_positive_rate": 0.1115208421326229,
+        "d2t0_positive_rate": 0.5767769940314704,
+        "d2t1_positive_rate": 0.44981009224091156
+      }
+    }
+  ],
+  "promoted_selection": {
+    "candidate_id": "tower_dropout",
+    "epoch": 3,
+    "validation": {
+      "d0t0_auc": 0.6846734443675304,
+      "d0t0_logloss": 0.28507666845158425,
+      "d0t0_count": 2692,
+      "d0t0_positive": 245,
+      "d0t1_auc": 0.6552575365602944,
+      "d0t1_logloss": 0.15556258818712468,
+      "d0t1_count": 2692,
+      "d0t1_positive": 101,
+      "d1t0_auc": 0.6920780011311813,
+      "d1t0_logloss": 0.5076125056310483,
+      "d1t0_count": 246232,
+      "d1t0_positive": 51644,
+      "d1t1_auc": 0.716078525962484,
+      "d1t1_logloss": 0.34719043476648526,
+      "d1t1_count": 246232,
+      "d1t1_positive": 27460,
+      "d2t0_auc": 0.6578599512748148,
+      "d2t0_logloss": 0.642626267555114,
+      "d2t0_count": 1843,
+      "d2t0_positive": 1063,
+      "d2t1_auc": 0.6436511278767937,
+      "d2t1_logloss": 0.6561871445087671,
+      "d2t1_count": 1843,
+      "d2t1_positive": 829,
+      "macro_auc": 0.6749330978621831,
+      "sample_weighted_cell_auc": 0.7033201679225367,
+      "domain0_macro_auc": 0.6699654904639124,
+      "domain1_macro_auc": 0.7040782635468327,
+      "domain2_macro_auc": 0.6507555395758042,
+      "task0_macro_auc": 0.6782037989245088,
+      "task1_macro_auc": 0.6716623967998574,
+      "macro_logloss": 0.4323759348500206,
+      "sample_weighted_cell_logloss": 0.42681005000113775,
+      "domain0_macro_logloss": 0.22031962831935448,
+      "domain1_macro_logloss": 0.4274014701987668,
+      "domain2_macro_logloss": 0.6494067060319406,
+      "task0_macro_logloss": 0.4784384805459155,
+      "task1_macro_logloss": 0.3863133891541257,
+      "task0_pooled_auc": 0.6963480030513294,
+      "task0_pooled_logloss": 0.5062158461405208,
+      "task1_pooled_auc": 0.7213872613279624,
+      "task1_pooled_logloss": 0.3474042538617546,
+      "pooled_task_mean_auc": 0.7088676321896459,
+      "pooled_logloss": 0.4268100500011378,
+      "worst_cell_auc": 0.6436511278767937,
+      "d0t0_negative": 2447,
+      "d0t1_negative": 2591,
+      "d1t0_negative": 194588,
+      "d1t1_negative": 218772,
+      "d2t0_negative": 780,
+      "d2t1_negative": 1014,
+      "d0t0_positive_rate": 0.09101040118870728,
+      "d0t1_positive_rate": 0.037518573551263,
+      "d1t0_positive_rate": 0.20973715845219143,
+      "d1t1_positive_rate": 0.1115208421326229,
+      "d2t0_positive_rate": 0.5767769940314704,
+      "d2t1_positive_rate": 0.44981009224091156
+    },
+    "optimizer_steps": [
+      2940
+    ],
+    "state_sha256": [
+      "b427fcef5760da5bbc661095b4024634a1b6e3f1d722ea1e56b98beb47cb25c1"
+    ],
+    "member_graph_cache_keys": [
+      null
+    ]
+  },
+  "matrix": [
+    {
+      "seed": 2022,
+      "model": "MMFI",
+      "dataset": "kuairand",
+      "protocol": {
+        "population": "FULLTRAIN_NATURAL80_10_10",
+        "selection": "AUC_SELECTED_V1"
+      },
+      "source_sha256": "c0d73cecb51a67fe52b12cc738d987c90231aab74152170390951d365b93cc24",
+      "recheck_source_sha256": "3a5ee924ba22806dbc63ccfb511206e67e0d5956bd2c61f0dedd94801ee2dc1d",
+      "config_sha256": "9139c920edf9fa9b66a29201f8219a33b0760b1a28a5b129de07253f3a74aea3",
+      "data_identity": {
+        "raw_sha256": "a1872911e49cb9324a89faf84df1dbed2077357496edd760ba0ab7b8f4fc681f",
+        "array_hashes": {
+          "test_x": "6e090d9628c54042208e090fd5bda546577f6d8470725df9cbdff8bc8b96f91b",
+          "test_y": "065a31a7ffe9da9547f0f72086e984c4177803008d7641ae75719a285bb05745",
+          "train_x": "ad562a0708316156dff5734a67fc0512ba1831c48c2436e9dee633c41288fa1a",
+          "train_y": "48a4db0faa150b89fb84634c4326deecef36178993d414916aff3507a7b4d024",
+          "val_x": "27cd0279622a61e8314211e360f4902e3deac0c56ee0886a64bea621be0ab952",
+          "val_y": "550cd056aaf891d63f835c38dea7a4ed580985e33036d577a18404ee531b0b0e"
+        },
+        "split_row_fingerprints": {
+          "train": "d2855a27bbfb88e6e391e6b235b47dc3e5f01c51018cc0324f43c4464ac9c479",
+          "validation": "0e8f49a972a0c102b89329aa3b232b2a92f2b793c33a7459baa1d92a2dbe515d",
+          "test": "6f5c25cfa2e38d8842c0a6c00131e12d2bbeaef89dfbb7d834d6b81736238057"
+        },
+        "split_row_id_hashes": {
+          "train": "e296205c2df6a61dd3108a0eefeec00904616ac07c8ce65253e9e7008c180d20",
+          "validation": "02b8690eb5184db4e4cd60c41f6c5156df4c068b0dbdd03cf368d73f139bc8bd",
+          "test": "05985c4068faf12439837e3b4400ad7715049d5f074a721b380af414f1cfa58e"
+        },
+        "encoder_hash": "58ff742e14eabc33ed001ad6ec2e4f74c6be375ab4b2a68028277b7b9bb3e33a",
+        "scaler_hash": "44136fa355b3678a1146ad16f7e8649e94fb4fc21fe77e8310c060f61caaff8a",
+        "train_domain_counts": [
+          172782,
+          1743898,
+          89452
+        ],
+        "split_rows": {
+          "train": 2006132,
+          "validation": 250767,
+          "test": 250767
+        }
+      },
+      "graph_source_receipt": {},
+      "candidate_id": "tower_dropout",
+      "lr": 0.001,
+      "config": {
+        "learning_rates": [
+          0.001
+        ],
+        "batch_size": 2048,
+        "max_epochs": 25,
+        "min_epochs": 4,
+        "patience": 5,
+        "shuffle": true,
+        "adam_betas": [
+          0.9,
+          0.999
+        ],
+        "adam_eps": 1e-08,
+        "adam_weight_decay": 1e-06,
+        "embedding_dim": 16,
+        "indicator_dim": 4,
+        "shared_bottom_dim": 14,
+        "expert_dim": 4,
+        "shared_experts": 4,
+        "local_experts": 2,
+        "tower_widths": [
+          40,
+          32,
+          8
+        ],
+        "hard_sparse": true,
+        "temperature": 1.0,
+        "source": {
+          "paper": "https://doi.org/10.1145/3651312",
+          "repository": "https://github.com/EnnengYang/MMFI",
+          "commit": "1bfaf547b032132bea8a6f270e2260ef1954b62b",
+          "files": [
+            "models/mmfi.py",
+            "models/layers.py",
+            "datasets/aliexpress_all.py",
+            "main.py"
+          ]
+        },
+        "tower_dropout": 0.2
+      },
+      "model_module": "experiments.published_models_20261215.recheck.MMFI.model",
+      "routing": "mdmt"
+    },
+    {
+      "seed": 2023,
+      "model": "MMFI",
+      "dataset": "kuairand",
+      "protocol": {
+        "population": "FULLTRAIN_NATURAL80_10_10",
+        "selection": "AUC_SELECTED_V1"
+      },
+      "source_sha256": "c0d73cecb51a67fe52b12cc738d987c90231aab74152170390951d365b93cc24",
+      "recheck_source_sha256": "3a5ee924ba22806dbc63ccfb511206e67e0d5956bd2c61f0dedd94801ee2dc1d",
+      "config_sha256": "9139c920edf9fa9b66a29201f8219a33b0760b1a28a5b129de07253f3a74aea3",
+      "data_identity": {
+        "raw_sha256": "a1872911e49cb9324a89faf84df1dbed2077357496edd760ba0ab7b8f4fc681f",
+        "array_hashes": {
+          "test_x": "6e090d9628c54042208e090fd5bda546577f6d8470725df9cbdff8bc8b96f91b",
+          "test_y": "065a31a7ffe9da9547f0f72086e984c4177803008d7641ae75719a285bb05745",
+          "train_x": "ad562a0708316156dff5734a67fc0512ba1831c48c2436e9dee633c41288fa1a",
+          "train_y": "48a4db0faa150b89fb84634c4326deecef36178993d414916aff3507a7b4d024",
+          "val_x": "27cd0279622a61e8314211e360f4902e3deac0c56ee0886a64bea621be0ab952",
+          "val_y": "550cd056aaf891d63f835c38dea7a4ed580985e33036d577a18404ee531b0b0e"
+        },
+        "split_row_fingerprints": {
+          "train": "d2855a27bbfb88e6e391e6b235b47dc3e5f01c51018cc0324f43c4464ac9c479",
+          "validation": "0e8f49a972a0c102b89329aa3b232b2a92f2b793c33a7459baa1d92a2dbe515d",
+          "test": "6f5c25cfa2e38d8842c0a6c00131e12d2bbeaef89dfbb7d834d6b81736238057"
+        },
+        "split_row_id_hashes": {
+          "train": "e296205c2df6a61dd3108a0eefeec00904616ac07c8ce65253e9e7008c180d20",
+          "validation": "02b8690eb5184db4e4cd60c41f6c5156df4c068b0dbdd03cf368d73f139bc8bd",
+          "test": "05985c4068faf12439837e3b4400ad7715049d5f074a721b380af414f1cfa58e"
+        },
+        "encoder_hash": "58ff742e14eabc33ed001ad6ec2e4f74c6be375ab4b2a68028277b7b9bb3e33a",
+        "scaler_hash": "44136fa355b3678a1146ad16f7e8649e94fb4fc21fe77e8310c060f61caaff8a",
+        "train_domain_counts": [
+          172782,
+          1743898,
+          89452
+        ],
+        "split_rows": {
+          "train": 2006132,
+          "validation": 250767,
+          "test": 250767
+        }
+      },
+      "graph_source_receipt": {},
+      "candidate_id": "tower_dropout",
+      "lr": 0.001,
+      "config": {
+        "learning_rates": [
+          0.001
+        ],
+        "batch_size": 2048,
+        "max_epochs": 25,
+        "min_epochs": 4,
+        "patience": 5,
+        "shuffle": true,
+        "adam_betas": [
+          0.9,
+          0.999
+        ],
+        "adam_eps": 1e-08,
+        "adam_weight_decay": 1e-06,
+        "embedding_dim": 16,
+        "indicator_dim": 4,
+        "shared_bottom_dim": 14,
+        "expert_dim": 4,
+        "shared_experts": 4,
+        "local_experts": 2,
+        "tower_widths": [
+          40,
+          32,
+          8
+        ],
+        "hard_sparse": true,
+        "temperature": 1.0,
+        "source": {
+          "paper": "https://doi.org/10.1145/3651312",
+          "repository": "https://github.com/EnnengYang/MMFI",
+          "commit": "1bfaf547b032132bea8a6f270e2260ef1954b62b",
+          "files": [
+            "models/mmfi.py",
+            "models/layers.py",
+            "datasets/aliexpress_all.py",
+            "main.py"
+          ]
+        },
+        "tower_dropout": 0.2
+      },
+      "model_module": "experiments.published_models_20261215.recheck.MMFI.model",
+      "routing": "mdmt"
+    },
+    {
+      "seed": 2024,
+      "model": "MMFI",
+      "dataset": "kuairand",
+      "protocol": {
+        "population": "FULLTRAIN_NATURAL80_10_10",
+        "selection": "AUC_SELECTED_V1"
+      },
+      "source_sha256": "c0d73cecb51a67fe52b12cc738d987c90231aab74152170390951d365b93cc24",
+      "recheck_source_sha256": "3a5ee924ba22806dbc63ccfb511206e67e0d5956bd2c61f0dedd94801ee2dc1d",
+      "config_sha256": "9139c920edf9fa9b66a29201f8219a33b0760b1a28a5b129de07253f3a74aea3",
+      "data_identity": {
+        "raw_sha256": "a1872911e49cb9324a89faf84df1dbed2077357496edd760ba0ab7b8f4fc681f",
+        "array_hashes": {
+          "test_x": "6e090d9628c54042208e090fd5bda546577f6d8470725df9cbdff8bc8b96f91b",
+          "test_y": "065a31a7ffe9da9547f0f72086e984c4177803008d7641ae75719a285bb05745",
+          "train_x": "ad562a0708316156dff5734a67fc0512ba1831c48c2436e9dee633c41288fa1a",
+          "train_y": "48a4db0faa150b89fb84634c4326deecef36178993d414916aff3507a7b4d024",
+          "val_x": "27cd0279622a61e8314211e360f4902e3deac0c56ee0886a64bea621be0ab952",
+          "val_y": "550cd056aaf891d63f835c38dea7a4ed580985e33036d577a18404ee531b0b0e"
+        },
+        "split_row_fingerprints": {
+          "train": "d2855a27bbfb88e6e391e6b235b47dc3e5f01c51018cc0324f43c4464ac9c479",
+          "validation": "0e8f49a972a0c102b89329aa3b232b2a92f2b793c33a7459baa1d92a2dbe515d",
+          "test": "6f5c25cfa2e38d8842c0a6c00131e12d2bbeaef89dfbb7d834d6b81736238057"
+        },
+        "split_row_id_hashes": {
+          "train": "e296205c2df6a61dd3108a0eefeec00904616ac07c8ce65253e9e7008c180d20",
+          "validation": "02b8690eb5184db4e4cd60c41f6c5156df4c068b0dbdd03cf368d73f139bc8bd",
+          "test": "05985c4068faf12439837e3b4400ad7715049d5f074a721b380af414f1cfa58e"
+        },
+        "encoder_hash": "58ff742e14eabc33ed001ad6ec2e4f74c6be375ab4b2a68028277b7b9bb3e33a",
+        "scaler_hash": "44136fa355b3678a1146ad16f7e8649e94fb4fc21fe77e8310c060f61caaff8a",
+        "train_domain_counts": [
+          172782,
+          1743898,
+          89452
+        ],
+        "split_rows": {
+          "train": 2006132,
+          "validation": 250767,
+          "test": 250767
+        }
+      },
+      "graph_source_receipt": {},
+      "candidate_id": "tower_dropout",
+      "lr": 0.001,
+      "config": {
+        "learning_rates": [
+          0.001
+        ],
+        "batch_size": 2048,
+        "max_epochs": 25,
+        "min_epochs": 4,
+        "patience": 5,
+        "shuffle": true,
+        "adam_betas": [
+          0.9,
+          0.999
+        ],
+        "adam_eps": 1e-08,
+        "adam_weight_decay": 1e-06,
+        "embedding_dim": 16,
+        "indicator_dim": 4,
+        "shared_bottom_dim": 14,
+        "expert_dim": 4,
+        "shared_experts": 4,
+        "local_experts": 2,
+        "tower_widths": [
+          40,
+          32,
+          8
+        ],
+        "hard_sparse": true,
+        "temperature": 1.0,
+        "source": {
+          "paper": "https://doi.org/10.1145/3651312",
+          "repository": "https://github.com/EnnengYang/MMFI",
+          "commit": "1bfaf547b032132bea8a6f270e2260ef1954b62b",
+          "files": [
+            "models/mmfi.py",
+            "models/layers.py",
+            "datasets/aliexpress_all.py",
+            "main.py"
+          ]
+        },
+        "tower_dropout": 0.2
+      },
+      "model_module": "experiments.published_models_20261215.recheck.MMFI.model",
+      "routing": "mdmt"
+    },
+    {
+      "seed": 2025,
+      "model": "MMFI",
+      "dataset": "kuairand",
+      "protocol": {
+        "population": "FULLTRAIN_NATURAL80_10_10",
+        "selection": "AUC_SELECTED_V1"
+      },
+      "source_sha256": "c0d73cecb51a67fe52b12cc738d987c90231aab74152170390951d365b93cc24",
+      "recheck_source_sha256": "3a5ee924ba22806dbc63ccfb511206e67e0d5956bd2c61f0dedd94801ee2dc1d",
+      "config_sha256": "9139c920edf9fa9b66a29201f8219a33b0760b1a28a5b129de07253f3a74aea3",
+      "data_identity": {
+        "raw_sha256": "a1872911e49cb9324a89faf84df1dbed2077357496edd760ba0ab7b8f4fc681f",
+        "array_hashes": {
+          "test_x": "6e090d9628c54042208e090fd5bda546577f6d8470725df9cbdff8bc8b96f91b",
+          "test_y": "065a31a7ffe9da9547f0f72086e984c4177803008d7641ae75719a285bb05745",
+          "train_x": "ad562a0708316156dff5734a67fc0512ba1831c48c2436e9dee633c41288fa1a",
+          "train_y": "48a4db0faa150b89fb84634c4326deecef36178993d414916aff3507a7b4d024",
+          "val_x": "27cd0279622a61e8314211e360f4902e3deac0c56ee0886a64bea621be0ab952",
+          "val_y": "550cd056aaf891d63f835c38dea7a4ed580985e33036d577a18404ee531b0b0e"
+        },
+        "split_row_fingerprints": {
+          "train": "d2855a27bbfb88e6e391e6b235b47dc3e5f01c51018cc0324f43c4464ac9c479",
+          "validation": "0e8f49a972a0c102b89329aa3b232b2a92f2b793c33a7459baa1d92a2dbe515d",
+          "test": "6f5c25cfa2e38d8842c0a6c00131e12d2bbeaef89dfbb7d834d6b81736238057"
+        },
+        "split_row_id_hashes": {
+          "train": "e296205c2df6a61dd3108a0eefeec00904616ac07c8ce65253e9e7008c180d20",
+          "validation": "02b8690eb5184db4e4cd60c41f6c5156df4c068b0dbdd03cf368d73f139bc8bd",
+          "test": "05985c4068faf12439837e3b4400ad7715049d5f074a721b380af414f1cfa58e"
+        },
+        "encoder_hash": "58ff742e14eabc33ed001ad6ec2e4f74c6be375ab4b2a68028277b7b9bb3e33a",
+        "scaler_hash": "44136fa355b3678a1146ad16f7e8649e94fb4fc21fe77e8310c060f61caaff8a",
+        "train_domain_counts": [
+          172782,
+          1743898,
+          89452
+        ],
+        "split_rows": {
+          "train": 2006132,
+          "validation": 250767,
+          "test": 250767
+        }
+      },
+      "graph_source_receipt": {},
+      "candidate_id": "tower_dropout",
+      "lr": 0.001,
+      "config": {
+        "learning_rates": [
+          0.001
+        ],
+        "batch_size": 2048,
+        "max_epochs": 25,
+        "min_epochs": 4,
+        "patience": 5,
+        "shuffle": true,
+        "adam_betas": [
+          0.9,
+          0.999
+        ],
+        "adam_eps": 1e-08,
+        "adam_weight_decay": 1e-06,
+        "embedding_dim": 16,
+        "indicator_dim": 4,
+        "shared_bottom_dim": 14,
+        "expert_dim": 4,
+        "shared_experts": 4,
+        "local_experts": 2,
+        "tower_widths": [
+          40,
+          32,
+          8
+        ],
+        "hard_sparse": true,
+        "temperature": 1.0,
+        "source": {
+          "paper": "https://doi.org/10.1145/3651312",
+          "repository": "https://github.com/EnnengYang/MMFI",
+          "commit": "1bfaf547b032132bea8a6f270e2260ef1954b62b",
+          "files": [
+            "models/mmfi.py",
+            "models/layers.py",
+            "datasets/aliexpress_all.py",
+            "main.py"
+          ]
+        },
+        "tower_dropout": 0.2
+      },
+      "model_module": "experiments.published_models_20261215.recheck.MMFI.model",
+      "routing": "mdmt"
+    },
+    {
+      "seed": 2026,
+      "model": "MMFI",
+      "dataset": "kuairand",
+      "protocol": {
+        "population": "FULLTRAIN_NATURAL80_10_10",
+        "selection": "AUC_SELECTED_V1"
+      },
+      "source_sha256": "c0d73cecb51a67fe52b12cc738d987c90231aab74152170390951d365b93cc24",
+      "recheck_source_sha256": "3a5ee924ba22806dbc63ccfb511206e67e0d5956bd2c61f0dedd94801ee2dc1d",
+      "config_sha256": "9139c920edf9fa9b66a29201f8219a33b0760b1a28a5b129de07253f3a74aea3",
+      "data_identity": {
+        "raw_sha256": "a1872911e49cb9324a89faf84df1dbed2077357496edd760ba0ab7b8f4fc681f",
+        "array_hashes": {
+          "test_x": "6e090d9628c54042208e090fd5bda546577f6d8470725df9cbdff8bc8b96f91b",
+          "test_y": "065a31a7ffe9da9547f0f72086e984c4177803008d7641ae75719a285bb05745",
+          "train_x": "ad562a0708316156dff5734a67fc0512ba1831c48c2436e9dee633c41288fa1a",
+          "train_y": "48a4db0faa150b89fb84634c4326deecef36178993d414916aff3507a7b4d024",
+          "val_x": "27cd0279622a61e8314211e360f4902e3deac0c56ee0886a64bea621be0ab952",
+          "val_y": "550cd056aaf891d63f835c38dea7a4ed580985e33036d577a18404ee531b0b0e"
+        },
+        "split_row_fingerprints": {
+          "train": "d2855a27bbfb88e6e391e6b235b47dc3e5f01c51018cc0324f43c4464ac9c479",
+          "validation": "0e8f49a972a0c102b89329aa3b232b2a92f2b793c33a7459baa1d92a2dbe515d",
+          "test": "6f5c25cfa2e38d8842c0a6c00131e12d2bbeaef89dfbb7d834d6b81736238057"
+        },
+        "split_row_id_hashes": {
+          "train": "e296205c2df6a61dd3108a0eefeec00904616ac07c8ce65253e9e7008c180d20",
+          "validation": "02b8690eb5184db4e4cd60c41f6c5156df4c068b0dbdd03cf368d73f139bc8bd",
+          "test": "05985c4068faf12439837e3b4400ad7715049d5f074a721b380af414f1cfa58e"
+        },
+        "encoder_hash": "58ff742e14eabc33ed001ad6ec2e4f74c6be375ab4b2a68028277b7b9bb3e33a",
+        "scaler_hash": "44136fa355b3678a1146ad16f7e8649e94fb4fc21fe77e8310c060f61caaff8a",
+        "train_domain_counts": [
+          172782,
+          1743898,
+          89452
+        ],
+        "split_rows": {
+          "train": 2006132,
+          "validation": 250767,
+          "test": 250767
+        }
+      },
+      "graph_source_receipt": {},
+      "candidate_id": "tower_dropout",
+      "lr": 0.001,
+      "config": {
+        "learning_rates": [
+          0.001
+        ],
+        "batch_size": 2048,
+        "max_epochs": 25,
+        "min_epochs": 4,
+        "patience": 5,
+        "shuffle": true,
+        "adam_betas": [
+          0.9,
+          0.999
+        ],
+        "adam_eps": 1e-08,
+        "adam_weight_decay": 1e-06,
+        "embedding_dim": 16,
+        "indicator_dim": 4,
+        "shared_bottom_dim": 14,
+        "expert_dim": 4,
+        "shared_experts": 4,
+        "local_experts": 2,
+        "tower_widths": [
+          40,
+          32,
+          8
+        ],
+        "hard_sparse": true,
+        "temperature": 1.0,
+        "source": {
+          "paper": "https://doi.org/10.1145/3651312",
+          "repository": "https://github.com/EnnengYang/MMFI",
+          "commit": "1bfaf547b032132bea8a6f270e2260ef1954b62b",
+          "files": [
+            "models/mmfi.py",
+            "models/layers.py",
+            "datasets/aliexpress_all.py",
+            "main.py"
+          ]
+        },
+        "tower_dropout": 0.2
+      },
+      "model_module": "experiments.published_models_20261215.recheck.MMFI.model",
+      "routing": "mdmt"
+    }
+  ],
+  "validation_only_selection": true,
+  "test_opened": false
+}
