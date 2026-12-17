@@ -1,0 +1,945 @@
+{
+  "model": "MPT-Rec",
+  "dataset": "movielens",
+  "protocol": {
+    "population": "FULLTRAIN_NATURAL80_10_10",
+    "selection": "AUC_SELECTED_V1"
+  },
+  "source_sha256": "3147c0076f592fa3f9d1e2c5cfbbfcaed71552b85b1b6e636e6dd426d9e86a72",
+  "recheck_source_sha256": "f1aee4ef15ce27de0c9e903b9658d2a0900c8008a4de105703b33c752efcfc9f",
+  "config_sha256": "664fde4594a0f12c74d17a5df1540f082ede1105cf3f95dd18420b307060d9fd",
+  "candidate_configs": [
+    {
+      "id": "long-b4000-lr001",
+      "lr": 0.001,
+      "overrides": {
+        "batch_size": 4000,
+        "min_epochs": 15,
+        "max_epochs": 60,
+        "patience": 8,
+        "grl_horizon_epochs": 10
+      },
+      "model_module": "experiments.published_models_20261215.recheck.mpt_rec",
+      "routing": "mtl",
+      "config": {
+        "learning_rates": [
+          0.001
+        ],
+        "batch_size": 4000,
+        "max_epochs": 60,
+        "min_epochs": 15,
+        "patience": 8,
+        "shuffle": false,
+        "adam_betas": [
+          0.9,
+          0.999
+        ],
+        "adam_eps": 1e-08,
+        "adam_weight_decay": 0.0,
+        "embedding_dim": 4,
+        "expert_widths": [
+          128,
+          64
+        ],
+        "tower_widths": [
+          32,
+          32
+        ],
+        "embedding_l2": 0.0001,
+        "linear_l2": 7e-06,
+        "shared_bce_weight": 0.9,
+        "classifier_weight": 0.1,
+        "reassignment_interval": 2,
+        "source": {
+          "paper": "https://doi.org/10.1145/3736403",
+          "repository": "https://github.com/BAI-LAB/MPT-Rec",
+          "commit": "77f7a1c27fea88dd2f9980ee1144057eb85dcf57",
+          "files": [
+            "multitaskrec/model.py",
+            "multitaskrec/train.py",
+            "byterec_main.py"
+          ]
+        },
+        "grl_horizon_epochs": 10
+      }
+    },
+    {
+      "id": "long-b2000-lr001",
+      "lr": 0.001,
+      "overrides": {
+        "batch_size": 2000,
+        "min_epochs": 15,
+        "max_epochs": 60,
+        "patience": 8,
+        "grl_horizon_epochs": 10
+      },
+      "model_module": "experiments.published_models_20261215.recheck.mpt_rec",
+      "routing": "mtl",
+      "config": {
+        "learning_rates": [
+          0.001
+        ],
+        "batch_size": 2000,
+        "max_epochs": 60,
+        "min_epochs": 15,
+        "patience": 8,
+        "shuffle": false,
+        "adam_betas": [
+          0.9,
+          0.999
+        ],
+        "adam_eps": 1e-08,
+        "adam_weight_decay": 0.0,
+        "embedding_dim": 4,
+        "expert_widths": [
+          128,
+          64
+        ],
+        "tower_widths": [
+          32,
+          32
+        ],
+        "embedding_l2": 0.0001,
+        "linear_l2": 7e-06,
+        "shared_bce_weight": 0.9,
+        "classifier_weight": 0.1,
+        "reassignment_interval": 2,
+        "source": {
+          "paper": "https://doi.org/10.1145/3736403",
+          "repository": "https://github.com/BAI-LAB/MPT-Rec",
+          "commit": "77f7a1c27fea88dd2f9980ee1144057eb85dcf57",
+          "files": [
+            "multitaskrec/model.py",
+            "multitaskrec/train.py",
+            "byterec_main.py"
+          ]
+        },
+        "grl_horizon_epochs": 10
+      }
+    },
+    {
+      "id": "long-b4000-lr003",
+      "lr": 0.003,
+      "overrides": {
+        "batch_size": 4000,
+        "min_epochs": 15,
+        "max_epochs": 60,
+        "patience": 8,
+        "grl_horizon_epochs": 10
+      },
+      "model_module": "experiments.published_models_20261215.recheck.mpt_rec",
+      "routing": "mtl",
+      "config": {
+        "learning_rates": [
+          0.003
+        ],
+        "batch_size": 4000,
+        "max_epochs": 60,
+        "min_epochs": 15,
+        "patience": 8,
+        "shuffle": false,
+        "adam_betas": [
+          0.9,
+          0.999
+        ],
+        "adam_eps": 1e-08,
+        "adam_weight_decay": 0.0,
+        "embedding_dim": 4,
+        "expert_widths": [
+          128,
+          64
+        ],
+        "tower_widths": [
+          32,
+          32
+        ],
+        "embedding_l2": 0.0001,
+        "linear_l2": 7e-06,
+        "shared_bce_weight": 0.9,
+        "classifier_weight": 0.1,
+        "reassignment_interval": 2,
+        "source": {
+          "paper": "https://doi.org/10.1145/3736403",
+          "repository": "https://github.com/BAI-LAB/MPT-Rec",
+          "commit": "77f7a1c27fea88dd2f9980ee1144057eb85dcf57",
+          "files": [
+            "multitaskrec/model.py",
+            "multitaskrec/train.py",
+            "byterec_main.py"
+          ]
+        },
+        "grl_horizon_epochs": 10
+      }
+    }
+  ],
+  "data_identity": {
+    "raw_sha256": "f060ecb8fb7745f1e24998837ca5a1ec3e18b610f288e73549c0203a9822b5e4",
+    "array_hashes": {
+      "test_x": "2fef4db06b4f2ea2fc24c1ff0a1d9ee0b69efafe150bbbd66d62832e1bf0b438",
+      "test_y": "9f6031971626fb097b1cdd9841330a669e5448e1f1fabd3bc5deec9ef299d3cd",
+      "train_x": "d2919282eba0e16475546a0ca7cb03c4dd859f530ca78bbf5a31a590b1c36cb1",
+      "train_y": "ad22072413d8a2f39325291b7154ab808195f574090a2156879331d71ab22094",
+      "val_x": "c677ffb04ca7a0fc03d4152e500c87216c4da37b87b153ad6488528c38b02779",
+      "val_y": "b310bae9a55dcf37fe77afd9aeb55fa445f767120439cd9901d9b06011ce2cd1"
+    },
+    "split_row_fingerprints": {
+      "train": "3524e8f34c5ad86cae8ea298e95454e5d64c75f378ee9e03259e46f0ec93f154",
+      "validation": "c2910f696310bbffaed6b3e921a5c54f26be9135f9052abdffb208195b60b2e6",
+      "test": "c29ac98bc6cba18d459fe2c91e2b9252091908e05d9e11f369c31d3a220144e7"
+    },
+    "split_row_id_hashes": {
+      "train": "a58f8ea1c284adad7bde05e3811c4055ba85db95613523048f613a220f93bcfe",
+      "validation": "3cf4c7b1d5dab7ef3ef8d6783faecde7f580337bcdbe4e9c3af37fe1813bbea4",
+      "test": "b9ff6de1e3a6f0f601d6843f1be66d40ee292681e3a91688c87ad3b818382ddf"
+    },
+    "encoder_hash": "05ab58ef6b9baf0589a3a476789006d8cc1b5c10eba53f1934c0c42d755f9e6b",
+    "scaler_hash": "b73c4a08a40b2059f892c72edc6f659baf2acdd430b6ca1a50068bcd0dde1c1e",
+    "train_domain_counts": [
+      155949,
+      318599,
+      325619
+    ],
+    "split_rows": {
+      "train": 800167,
+      "validation": 100021,
+      "test": 100021
+    }
+  },
+  "graph_source_receipt": {},
+  "status": "FROZEN",
+  "selection_seed": 2022,
+  "selected_id": "long-b4000-lr003",
+  "selected_lr": 0.003,
+  "selection_rule": "strict maximum validation macro AUC, candidate order wins exact tie",
+  "candidate_selection": [
+    {
+      "id": "long-b4000-lr001",
+      "lr": 0.001,
+      "best_epoch": 43,
+      "validation": {
+        "d0t0_auc": 0.7373590503423937,
+        "d0t0_logloss": 0.6128256194974383,
+        "d0t0_count": 27111,
+        "d0t0_positive": 14634,
+        "d0t1_auc": 0.7388032907321322,
+        "d0t1_logloss": 0.4665563460217908,
+        "d0t1_count": 27111,
+        "d0t1_positive": 5781,
+        "d1t0_auc": 0.7442558085992875,
+        "d1t0_logloss": 0.5980335764548689,
+        "d1t0_count": 35523,
+        "d1t0_positive": 21027,
+        "d1t1_auc": 0.7448005248890771,
+        "d1t1_logloss": 0.4968016905275917,
+        "d1t1_count": 35523,
+        "d1t1_positive": 8541,
+        "d2t0_auc": 0.7445253398730525,
+        "d2t0_logloss": 0.6158199018178848,
+        "d2t0_count": 37387,
+        "d2t0_positive": 22148,
+        "d2t1_auc": 0.7454529851133547,
+        "d2t1_logloss": 0.494354946971795,
+        "d2t1_count": 37387,
+        "d2t1_positive": 8889,
+        "macro_auc": 0.7425328332582163,
+        "sample_weighted_cell_auc": 0.7429530048672052,
+        "domain0_macro_auc": 0.738081170537263,
+        "domain1_macro_auc": 0.7445281667441823,
+        "domain2_macro_auc": 0.7449891624932036,
+        "task0_macro_auc": 0.7420467329382445,
+        "task1_macro_auc": 0.7430189335781879,
+        "macro_logloss": 0.5473986802152283,
+        "sample_weighted_cell_logloss": 0.5481902036967713,
+        "domain0_macro_logloss": 0.5396909827596146,
+        "domain1_macro_logloss": 0.5474176334912303,
+        "domain2_macro_logloss": 0.5550874243948399,
+        "task0_macro_logloss": 0.608893032590064,
+        "task1_macro_logloss": 0.4859043278403925,
+        "task0_pooled_auc": 0.7300225112309211,
+        "task0_pooled_logloss": 0.6086913825683269,
+        "task1_pooled_auc": 0.7348202214413432,
+        "task1_pooled_logloss": 0.4876890248252159,
+        "pooled_task_mean_auc": 0.7324213663361321,
+        "pooled_logloss": 0.5481902036967713,
+        "worst_cell_auc": 0.7373590503423937,
+        "d0t0_negative": 12477,
+        "d0t1_negative": 21330,
+        "d1t0_negative": 14496,
+        "d1t1_negative": 26982,
+        "d2t0_negative": 15239,
+        "d2t1_negative": 28498,
+        "d0t0_positive_rate": 0.5397809007413965,
+        "d0t1_positive_rate": 0.21323448046918225,
+        "d1t0_positive_rate": 0.5919263575711511,
+        "d1t1_positive_rate": 0.24043577400557387,
+        "d2t0_positive_rate": 0.5923984272608126,
+        "d2t1_positive_rate": 0.23775643940407093
+      }
+    },
+    {
+      "id": "long-b2000-lr001",
+      "lr": 0.001,
+      "best_epoch": 32,
+      "validation": {
+        "d0t0_auc": 0.745188605007794,
+        "d0t0_logloss": 0.5946568116136084,
+        "d0t0_count": 27111,
+        "d0t0_positive": 14634,
+        "d0t1_auc": 0.7576668780872207,
+        "d0t1_logloss": 0.44723251269454384,
+        "d0t1_count": 27111,
+        "d0t1_positive": 5781,
+        "d1t0_auc": 0.741450533784955,
+        "d1t0_logloss": 0.6114069719244231,
+        "d1t0_count": 35523,
+        "d1t0_positive": 21027,
+        "d1t1_auc": 0.7419757677372343,
+        "d1t1_logloss": 0.5260518176729373,
+        "d1t1_count": 35523,
+        "d1t1_positive": 8541,
+        "d2t0_auc": 0.7491088219758002,
+        "d2t0_logloss": 0.5789284032406593,
+        "d2t0_count": 37387,
+        "d2t0_positive": 22148,
+        "d2t1_auc": 0.7440368540940294,
+        "d2t1_logloss": 0.4847615469297975,
+        "d2t1_count": 37387,
+        "d2t1_positive": 8889,
+        "macro_auc": 0.746571243447839,
+        "sample_weighted_cell_auc": 0.7461628303175553,
+        "domain0_macro_auc": 0.7514277415475074,
+        "domain1_macro_auc": 0.7417131507610946,
+        "domain2_macro_auc": 0.7465728380349148,
+        "task0_macro_auc": 0.7452493202561831,
+        "task1_macro_auc": 0.7478931666394949,
+        "macro_logloss": 0.5405063440126616,
+        "sample_weighted_cell_logloss": 0.5419901131822729,
+        "domain0_macro_logloss": 0.5209446621540761,
+        "domain1_macro_logloss": 0.5687293947986802,
+        "domain2_macro_logloss": 0.5318449750852284,
+        "task0_macro_logloss": 0.5949973955928969,
+        "task1_macro_logloss": 0.4860152924324262,
+        "task0_pooled_auc": 0.7411345213771239,
+        "task0_pooled_logloss": 0.5947265763718255,
+        "task1_pooled_auc": 0.739998773079025,
+        "task1_pooled_logloss": 0.4892536499927202,
+        "pooled_task_mean_auc": 0.7405666472280744,
+        "pooled_logloss": 0.5419901131822729,
+        "worst_cell_auc": 0.741450533784955,
+        "d0t0_negative": 12477,
+        "d0t1_negative": 21330,
+        "d1t0_negative": 14496,
+        "d1t1_negative": 26982,
+        "d2t0_negative": 15239,
+        "d2t1_negative": 28498,
+        "d0t0_positive_rate": 0.5397809007413965,
+        "d0t1_positive_rate": 0.21323448046918225,
+        "d1t0_positive_rate": 0.5919263575711511,
+        "d1t1_positive_rate": 0.24043577400557387,
+        "d2t0_positive_rate": 0.5923984272608126,
+        "d2t1_positive_rate": 0.23775643940407093
+      }
+    },
+    {
+      "id": "long-b4000-lr003",
+      "lr": 0.003,
+      "best_epoch": 27,
+      "validation": {
+        "d0t0_auc": 0.7452172212807058,
+        "d0t0_logloss": 0.5973110536990901,
+        "d0t0_count": 27111,
+        "d0t0_positive": 14634,
+        "d0t1_auc": 0.7547452804030989,
+        "d0t1_logloss": 0.4547129654369685,
+        "d0t1_count": 27111,
+        "d0t1_positive": 5781,
+        "d1t0_auc": 0.7440883487497574,
+        "d1t0_logloss": 0.5974208278810298,
+        "d1t0_count": 35523,
+        "d1t0_positive": 21027,
+        "d1t1_auc": 0.7440156694332234,
+        "d1t1_logloss": 0.5004039778454092,
+        "d1t1_count": 35523,
+        "d1t1_positive": 8541,
+        "d2t0_auc": 0.7487412335769619,
+        "d2t0_logloss": 0.5806339751969267,
+        "d2t0_count": 37387,
+        "d2t0_positive": 22148,
+        "d2t1_auc": 0.7447983907798177,
+        "d2t1_logloss": 0.482993342672787,
+        "d2t1_count": 37387,
+        "d2t1_positive": 8889,
+        "macro_auc": 0.7469343573705941,
+        "sample_weighted_cell_auc": 0.7466750400260473,
+        "domain0_macro_auc": 0.7499812508419024,
+        "domain1_macro_auc": 0.7440520090914904,
+        "domain2_macro_auc": 0.7467698121783898,
+        "task0_macro_auc": 0.7460156012024749,
+        "task1_macro_auc": 0.7478531135387133,
+        "macro_logloss": 0.5355793571220352,
+        "sample_weighted_cell_logloss": 0.5363138155477998,
+        "domain0_macro_logloss": 0.5260120095680293,
+        "domain1_macro_logloss": 0.5489124028632195,
+        "domain2_macro_logloss": 0.5318136589348569,
+        "task0_macro_logloss": 0.5917886189256822,
+        "task1_macro_logloss": 0.4793700953183882,
+        "task0_pooled_auc": 0.7414784167450256,
+        "task0_pooled_logloss": 0.5911162903424416,
+        "task1_pooled_auc": 0.7405443571952973,
+        "task1_pooled_logloss": 0.48151134075315805,
+        "pooled_task_mean_auc": 0.7410113869701614,
+        "pooled_logloss": 0.5363138155477998,
+        "worst_cell_auc": 0.7440156694332234,
+        "d0t0_negative": 12477,
+        "d0t1_negative": 21330,
+        "d1t0_negative": 14496,
+        "d1t1_negative": 26982,
+        "d2t0_negative": 15239,
+        "d2t1_negative": 28498,
+        "d0t0_positive_rate": 0.5397809007413965,
+        "d0t1_positive_rate": 0.21323448046918225,
+        "d1t0_positive_rate": 0.5919263575711511,
+        "d1t1_positive_rate": 0.24043577400557387,
+        "d2t0_positive_rate": 0.5923984272608126,
+        "d2t1_positive_rate": 0.23775643940407093
+      }
+    }
+  ],
+  "promoted_selection": {
+    "candidate_id": "long-b4000-lr003",
+    "epoch": 27,
+    "validation": {
+      "d0t0_auc": 0.7452172212807058,
+      "d0t0_logloss": 0.5973110536990901,
+      "d0t0_count": 27111,
+      "d0t0_positive": 14634,
+      "d0t1_auc": 0.7547452804030989,
+      "d0t1_logloss": 0.4547129654369685,
+      "d0t1_count": 27111,
+      "d0t1_positive": 5781,
+      "d1t0_auc": 0.7440883487497574,
+      "d1t0_logloss": 0.5974208278810298,
+      "d1t0_count": 35523,
+      "d1t0_positive": 21027,
+      "d1t1_auc": 0.7440156694332234,
+      "d1t1_logloss": 0.5004039778454092,
+      "d1t1_count": 35523,
+      "d1t1_positive": 8541,
+      "d2t0_auc": 0.7487412335769619,
+      "d2t0_logloss": 0.5806339751969267,
+      "d2t0_count": 37387,
+      "d2t0_positive": 22148,
+      "d2t1_auc": 0.7447983907798177,
+      "d2t1_logloss": 0.482993342672787,
+      "d2t1_count": 37387,
+      "d2t1_positive": 8889,
+      "macro_auc": 0.7469343573705941,
+      "sample_weighted_cell_auc": 0.7466750400260473,
+      "domain0_macro_auc": 0.7499812508419024,
+      "domain1_macro_auc": 0.7440520090914904,
+      "domain2_macro_auc": 0.7467698121783898,
+      "task0_macro_auc": 0.7460156012024749,
+      "task1_macro_auc": 0.7478531135387133,
+      "macro_logloss": 0.5355793571220352,
+      "sample_weighted_cell_logloss": 0.5363138155477998,
+      "domain0_macro_logloss": 0.5260120095680293,
+      "domain1_macro_logloss": 0.5489124028632195,
+      "domain2_macro_logloss": 0.5318136589348569,
+      "task0_macro_logloss": 0.5917886189256822,
+      "task1_macro_logloss": 0.4793700953183882,
+      "task0_pooled_auc": 0.7414784167450256,
+      "task0_pooled_logloss": 0.5911162903424416,
+      "task1_pooled_auc": 0.7405443571952973,
+      "task1_pooled_logloss": 0.48151134075315805,
+      "pooled_task_mean_auc": 0.7410113869701614,
+      "pooled_logloss": 0.5363138155477998,
+      "worst_cell_auc": 0.7440156694332234,
+      "d0t0_negative": 12477,
+      "d0t1_negative": 21330,
+      "d1t0_negative": 14496,
+      "d1t1_negative": 26982,
+      "d2t0_negative": 15239,
+      "d2t1_negative": 28498,
+      "d0t0_positive_rate": 0.5397809007413965,
+      "d0t1_positive_rate": 0.21323448046918225,
+      "d1t0_positive_rate": 0.5919263575711511,
+      "d1t1_positive_rate": 0.24043577400557387,
+      "d2t0_positive_rate": 0.5923984272608126,
+      "d2t1_positive_rate": 0.23775643940407093
+    },
+    "optimizer_steps": [
+      1053,
+      2160,
+      2214
+    ],
+    "state_sha256": [
+      "6851eab94df2e4b8a54415bccf8c14b9ee1effc292462c2a3be924663b3a9745",
+      "ed50ef88b457228a298c9007b2ce8d8e522b515ddf5814604572d74456c11390",
+      "e7fd01d93c78151bb41f4490249e428e7b2a849ec2e9c37f804d031e7291d8a8"
+    ],
+    "member_graph_cache_keys": [
+      null,
+      null,
+      null
+    ]
+  },
+  "matrix": [
+    {
+      "seed": 2022,
+      "model": "MPT-Rec",
+      "dataset": "movielens",
+      "protocol": {
+        "population": "FULLTRAIN_NATURAL80_10_10",
+        "selection": "AUC_SELECTED_V1"
+      },
+      "source_sha256": "3147c0076f592fa3f9d1e2c5cfbbfcaed71552b85b1b6e636e6dd426d9e86a72",
+      "recheck_source_sha256": "f1aee4ef15ce27de0c9e903b9658d2a0900c8008a4de105703b33c752efcfc9f",
+      "config_sha256": "664fde4594a0f12c74d17a5df1540f082ede1105cf3f95dd18420b307060d9fd",
+      "data_identity": {
+        "raw_sha256": "f060ecb8fb7745f1e24998837ca5a1ec3e18b610f288e73549c0203a9822b5e4",
+        "array_hashes": {
+          "test_x": "2fef4db06b4f2ea2fc24c1ff0a1d9ee0b69efafe150bbbd66d62832e1bf0b438",
+          "test_y": "9f6031971626fb097b1cdd9841330a669e5448e1f1fabd3bc5deec9ef299d3cd",
+          "train_x": "d2919282eba0e16475546a0ca7cb03c4dd859f530ca78bbf5a31a590b1c36cb1",
+          "train_y": "ad22072413d8a2f39325291b7154ab808195f574090a2156879331d71ab22094",
+          "val_x": "c677ffb04ca7a0fc03d4152e500c87216c4da37b87b153ad6488528c38b02779",
+          "val_y": "b310bae9a55dcf37fe77afd9aeb55fa445f767120439cd9901d9b06011ce2cd1"
+        },
+        "split_row_fingerprints": {
+          "train": "3524e8f34c5ad86cae8ea298e95454e5d64c75f378ee9e03259e46f0ec93f154",
+          "validation": "c2910f696310bbffaed6b3e921a5c54f26be9135f9052abdffb208195b60b2e6",
+          "test": "c29ac98bc6cba18d459fe2c91e2b9252091908e05d9e11f369c31d3a220144e7"
+        },
+        "split_row_id_hashes": {
+          "train": "a58f8ea1c284adad7bde05e3811c4055ba85db95613523048f613a220f93bcfe",
+          "validation": "3cf4c7b1d5dab7ef3ef8d6783faecde7f580337bcdbe4e9c3af37fe1813bbea4",
+          "test": "b9ff6de1e3a6f0f601d6843f1be66d40ee292681e3a91688c87ad3b818382ddf"
+        },
+        "encoder_hash": "05ab58ef6b9baf0589a3a476789006d8cc1b5c10eba53f1934c0c42d755f9e6b",
+        "scaler_hash": "b73c4a08a40b2059f892c72edc6f659baf2acdd430b6ca1a50068bcd0dde1c1e",
+        "train_domain_counts": [
+          155949,
+          318599,
+          325619
+        ],
+        "split_rows": {
+          "train": 800167,
+          "validation": 100021,
+          "test": 100021
+        }
+      },
+      "graph_source_receipt": {},
+      "candidate_id": "long-b4000-lr003",
+      "lr": 0.003,
+      "config": {
+        "learning_rates": [
+          0.003
+        ],
+        "batch_size": 4000,
+        "max_epochs": 60,
+        "min_epochs": 15,
+        "patience": 8,
+        "shuffle": false,
+        "adam_betas": [
+          0.9,
+          0.999
+        ],
+        "adam_eps": 1e-08,
+        "adam_weight_decay": 0.0,
+        "embedding_dim": 4,
+        "expert_widths": [
+          128,
+          64
+        ],
+        "tower_widths": [
+          32,
+          32
+        ],
+        "embedding_l2": 0.0001,
+        "linear_l2": 7e-06,
+        "shared_bce_weight": 0.9,
+        "classifier_weight": 0.1,
+        "reassignment_interval": 2,
+        "source": {
+          "paper": "https://doi.org/10.1145/3736403",
+          "repository": "https://github.com/BAI-LAB/MPT-Rec",
+          "commit": "77f7a1c27fea88dd2f9980ee1144057eb85dcf57",
+          "files": [
+            "multitaskrec/model.py",
+            "multitaskrec/train.py",
+            "byterec_main.py"
+          ]
+        },
+        "grl_horizon_epochs": 10
+      },
+      "model_module": "experiments.published_models_20261215.recheck.mpt_rec",
+      "routing": "mtl"
+    },
+    {
+      "seed": 2023,
+      "model": "MPT-Rec",
+      "dataset": "movielens",
+      "protocol": {
+        "population": "FULLTRAIN_NATURAL80_10_10",
+        "selection": "AUC_SELECTED_V1"
+      },
+      "source_sha256": "3147c0076f592fa3f9d1e2c5cfbbfcaed71552b85b1b6e636e6dd426d9e86a72",
+      "recheck_source_sha256": "f1aee4ef15ce27de0c9e903b9658d2a0900c8008a4de105703b33c752efcfc9f",
+      "config_sha256": "664fde4594a0f12c74d17a5df1540f082ede1105cf3f95dd18420b307060d9fd",
+      "data_identity": {
+        "raw_sha256": "f060ecb8fb7745f1e24998837ca5a1ec3e18b610f288e73549c0203a9822b5e4",
+        "array_hashes": {
+          "test_x": "2fef4db06b4f2ea2fc24c1ff0a1d9ee0b69efafe150bbbd66d62832e1bf0b438",
+          "test_y": "9f6031971626fb097b1cdd9841330a669e5448e1f1fabd3bc5deec9ef299d3cd",
+          "train_x": "d2919282eba0e16475546a0ca7cb03c4dd859f530ca78bbf5a31a590b1c36cb1",
+          "train_y": "ad22072413d8a2f39325291b7154ab808195f574090a2156879331d71ab22094",
+          "val_x": "c677ffb04ca7a0fc03d4152e500c87216c4da37b87b153ad6488528c38b02779",
+          "val_y": "b310bae9a55dcf37fe77afd9aeb55fa445f767120439cd9901d9b06011ce2cd1"
+        },
+        "split_row_fingerprints": {
+          "train": "3524e8f34c5ad86cae8ea298e95454e5d64c75f378ee9e03259e46f0ec93f154",
+          "validation": "c2910f696310bbffaed6b3e921a5c54f26be9135f9052abdffb208195b60b2e6",
+          "test": "c29ac98bc6cba18d459fe2c91e2b9252091908e05d9e11f369c31d3a220144e7"
+        },
+        "split_row_id_hashes": {
+          "train": "a58f8ea1c284adad7bde05e3811c4055ba85db95613523048f613a220f93bcfe",
+          "validation": "3cf4c7b1d5dab7ef3ef8d6783faecde7f580337bcdbe4e9c3af37fe1813bbea4",
+          "test": "b9ff6de1e3a6f0f601d6843f1be66d40ee292681e3a91688c87ad3b818382ddf"
+        },
+        "encoder_hash": "05ab58ef6b9baf0589a3a476789006d8cc1b5c10eba53f1934c0c42d755f9e6b",
+        "scaler_hash": "b73c4a08a40b2059f892c72edc6f659baf2acdd430b6ca1a50068bcd0dde1c1e",
+        "train_domain_counts": [
+          155949,
+          318599,
+          325619
+        ],
+        "split_rows": {
+          "train": 800167,
+          "validation": 100021,
+          "test": 100021
+        }
+      },
+      "graph_source_receipt": {},
+      "candidate_id": "long-b4000-lr003",
+      "lr": 0.003,
+      "config": {
+        "learning_rates": [
+          0.003
+        ],
+        "batch_size": 4000,
+        "max_epochs": 60,
+        "min_epochs": 15,
+        "patience": 8,
+        "shuffle": false,
+        "adam_betas": [
+          0.9,
+          0.999
+        ],
+        "adam_eps": 1e-08,
+        "adam_weight_decay": 0.0,
+        "embedding_dim": 4,
+        "expert_widths": [
+          128,
+          64
+        ],
+        "tower_widths": [
+          32,
+          32
+        ],
+        "embedding_l2": 0.0001,
+        "linear_l2": 7e-06,
+        "shared_bce_weight": 0.9,
+        "classifier_weight": 0.1,
+        "reassignment_interval": 2,
+        "source": {
+          "paper": "https://doi.org/10.1145/3736403",
+          "repository": "https://github.com/BAI-LAB/MPT-Rec",
+          "commit": "77f7a1c27fea88dd2f9980ee1144057eb85dcf57",
+          "files": [
+            "multitaskrec/model.py",
+            "multitaskrec/train.py",
+            "byterec_main.py"
+          ]
+        },
+        "grl_horizon_epochs": 10
+      },
+      "model_module": "experiments.published_models_20261215.recheck.mpt_rec",
+      "routing": "mtl"
+    },
+    {
+      "seed": 2024,
+      "model": "MPT-Rec",
+      "dataset": "movielens",
+      "protocol": {
+        "population": "FULLTRAIN_NATURAL80_10_10",
+        "selection": "AUC_SELECTED_V1"
+      },
+      "source_sha256": "3147c0076f592fa3f9d1e2c5cfbbfcaed71552b85b1b6e636e6dd426d9e86a72",
+      "recheck_source_sha256": "f1aee4ef15ce27de0c9e903b9658d2a0900c8008a4de105703b33c752efcfc9f",
+      "config_sha256": "664fde4594a0f12c74d17a5df1540f082ede1105cf3f95dd18420b307060d9fd",
+      "data_identity": {
+        "raw_sha256": "f060ecb8fb7745f1e24998837ca5a1ec3e18b610f288e73549c0203a9822b5e4",
+        "array_hashes": {
+          "test_x": "2fef4db06b4f2ea2fc24c1ff0a1d9ee0b69efafe150bbbd66d62832e1bf0b438",
+          "test_y": "9f6031971626fb097b1cdd9841330a669e5448e1f1fabd3bc5deec9ef299d3cd",
+          "train_x": "d2919282eba0e16475546a0ca7cb03c4dd859f530ca78bbf5a31a590b1c36cb1",
+          "train_y": "ad22072413d8a2f39325291b7154ab808195f574090a2156879331d71ab22094",
+          "val_x": "c677ffb04ca7a0fc03d4152e500c87216c4da37b87b153ad6488528c38b02779",
+          "val_y": "b310bae9a55dcf37fe77afd9aeb55fa445f767120439cd9901d9b06011ce2cd1"
+        },
+        "split_row_fingerprints": {
+          "train": "3524e8f34c5ad86cae8ea298e95454e5d64c75f378ee9e03259e46f0ec93f154",
+          "validation": "c2910f696310bbffaed6b3e921a5c54f26be9135f9052abdffb208195b60b2e6",
+          "test": "c29ac98bc6cba18d459fe2c91e2b9252091908e05d9e11f369c31d3a220144e7"
+        },
+        "split_row_id_hashes": {
+          "train": "a58f8ea1c284adad7bde05e3811c4055ba85db95613523048f613a220f93bcfe",
+          "validation": "3cf4c7b1d5dab7ef3ef8d6783faecde7f580337bcdbe4e9c3af37fe1813bbea4",
+          "test": "b9ff6de1e3a6f0f601d6843f1be66d40ee292681e3a91688c87ad3b818382ddf"
+        },
+        "encoder_hash": "05ab58ef6b9baf0589a3a476789006d8cc1b5c10eba53f1934c0c42d755f9e6b",
+        "scaler_hash": "b73c4a08a40b2059f892c72edc6f659baf2acdd430b6ca1a50068bcd0dde1c1e",
+        "train_domain_counts": [
+          155949,
+          318599,
+          325619
+        ],
+        "split_rows": {
+          "train": 800167,
+          "validation": 100021,
+          "test": 100021
+        }
+      },
+      "graph_source_receipt": {},
+      "candidate_id": "long-b4000-lr003",
+      "lr": 0.003,
+      "config": {
+        "learning_rates": [
+          0.003
+        ],
+        "batch_size": 4000,
+        "max_epochs": 60,
+        "min_epochs": 15,
+        "patience": 8,
+        "shuffle": false,
+        "adam_betas": [
+          0.9,
+          0.999
+        ],
+        "adam_eps": 1e-08,
+        "adam_weight_decay": 0.0,
+        "embedding_dim": 4,
+        "expert_widths": [
+          128,
+          64
+        ],
+        "tower_widths": [
+          32,
+          32
+        ],
+        "embedding_l2": 0.0001,
+        "linear_l2": 7e-06,
+        "shared_bce_weight": 0.9,
+        "classifier_weight": 0.1,
+        "reassignment_interval": 2,
+        "source": {
+          "paper": "https://doi.org/10.1145/3736403",
+          "repository": "https://github.com/BAI-LAB/MPT-Rec",
+          "commit": "77f7a1c27fea88dd2f9980ee1144057eb85dcf57",
+          "files": [
+            "multitaskrec/model.py",
+            "multitaskrec/train.py",
+            "byterec_main.py"
+          ]
+        },
+        "grl_horizon_epochs": 10
+      },
+      "model_module": "experiments.published_models_20261215.recheck.mpt_rec",
+      "routing": "mtl"
+    },
+    {
+      "seed": 2025,
+      "model": "MPT-Rec",
+      "dataset": "movielens",
+      "protocol": {
+        "population": "FULLTRAIN_NATURAL80_10_10",
+        "selection": "AUC_SELECTED_V1"
+      },
+      "source_sha256": "3147c0076f592fa3f9d1e2c5cfbbfcaed71552b85b1b6e636e6dd426d9e86a72",
+      "recheck_source_sha256": "f1aee4ef15ce27de0c9e903b9658d2a0900c8008a4de105703b33c752efcfc9f",
+      "config_sha256": "664fde4594a0f12c74d17a5df1540f082ede1105cf3f95dd18420b307060d9fd",
+      "data_identity": {
+        "raw_sha256": "f060ecb8fb7745f1e24998837ca5a1ec3e18b610f288e73549c0203a9822b5e4",
+        "array_hashes": {
+          "test_x": "2fef4db06b4f2ea2fc24c1ff0a1d9ee0b69efafe150bbbd66d62832e1bf0b438",
+          "test_y": "9f6031971626fb097b1cdd9841330a669e5448e1f1fabd3bc5deec9ef299d3cd",
+          "train_x": "d2919282eba0e16475546a0ca7cb03c4dd859f530ca78bbf5a31a590b1c36cb1",
+          "train_y": "ad22072413d8a2f39325291b7154ab808195f574090a2156879331d71ab22094",
+          "val_x": "c677ffb04ca7a0fc03d4152e500c87216c4da37b87b153ad6488528c38b02779",
+          "val_y": "b310bae9a55dcf37fe77afd9aeb55fa445f767120439cd9901d9b06011ce2cd1"
+        },
+        "split_row_fingerprints": {
+          "train": "3524e8f34c5ad86cae8ea298e95454e5d64c75f378ee9e03259e46f0ec93f154",
+          "validation": "c2910f696310bbffaed6b3e921a5c54f26be9135f9052abdffb208195b60b2e6",
+          "test": "c29ac98bc6cba18d459fe2c91e2b9252091908e05d9e11f369c31d3a220144e7"
+        },
+        "split_row_id_hashes": {
+          "train": "a58f8ea1c284adad7bde05e3811c4055ba85db95613523048f613a220f93bcfe",
+          "validation": "3cf4c7b1d5dab7ef3ef8d6783faecde7f580337bcdbe4e9c3af37fe1813bbea4",
+          "test": "b9ff6de1e3a6f0f601d6843f1be66d40ee292681e3a91688c87ad3b818382ddf"
+        },
+        "encoder_hash": "05ab58ef6b9baf0589a3a476789006d8cc1b5c10eba53f1934c0c42d755f9e6b",
+        "scaler_hash": "b73c4a08a40b2059f892c72edc6f659baf2acdd430b6ca1a50068bcd0dde1c1e",
+        "train_domain_counts": [
+          155949,
+          318599,
+          325619
+        ],
+        "split_rows": {
+          "train": 800167,
+          "validation": 100021,
+          "test": 100021
+        }
+      },
+      "graph_source_receipt": {},
+      "candidate_id": "long-b4000-lr003",
+      "lr": 0.003,
+      "config": {
+        "learning_rates": [
+          0.003
+        ],
+        "batch_size": 4000,
+        "max_epochs": 60,
+        "min_epochs": 15,
+        "patience": 8,
+        "shuffle": false,
+        "adam_betas": [
+          0.9,
+          0.999
+        ],
+        "adam_eps": 1e-08,
+        "adam_weight_decay": 0.0,
+        "embedding_dim": 4,
+        "expert_widths": [
+          128,
+          64
+        ],
+        "tower_widths": [
+          32,
+          32
+        ],
+        "embedding_l2": 0.0001,
+        "linear_l2": 7e-06,
+        "shared_bce_weight": 0.9,
+        "classifier_weight": 0.1,
+        "reassignment_interval": 2,
+        "source": {
+          "paper": "https://doi.org/10.1145/3736403",
+          "repository": "https://github.com/BAI-LAB/MPT-Rec",
+          "commit": "77f7a1c27fea88dd2f9980ee1144057eb85dcf57",
+          "files": [
+            "multitaskrec/model.py",
+            "multitaskrec/train.py",
+            "byterec_main.py"
+          ]
+        },
+        "grl_horizon_epochs": 10
+      },
+      "model_module": "experiments.published_models_20261215.recheck.mpt_rec",
+      "routing": "mtl"
+    },
+    {
+      "seed": 2026,
+      "model": "MPT-Rec",
+      "dataset": "movielens",
+      "protocol": {
+        "population": "FULLTRAIN_NATURAL80_10_10",
+        "selection": "AUC_SELECTED_V1"
+      },
+      "source_sha256": "3147c0076f592fa3f9d1e2c5cfbbfcaed71552b85b1b6e636e6dd426d9e86a72",
+      "recheck_source_sha256": "f1aee4ef15ce27de0c9e903b9658d2a0900c8008a4de105703b33c752efcfc9f",
+      "config_sha256": "664fde4594a0f12c74d17a5df1540f082ede1105cf3f95dd18420b307060d9fd",
+      "data_identity": {
+        "raw_sha256": "f060ecb8fb7745f1e24998837ca5a1ec3e18b610f288e73549c0203a9822b5e4",
+        "array_hashes": {
+          "test_x": "2fef4db06b4f2ea2fc24c1ff0a1d9ee0b69efafe150bbbd66d62832e1bf0b438",
+          "test_y": "9f6031971626fb097b1cdd9841330a669e5448e1f1fabd3bc5deec9ef299d3cd",
+          "train_x": "d2919282eba0e16475546a0ca7cb03c4dd859f530ca78bbf5a31a590b1c36cb1",
+          "train_y": "ad22072413d8a2f39325291b7154ab808195f574090a2156879331d71ab22094",
+          "val_x": "c677ffb04ca7a0fc03d4152e500c87216c4da37b87b153ad6488528c38b02779",
+          "val_y": "b310bae9a55dcf37fe77afd9aeb55fa445f767120439cd9901d9b06011ce2cd1"
+        },
+        "split_row_fingerprints": {
+          "train": "3524e8f34c5ad86cae8ea298e95454e5d64c75f378ee9e03259e46f0ec93f154",
+          "validation": "c2910f696310bbffaed6b3e921a5c54f26be9135f9052abdffb208195b60b2e6",
+          "test": "c29ac98bc6cba18d459fe2c91e2b9252091908e05d9e11f369c31d3a220144e7"
+        },
+        "split_row_id_hashes": {
+          "train": "a58f8ea1c284adad7bde05e3811c4055ba85db95613523048f613a220f93bcfe",
+          "validation": "3cf4c7b1d5dab7ef3ef8d6783faecde7f580337bcdbe4e9c3af37fe1813bbea4",
+          "test": "b9ff6de1e3a6f0f601d6843f1be66d40ee292681e3a91688c87ad3b818382ddf"
+        },
+        "encoder_hash": "05ab58ef6b9baf0589a3a476789006d8cc1b5c10eba53f1934c0c42d755f9e6b",
+        "scaler_hash": "b73c4a08a40b2059f892c72edc6f659baf2acdd430b6ca1a50068bcd0dde1c1e",
+        "train_domain_counts": [
+          155949,
+          318599,
+          325619
+        ],
+        "split_rows": {
+          "train": 800167,
+          "validation": 100021,
+          "test": 100021
+        }
+      },
+      "graph_source_receipt": {},
+      "candidate_id": "long-b4000-lr003",
+      "lr": 0.003,
+      "config": {
+        "learning_rates": [
+          0.003
+        ],
+        "batch_size": 4000,
+        "max_epochs": 60,
+        "min_epochs": 15,
+        "patience": 8,
+        "shuffle": false,
+        "adam_betas": [
+          0.9,
+          0.999
+        ],
+        "adam_eps": 1e-08,
+        "adam_weight_decay": 0.0,
+        "embedding_dim": 4,
+        "expert_widths": [
+          128,
+          64
+        ],
+        "tower_widths": [
+          32,
+          32
+        ],
+        "embedding_l2": 0.0001,
+        "linear_l2": 7e-06,
+        "shared_bce_weight": 0.9,
+        "classifier_weight": 0.1,
+        "reassignment_interval": 2,
+        "source": {
+          "paper": "https://doi.org/10.1145/3736403",
+          "repository": "https://github.com/BAI-LAB/MPT-Rec",
+          "commit": "77f7a1c27fea88dd2f9980ee1144057eb85dcf57",
+          "files": [
+            "multitaskrec/model.py",
+            "multitaskrec/train.py",
+            "byterec_main.py"
+          ]
+        },
+        "grl_horizon_epochs": 10
+      },
+      "model_module": "experiments.published_models_20261215.recheck.mpt_rec",
+      "routing": "mtl"
+    }
+  ],
+  "validation_only_selection": true,
+  "test_opened": false
+}
