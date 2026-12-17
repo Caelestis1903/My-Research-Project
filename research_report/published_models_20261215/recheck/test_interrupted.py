@@ -1,7 +1,6 @@
 import csv
 import json
 from pathlib import Path
-from shutil import copytree
 
 import pytest
 
@@ -87,12 +86,18 @@ def attempt_costs(attempt, launch):
         setup = dict(event="model_setup", build_seconds=5, members=[member])
         emit(log, dict(event="candidate_start", candidate={"id": candidate_id}), setup, epoch)
         if candidate_id == "source_scale":
+            diagnostic = log.with_name("VALIDATION_DIAGNOSTICS.json")
+            diagnostic.write_text(json.dumps({
+                "cost": {"seconds": 0.6, "accelerator_seconds": 0.5,
+                         "members": [{"accelerator_seconds": 0.5}]},
+            }))
             emit(log, dict(event="fit_complete", cost=dict(seconds=14, build_seconds=5, train_seconds=4,
                       train_accelerator_seconds=2, refresh_seconds=1, refresh_accelerator_seconds=0.25,
                       validation_seconds=3, validation_accelerator_seconds=1, optimizer_calls=3,
                       graph_coverage_accelerator_seconds=0.25, accelerator_peak_allocated_bytes=100,
                       accelerator_peak_reserved_bytes=200, host_peak_rss_bytes=300)),
-                 dict(event="candidate_complete", validation_diagnostics_seconds=0.75))
+                 dict(event="candidate_complete", validation_diagnostics=str(diagnostic),
+                      validation_diagnostics_seconds=0.75))
             member = dict(member, graph_receipt=dict(graph, cache_hit=True, access_seconds=0.25))
         else:
             with log.open("a") as out:
@@ -119,7 +124,7 @@ def test_interrupted_costs_csv_after_relocation(scenario, tmp_path):
         if group != GROUP:
             official(stage, group, pid)
     moved = tmp_path / "relocated"
-    copytree(stage, moved)
+    stage.rename(moved)
 
     interrupted.main(["--stage", str(moved)])
     table = moved / "tables/interrupted_attempts.csv"
@@ -128,7 +133,7 @@ def test_interrupted_costs_csv_after_relocation(scenario, tmp_path):
     assert row["attempt"].endswith("/run_interrupted")
     assert row["replacement_attempt"].endswith("/run_completed")
     assert Path(table.parent / row["replacement_result"]).is_file()
-    assert not (stage / "tables").exists()
+    assert not stage.exists()
     assert row["launch_session"] == str(stage)
     assert row["launch_pid"] == "101" and row["replacement_launch_pid"] == "102"
     assert row["launch_binding"] == "unmatched_launch"
@@ -152,6 +157,11 @@ def test_interrupted_costs_csv_after_relocation(scenario, tmp_path):
     assert row["graph_cache_hits"] == "1" and row["graph_cache_misses"] == "2"
     assert float(row["completed_fits_wall_seconds"]) == 14
     assert float(row["validation_diagnostics_seconds"]) == 0.75
+    assert first["validation_diagnostics_seconds"] == 0.75
+    assert first["validation_diagnostics_accelerator_seconds"] == 0.5
+    assert partial["validation_diagnostics_accelerator_seconds"] is None
+    assert float(row["validation_diagnostics_accelerator_seconds"]) == 0.5
+    assert float(row["validation_accelerator_seconds"]) == 2
 
 
 def test_pretest_exit_and_no_second_test(scenario):
@@ -185,6 +195,7 @@ def test_console_disambiguates_two_missing_exits(scenario):
     assert disambiguated["launch_pid"] == 111 and disambiguated["launch_binding"] == "console_event"
     assert disambiguated["console_path"] == f"../console/{console.name}"
     assert disambiguated["wall_lower_bound_seconds"] is None
+    assert disambiguated["validation_diagnostics_accelerator_seconds"] == 0
     assert rows[attempt.name]["launch_pid"] == first["pid"]
 
 

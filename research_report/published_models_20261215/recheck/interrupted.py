@@ -33,7 +33,8 @@ FIELDS = (
     "candidates_started", "model_setups_completed", "validation_epochs_completed",
     "fits_completed", "candidates_completed", "preprocessing_cache_hit",
     "preprocessing_seconds", "preprocessing_total_seconds", "completed_fits_wall_seconds",
-    "validation_diagnostics_seconds", *FIT_TOTALS, "graph_cache_hits", "graph_cache_misses",
+    "validation_diagnostics_seconds", "validation_diagnostics_accelerator_seconds",
+    *FIT_TOTALS, "graph_cache_hits", "graph_cache_misses",
     "graph_access_seconds", "observed_graph_build_seconds", *MEMORY,
 )
 
@@ -188,6 +189,10 @@ def candidate_record(stage, path):
     setup = by_event.get("model_setup", {})
     fitted = by_event.get("fit_complete", {}).get("cost", {})
     finished = by_event.get("candidate_complete", {})
+    diagnostics = path.with_name("VALIDATION_DIAGNOSTICS.json")
+    diagnostics_accelerator = (
+        read_json(diagnostics)["cost"]["accelerator_seconds"] if diagnostics.is_file() else None
+    )
     curve = [row for row in rows if row["event"] == "validation"]
     training = [member for row in curve for member in row["training"]]
     refresh = [member["refresh_cost"] for member in training if "refresh_cost" in member]
@@ -212,6 +217,7 @@ def candidate_record(stage, path):
                              for member in setup.get("members", [])],
                     completed_fit_wall_seconds=fitted.get("seconds"),
                     validation_diagnostics_seconds=finished.get("validation_diagnostics_seconds"),
+                    validation_diagnostics_accelerator_seconds=diagnostics_accelerator,
                     **cost)
     graphs = [member["graph_receipt"] for member in setup.get("members", []) if member.get("graph_receipt")]
     return progress, fitted, graphs
@@ -257,6 +263,9 @@ def attempt_progress(stage, attempt, rows):
         completed_fits_wall_seconds=sum_costs(fits, "seconds"),
         validation_diagnostics_seconds=math.fsum(row["validation_diagnostics_seconds"] for row in progress
                                                  if row["validation_diagnostics_seconds"] is not None),
+        validation_diagnostics_accelerator_seconds=math.fsum(
+            row["validation_diagnostics_accelerator_seconds"] for row in progress
+            if row["validation_diagnostics_accelerator_seconds"] is not None),
         **{field: sum_costs(progress, field) for field in FIT_TOTALS},
         graph_cache_hits=len(graphs) - len(misses), graph_cache_misses=len(misses),
         graph_access_seconds=sum_costs(graphs, "access_seconds"),
