@@ -87,6 +87,18 @@ PUBLISHED_RECEIPTS = (
     "result_path", "configuration_path", "selection_receipt", "authorization_receipt",
     "population_receipt", "source_receipt", "events_path",
 )
+ORIGINAL_2026_KEY = ("MGOE", "kuairand", 2026)
+ORIGINAL_2026_CONFIGURATION = "CONFIGURATION_FROZEN_2026_ORIGINAL.json"
+ORIGINAL_2026_ATTEMPT = Path("seed_2026_attempts/run_y6f0mg_g")
+ORIGINAL_2026_SHA256 = {
+    "CONFIGURATION_FROZEN.json": "9c958ec11d73189b11a7aec9f33adf7c619f001ed71a19e17e3c814e2e89ab90",
+    "seed_2026.json": "54285efc13c6be79450a139aea090dd327bbadd2d2520b570fdf4e03dbec7b93",
+    ORIGINAL_2026_ATTEMPT / "SOURCE.json": "b273204333c33f48b309b88ec14bccada26f40b94840da7b7fcb90b308a58cda",
+    ORIGINAL_2026_ATTEMPT / "POPULATION.json": "2c4d81d32b409455d8f87ad0660a007dffdbbc91c52811e4977064d58f2ecaf7",
+    ORIGINAL_2026_ATTEMPT / "SELECTION_FROZEN.json": "ee66e415cb2292be148dd0124e300403d262e8e0d1ca96a904418e4a883338e1",
+    ORIGINAL_2026_ATTEMPT / "TEST_AUTHORIZED.json": "14fea292d97547b2b7714e75e32a74c071f35c2d321654f51317eb0d396a4757",
+    ORIGINAL_2026_ATTEMPT / "events.jsonl": "9c1eaf8b8f1b1aeb0f0d146266a576bbe4e1ad939dfca5c0a481e3ecd8ed3828",
+}
 
 
 def require(condition, message):
@@ -211,6 +223,36 @@ def read_matrix(path, model, dataset, identity):
     return frozen, sha(path)
 
 
+def cuda_device(device):
+    if not isinstance(device, str):
+        return False
+    kind, separator, index = device.partition(":")
+    return kind == "cuda" and (not separator or (index.isascii() and index.isdecimal()))
+
+
+def read_original_2026(configuration_path, identity):
+    directory = configuration_path.parent
+    for relative, expected in ORIGINAL_2026_SHA256.items():
+        path = configuration_path if relative == "CONFIGURATION_FROZEN.json" else directory / relative
+        require(path.is_file() and not path.is_symlink() and sha(path) == expected,
+                f"{path}: original 2026 byte identity mismatch")
+    storage = directory / ORIGINAL_2026_ATTEMPT.parent
+    authorization = directory / ORIGINAL_2026_ATTEMPT / "TEST_AUTHORIZED.json"
+    require(list(storage.glob("run_*/TEST_AUTHORIZED.json")) == [authorization],
+            f"{storage}: expected the sole original 2026 Test authorization")
+    result_path = directory / "seed_2026.json"
+    result = read_json(result_path)
+    require(cuda_device(result["backend"]["device"])
+            and Path(result["attempt"]).parts[-2:] == ORIGINAL_2026_ATTEMPT.parts,
+            f"{result_path}: expected original CUDA attempt")
+    return read_matrix(configuration_path, *ORIGINAL_2026_KEY[:2], identity)
+
+
+def original_2026_equivalent(frozen, original):
+    index = SEEDS.index(ORIGINAL_2026_KEY[2])
+    return digest(frozen["matrix"][index]) == digest(original["matrix"][index])
+
+
 def verify_curves(path, fits, populations, dataset, *, completion=None):
     validations = defaultdict(list)
     authorized = completed = False
@@ -267,8 +309,16 @@ def verify_curves(path, fits, populations, dataset, *, completion=None):
         yield steps, training
 
 
-def read_seed(path, model, dataset, seed, frozen, matrix_sha, populations, raw_dir, *, test_only=False):
+def read_seed(path, model, dataset, seed, frozen, matrix_sha, populations, raw_dir, *,
+              test_only=False, configuration_path=None, require_cuda=False):
     result = read_json(path)
+    if configuration_path is None:
+        configuration_path = path.parent / "CONFIGURATION_FROZEN.json"
+    if require_cuda:
+        require(cuda_device(result["backend"]["device"]), f"{path}: expected CUDA backend")
+    strict_receipts = test_only or require_cuda or model in EXTRA_ROUTING or (
+        configuration_path.name == ORIGINAL_2026_CONFIGURATION
+    )
     endpoint, fit = result["test"], result["fit"]
     require((result["status"], result["event"], result["model"], result["dataset"], result["seed"])
             == ("COMPLETE", "complete", model, dataset, seed) and endpoint["role"] == "test",
@@ -284,7 +334,15 @@ def read_seed(path, model, dataset, seed, frozen, matrix_sha, populations, raw_d
     population_path = attempt / "POPULATION.json"
     events_path = attempt / "events.jsonl"
     lr_path = attempt / "LR_SEARCH.json"
-    if test_only or model in EXTRA_ROUTING:
+    result_sha = sha(path)
+    if (require_cuda and (model, dataset, seed) == ORIGINAL_2026_KEY
+            and configuration_path.name != ORIGINAL_2026_CONFIGURATION):
+        original_events = ORIGINAL_2026_ATTEMPT / "events.jsonl"
+        require(result_sha != ORIGINAL_2026_SHA256[path.name]
+                and suffix.parts[-2:] != ORIGINAL_2026_ATTEMPT.parts
+                and sha(events_path) != ORIGINAL_2026_SHA256[original_events],
+                f"{path.parent / ORIGINAL_2026_CONFIGURATION}: required for the original 2026 CUDA result")
+    if strict_receipts:
         require(list((path.parent / storage).glob("run_*/TEST_AUTHORIZED.json")) == [receipt_path],
                 f"{path}: expected one Test authorization in the official seed attempt")
     seal, receipt, source, population = map(read_json, (seal_path, receipt_path, source_path, population_path))
@@ -331,7 +389,7 @@ def read_seed(path, model, dataset, seed, frozen, matrix_sha, populations, raw_d
                 f"{lr_path}: retained seed differs from the promoted candidate")
         extra = candidates[1 - winner]
     curves = list(verify_curves(events_path, candidates, populations, dataset,
-                                completion=result if test_only or model in EXTRA_ROUTING else None))
+                                completion=result if strict_receipts else None))
     require(len(seal["state_sha256"]) == route_count
             and all(len(candidate["members"]) == route_count for candidate in candidates)
             and seal["optimizer_steps"] == curves[winner][0]
@@ -349,7 +407,6 @@ def read_seed(path, model, dataset, seed, frozen, matrix_sha, populations, raw_d
     def link(file):
         return file.relative_to(raw_dir).as_posix()
 
-    result_sha = sha(path)
     common = dict(
         source=PUBLISHED_SOURCE, model=model, arm=model, estimator="online",
         dataset=dataset, seed=seed, model_role="PUBLISHED_BASELINE", stage="train",
@@ -359,7 +416,7 @@ def read_seed(path, model, dataset, seed, frozen, matrix_sha, populations, raw_d
         selection_id=receipt["selection_sha256"], test_receipt_sha256=endpoint["test_receipt_sha256"],
         trajectory_id=result_sha, independent_run_id=result_sha,
         result_path=link(path), result_sha256=result_sha, attempt_path=link(attempt),
-        configuration_path=link(path.parent / "CONFIGURATION_FROZEN.json"),
+        configuration_path=link(configuration_path),
         selection_receipt=link(seal_path), authorization_receipt=link(receipt_path),
         population_receipt=link(population_path), source_receipt=link(source_path),
         events_path=link(events_path), lr_search_receipt=link(lr_path) if extra else "",
@@ -713,7 +770,7 @@ def require_started_models(raw_dir, models):
             require(started is None, f"{started}: EXP088 {model}/{dataset} has started, use --include-extra {model}")
 
 
-def collect_endpoints(raw_dir, endpoints_path, *, test_only=False, models=MODELS):
+def collect_endpoints(raw_dir, endpoints_path, *, test_only=False, models=MODELS, require_cuda=False):
     coverage, complete, missing_keys = [], [], []
     for model in models:
         for dataset in DATASETS:
@@ -725,7 +782,7 @@ def collect_endpoints(raw_dir, endpoints_path, *, test_only=False, models=MODELS
                                  status="INCOMPLETE" if missing else "COMPLETE"))
             if not missing:
                 complete.append((model, dataset, directory, paths))
-            elif test_only or model in EXTRA_ROUTING:
+            elif test_only or require_cuda or model in EXTRA_ROUTING:
                 missing_keys.extend((PUBLISHED_SOURCE, model, model, "online", dataset, "test", seed)
                                     for seed in missing)
     require(not missing_keys, f"EXP088 missing official Test keys in {raw_dir}: {missing_keys}")
@@ -737,12 +794,24 @@ def collect_endpoints(raw_dir, endpoints_path, *, test_only=False, models=MODELS
     for model, dataset, directory, paths in complete:
         cohort = f"EXP088/{model}/{model}/online/{dataset}"
         identity = {key: identities[dataset][key] for key in IDENTITY_FIELDS}
-        path = directory / "CONFIGURATION_FROZEN.json"
+        configuration_path = directory / "CONFIGURATION_FROZEN.json"
+        path = configuration_path
         try:
-            frozen, matrix_sha = read_matrix(path, model, dataset, identity)
+            frozen, matrix_sha = read_matrix(configuration_path, model, dataset, identity)
             for seed, path in paths.items():
-                endpoints, cost, graph = read_seed(path, model, dataset, seed, frozen, matrix_sha,
-                                                   populations, raw_dir, test_only=test_only)
+                binding, bound_sha, bound_path = frozen, matrix_sha, configuration_path
+                if (model, dataset, seed) == ORIGINAL_2026_KEY:
+                    original_path = directory / ORIGINAL_2026_CONFIGURATION
+                    if original_path.exists() or original_path.is_symlink():
+                        binding, bound_sha = read_original_2026(original_path, identity)
+                        require(frozen["selected_lr"] == binding["selected_lr"] == 0.005
+                                and original_2026_equivalent(frozen, binding),
+                                f"{original_path}: incompatible 2026 configuration freezes")
+                        bound_path = original_path
+                endpoints, cost, graph = read_seed(
+                    path, model, dataset, seed, binding, bound_sha, populations, raw_dir,
+                    test_only=test_only, configuration_path=bound_path, require_cuda=require_cuda,
+                )
                 rows.extend(endpoints)
                 if cost is not None:
                     costs.append(cost)
@@ -758,9 +827,11 @@ def log_export(output_dir, models, rows):
     print(f"{output_dir}: models={', '.join(models)}, EXP088={published}, EXP068={len(test) - published}")
 
 
-def build_tables(raw_dir, endpoints_path, output_dir, *, include_extra=()):
+def build_tables(raw_dir, endpoints_path, output_dir, *, include_extra=(), require_cuda=False):
     models = selected_models(include_extra)
-    rows, coverage, costs, graphs = collect_endpoints(raw_dir, endpoints_path, models=models)
+    rows, coverage, costs, graphs = collect_endpoints(
+        raw_dir, endpoints_path, models=models, require_cuda=require_cuda,
+    )
     paired = list(pairs(rows))
     artifacts, cohort_graphs = graph_summary(graphs)
     output_dir.mkdir(parents=True, exist_ok=True)
@@ -837,10 +908,12 @@ def publish_final(final_dir, outputs):
             os.close(directory_fd)
 
 
-def build_final(raw_dir, endpoints_path, final_dir, *, include_extra=()):
+def build_final(raw_dir, endpoints_path, final_dir, *, include_extra=(), require_cuda=False):
     published_models = selected_models(include_extra)
     require_started_models(raw_dir, published_models)
-    rows, _, _, _ = collect_endpoints(raw_dir, endpoints_path, test_only=True, models=published_models)
+    rows, _, _, _ = collect_endpoints(
+        raw_dir, endpoints_path, test_only=True, models=published_models, require_cuda=require_cuda,
+    )
     models = [(PUBLISHED_SOURCE, model, model, "online") for model in published_models]
     models += [("EXP068", historical_model(arm, estimator), arm, estimator)
                for arm, estimator in HISTORICAL]
@@ -916,15 +989,19 @@ def main():
     parser.add_argument("--raw-dir", type=Path, default=HERE / "raw")
     parser.add_argument("--include-extra", choices=EXTRA_ROUTING, action="append", default=[],
                         help="include a complete additional model cohort (repeat for multiple models)")
+    parser.add_argument("--require-cuda", action="store_true",
+                        help="require a complete CUDA cohort for every included model")
     output = parser.add_mutually_exclusive_group(required=True)
     output.add_argument("--output-dir", type=Path, help="write audit tables")
     output.add_argument("--final-dir", type=Path, help="write the complete selected Test export")
     args = parser.parse_args()
     try:
         if args.final_dir is None:
-            build_tables(args.raw_dir, args.exp068_endpoints, args.output_dir, include_extra=args.include_extra)
+            build_tables(args.raw_dir, args.exp068_endpoints, args.output_dir,
+                         include_extra=args.include_extra, require_cuda=args.require_cuda)
         else:
-            build_final(args.raw_dir, args.exp068_endpoints, args.final_dir, include_extra=args.include_extra)
+            build_final(args.raw_dir, args.exp068_endpoints, args.final_dir,
+                        include_extra=args.include_extra, require_cuda=args.require_cuda)
     except (OSError, ValueError, KeyError) as exc:
         parser.exit(1, f"{exc}\n")
 
