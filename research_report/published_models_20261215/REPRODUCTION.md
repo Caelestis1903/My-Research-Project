@@ -127,7 +127,7 @@ print(torch.cuda.get_device_properties(0).total_memory // 1024**2)
 
 MovieLens 原 CSV 的 SHA-256 为 `f060ecb8fb7745f1e24998837ca5a1ec3e18b610f288e73549c0203a9822b5e4`，KuaiRand 正式处理 CSV 为 `a1872911e49cb9324a89faf84df1dbed2077357496edd760ba0ab7b8f4fc681f`。MGOE KuaiRand 用图源重建和核验图身份键，AREAD KuaiRand 用同一图源核验 Train 物品身份。 [数据、路由与选点](#数据路由与选点)
 
-每张物理卡独立准入。当前整卡显存使用率须低于 85%，当前主机 RAM 须低于 90%，新进程须能放入 CUDA 可用物理容量。按 NVML 汇总本会话在该物理卡上各 PID 的完整显存占用，含 CUDA 上下文和分配器外显存，合计上限为 8192 MiB。启动器为新进程和在跑进程尚未分配的额度预留实际空间，整卡 85% 按当前实测值判定。每卡并发进程数由这些资源条件决定。自 2026-12-17 05:32:47 UTC 起，功耗与功率上限只记录为遥测。启动后和首次显存分配后重采样，PID 尚未出现在 NVML 时等待该卡重采样。 [启动及采样实现](GPU_REPLAY_LAUNCH_IMPLEMENTATION.md)
+每张物理卡独立准入。当前整卡显存使用率须低于 85%，当前主机 RAM 须低于 90%，新进程须能放入 CUDA 可用物理容量。按 NVML 汇总本会话在该物理卡上各 PID 的完整显存占用，含 CUDA 上下文和分配器外显存，合计上限为 8192 MiB。启动器为新进程和在跑进程尚未分配的额度预留实际空间，整卡 85% 按当前实测值判定。每卡并发进程数由这些资源条件决定。用户于 2026-12-17 05:32:47 UTC 下达取消功耗准入的指令。第 4 次启动（MGOE MovieLens seed 2022，05:33:51.843 UTC）仍由旧版启动器 `223a5d87c` 执行，实测功耗 249.41 W、功率上限 350 W，功耗和其余条件均通过原准入判定。首条 `power_gate: false` 采样记录于 05:34:10.472 UTC，后续 30 次启动均由新版执行，功耗与功率上限只记录为遥测。启动后和首次显存分配后重采样，PID 尚未出现在 NVML 时等待该卡重采样。 [启动及采样实现](GPU_REPLAY_LAUNCH_IMPLEMENTATION.md) · [启动台账](raw/resources/gpu_replay/launches.jsonl) · [资源采样](raw/resources/gpu_replay/samples.jsonl)
 
 下面的函数给出实际替换批次的「线程数、分配器额度 MiB、完整进程预留 MiB」。MGOE KuaiRand 2026 的预留配置也可在新冻结下确需重训时使用。正式沿用的原 2026 运行是 `--device cuda:0 --threads 2`、分配器比例 `0.29`。 [替换显存校准](raw/resources/gpu_replay/memory_calibration.tsv) · [MGOE 原 2026 启动日志](https://github.com/Caelestis1903/My-Research-Project/blob/ab874036811669f5aac74d7270394a726f735d23/research_report/published_models_20261215/raw/console/MGOE-kuairand-2026-cuda1-RUyQHH.log)
 

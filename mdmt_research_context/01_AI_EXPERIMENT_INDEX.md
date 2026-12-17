@@ -76,7 +76,7 @@ AI 先用本索引的实验编号、干预对象、匹配对照和主终点检�
 
 ### 续录 · EXP088
 
-[EXP088](02_AI_EXPERIMENT_DETAILS/EXP088.md) 在 MovieLens-1M 与 KuaiRand-Pure 完成七个公开模型适配、五 seed 共 70 条正式轨迹和选点 Test 评估。MovieLens 七个新模型的 Macro AUC 相对 M3oE online（0.775190）均为 0/5 胜。KuaiRand MGOE Macro AUC 为 0.685166，较 HyperGate 的配对均差为 +0.003053（4/5），d0t1 和 d2t1 低于保护线。14 组新基线中，通过 Macro 提升与逐格保护联合门槛的组数为 0。KuaiRand HiNet 的 Macro LogLoss 为 0.427409，对 HyperGate 的均差为 −0.013180（5/5）。[结果](03_EXPERIMENT_RESULTS/EXP088.md) · [最终报告](../research_report/published_models_20261215/FINAL_REPORT.md) · [复现说明](../research_report/published_models_20261215/REPRODUCTION.md)
+[EXP088](02_AI_EXPERIMENT_DETAILS/EXP088.md) 在 MovieLens-1M 与 KuaiRand-Pure 完成七个公开模型适配，五 seed 共 70 条 CUDA 正式轨迹和选中 Test 读出，其中 34 条由原 CPU 轨迹从头重训替换，36 条沿用原 CUDA 结果。MovieLens 七个新模型的 Macro AUC 相对 M3oE online（0.775190）均为 0/5 胜。KuaiRand MGOE 的 Macro AUC 为 0.684688，对 HyperGate 的配对均差 +0.002575（4/5，**MEDIUM**），低于 +0.003 门槛，d0t1 和 d2t1 低于保护线。点击 AUC 五次上升，长观看 AUC 和 Macro LogLoss 五次变差。14 组新基线中，0 组达到联合门槛。KuaiRand HiNet 的 Macro LogLoss 最低，为 0.427409，对 HyperGate 的均差 −0.013180（5/5）。[结果](03_EXPERIMENT_RESULTS/EXP088.md) · [最终报告](../research_report/published_models_20261215/FINAL_REPORT.md) · [复现说明](../research_report/published_models_20261215/REPRODUCTION.md)
 
 ### 续录 · EXP089
 
