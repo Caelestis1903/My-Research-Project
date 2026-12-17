@@ -48,18 +48,19 @@
 
 **冷用户微观表示。** 对 `snapshot_oov`，`u_seen[version,user]` 为真时保留真实用户微观嵌入，否则取现有 OOV 行 `len(u_vocab)+1`。用该行生成当前用户的任务及共享微观嵌入和用户侧 attention key。Train 与推理使用同一规则。原用户 ID 继续用作宏图行、频数和用户历史的查询键，历史邻居按自身 ID 取嵌入，物品路径沿用原版。OOV 从自然冷 Train 行收到 BCE 更新，空历史仍为空。`entity` 沿用原按当前 ID 查表。 [原身份与读出](../../MGOE/model.py#L154)
 
-**级联、损失和概率。** 保留 $q_0=\sigma(z_0)$、$q_1=\sigma(z_1+wq_0)$，$w$ 是注册标量。保留 $p_0=q_0\sigma(10)$ 及 $p_1=q_1\sigma(F[u,c(i),1])$，用稳定等价 logits 计算 BCE。$F$ 是前缀内真实任务正事件数，重复事件保留。未见用户、未知簇或零频数时 $F=0$，故 $p_1=q_1/2\in(0,0.5)$；0.5 是概率上界，有正例时其单行 LogLoss 至少为 $\log 2$。正率低于 0.5 的组仍可在该范围内得到合理的边际概率。保留上游零频数校正。Validation 诊断读出可比较同状态未校正的 $q$，正式目标、选点及推理均使用 $p$。L2 候选只将 $\lambda\sum_{p\in\theta}\Vert p\Vert^2$ 的系数提高到 `5e-5`，Adam 的耦合衰减仍为 `1e-5`。 [论文式 22–24 及 §4.1.3](https://arxiv.org/abs/2506.10520v5) · [上游优化器](https://github.com/RainmannnnN/MGOE/blob/5766bc4ccd34e7ffe191bc8cb1b2d50ce6d5ca28/code/main.py#L57) · [本地损失](../../MGOE/model.py#L228)
+**级联、损失和概率。** 保留 $q_0=\sigma(z_0)$、$q_1=\sigma(z_1+wq_0)$，$w$ 是注册标量。保留 $p_0=q_0\sigma(10)$ 及 $p_1=q_1\sigma(F[u,c(i),1])$，用稳定等价 logits 计算 BCE。$F$ 是前缀内真实任务正事件数，重复事件保留。未见用户、未知簇或零频数时 $F=0$，故 $p_1=q_1/2\in(0,0.5)$。0.5 是概率上界，有正例时其单行 LogLoss 至少为 $\log 2$。正率低于 0.5 的组仍可在该范围内得到合理的边际概率。保留上游零频数校正。Validation 诊断读出可比较同状态未校正的 $q$，正式目标、选点及推理均使用 $p$。L2 候选只将 $\lambda\sum_{v\in\theta}\Vert v\Vert^2$ 的系数提高到 `5e-5`，Adam 的耦合衰减仍为 `1e-5`。 [论文式 22–24 及 §4.1.3](https://arxiv.org/abs/2506.10520v5) · [上游优化器](https://github.com/RainmannnnN/MGOE/blob/5766bc4ccd34e7ffe191bc8cb1b2d50ce6d5ca28/code/main.py#L57) · [本地损失](../../MGOE/model.py#L228)
 
 ## 6. 涉及文件与接口
 
 - 新增 `recheck/MGOE/__init__.py` 及必要的 `recheck/MGOE/model.py`。沿用 `ROUTING = "mtl"`、`CONFIG`、`build_model(feature_specs, *, num_domains, num_tasks, config, train_data)`、`prepare_graph_keys`、`graph_source_identity`、`graph_receipt`、`graph_coverage` 和 `[B,2]` logits 契约。模型变动集中在邻居输出尺度和当前用户微观查表。在共享 `recheck/configs.json` 注册表中候选。 [原入口](../../MGOE/__init__.py)
 - 复用原 `MGOE/graph.py`、`MGOE/graph_keys.py`、`MGOE/_cache.py`、三项 `__graph_user`、`__graph_item`、`__graph_time` 及同域 Train 包。训练图缓存可跨候选和 seed 复用。复用公共训练、选点和冻结 Test 端点，复查 raw 写入新目录，历史实现、记录和表保留原路径。 [图构建](../../MGOE/graph.py#L202) · [身份校验](../../MGOE/graph_keys.py#L127)
+- 诊断入口为 `validation_diagnostics(members, weights, train, validation, *, batch_size, device)`，由公共 fit 在复制候选选中模型状态后调用一次。按选中模型权重、原路由和原验证批次推理，返回可序列化指标与成本。Train 包在此只计算参照正率，预测不接收标签。新增适配模块及诊断实现纳入公共源码摘要，通过 `SOURCE_DEPENDENCIES` 声明入口使用的复查文件。
 
 ## 7. 实现要求与泄漏核查
 
 1. 核对身份。MovieLens 用 CSV 的 `user_id/movie_id/timestamp` 原行键。KuaiRand 用 P3 三源日志稳定重建的 `user_id/video_id/time_ms`，对已授权角色保存源标识、逐行 36 列投影对齐和行键摘要。预处理以同域 Train 包及 Train 标签为构图器的唯一人口。Validation 和 Test 的身份作为固定图查询键，标签只受相应指标器访问。
 2. 查询快照继承原版 0%、10%、30%、60%、100% 的同域 Train 前缀和整时间并列组规则。检查每个 Train 行查询的前缀中最大时间严格早于该行。用重复用户-物品对和时间并列夹具，分别翻转被预测 Train 行两任务的标签，验证该行及同时间其他被预测行的图量、簇、频数、历史、OOV 选择和固定参数输出一致。其后合法历史快照允许随标签更新。Validation 以 `y=None` 使用完整 Train 图，替换对齐后的 Validation 标签验证推理输出不受影响。MovieLens Train/Val 审计确认无 Validation 行早于该域 Train 末时间，d2 有 1 行恰与末时间并列且原行键不同。按 EXP068 的离线角色定义使用完整 Train 图，并记录边界统计。
-3. 对每个冻结状态核对聚类及校正频数由同一 Train 图缓存还原。Validation 和授权 Test 使用候选选中的三成员、冻结 E 轮权重及完整 Train 图。检查稳定 logits 概率与源乘积、已见零频数和 OOV 边界，确认第二塔接收未作校正的 $q_0$。Dice 延用上游批内统计。推理按原行顺序、批量 1024 和原尾批读出。同批输出在状态恢复后须一致。
+3. 对每个冻结状态核对聚类及校正频数由同一 Train 图缓存还原。Validation 和授权 Test 使用候选选中的三成员、冻结 E 轮权重及完整 Train 图。检查稳定 logits 概率与源乘积、已见零频数和 OOV 边界，确认第二塔接收未作校正的 $q_0$。Dice 延用上游批内统计，推理数值会受同批其他输入影响。推理固定原行顺序、批量 1024 和原尾批。同批输出在状态恢复后须一致。
 4. 在非退化批次中，从 BCE 核对两侧 Q/K/V、当前任务门和级联获得有限非零梯度。单个任务的专家融合中，对侧专属专家的直接值路径梯度为零。完整第二任务可以经 $wq_0$ 回传第一塔。两个任务均可使用共享专家和宏表。`snapshot_oov` 用自然冷行证明 BCE 更新 OOV，验证暖用户的微观查表值与原规则相同。`entity` 下真实 ID 的 Train BCE 对 OOV 无直接梯度。梯度检查使用 BCE 分量，避免用 L2 非零梯度冒充数据路径。
 
 ## 8. 对照与预算
@@ -85,5 +86,5 @@
 
 - 两个尺度对照均缺少 Validation AUC 提升，且有历史支持的人口也无改善，则数据不支持聚合尺度导致低分。两个尺度方向不一致时，报告交互及适用数据集。
 - MovieLens 冷用户 LogLoss 和 AUC 在两种尺度下均无改善，或全员增益主要来自已见用户组，则数据不支持冷用户嵌入是改善机制。原人口的冷启动覆盖仍影响论文间比较。
-- KuaiRand 加强 L2 后同轮 Validation LogLoss、预测偏差及 Train/Val 分离均无改善，则缺乏正则不足的证据。若改善仅在概率指标或部分域任务出现，报告相应范围。多个候选若在 E10 出现新最佳，标记预算截尾。
+- KuaiRand 加强 L2 后同轮 Validation LogLoss、预测偏差及 Train/Val 分离均无改善，则缺乏正则不足的证据。若改善仅在概率指标或部分域任务出现，报告相应范围。在 E10 出现新最佳的候选标记预算截尾。
 - 胜者达不到公共配对 Validation 门时继续推荐历史 EXP088。若 AUC 上升同时 LogLoss 恶化或某项任务下降，报告具体范围。只有通过人口、图、参数及选点校验的结果进入正式比较。

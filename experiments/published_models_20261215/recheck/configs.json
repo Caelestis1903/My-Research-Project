@@ -1,0 +1,216 @@
+{
+  "MPT-Rec": {
+    "movielens": [
+      {
+        "id": "long-b4000-lr001",
+        "lr": 0.001,
+        "overrides": {
+          "batch_size": 4000,
+          "min_epochs": 15,
+          "max_epochs": 60,
+          "patience": 8,
+          "grl_horizon_epochs": 10
+        },
+        "model_module": "experiments.published_models_20261215.recheck.mpt_rec"
+      },
+      {
+        "id": "long-b2000-lr001",
+        "lr": 0.001,
+        "overrides": {
+          "batch_size": 2000,
+          "min_epochs": 15,
+          "max_epochs": 60,
+          "patience": 8,
+          "grl_horizon_epochs": 10
+        },
+        "model_module": "experiments.published_models_20261215.recheck.mpt_rec"
+      },
+      {
+        "id": "long-b4000-lr003",
+        "lr": 0.003,
+        "overrides": {
+          "batch_size": 4000,
+          "min_epochs": 15,
+          "max_epochs": 60,
+          "patience": 8,
+          "grl_horizon_epochs": 10
+        },
+        "model_module": "experiments.published_models_20261215.recheck.mpt_rec"
+      }
+    ],
+    "kuairand": [
+      {
+        "id": "long-b4000-lr001",
+        "lr": 0.001,
+        "overrides": {
+          "batch_size": 4000,
+          "min_epochs": 15,
+          "max_epochs": 60,
+          "patience": 8,
+          "grl_horizon_epochs": 10
+        },
+        "model_module": "experiments.published_models_20261215.recheck.mpt_rec"
+      },
+      {
+        "id": "long-b2000-lr001",
+        "lr": 0.001,
+        "overrides": {
+          "batch_size": 2000,
+          "min_epochs": 15,
+          "max_epochs": 60,
+          "patience": 8,
+          "grl_horizon_epochs": 10
+        },
+        "model_module": "experiments.published_models_20261215.recheck.mpt_rec"
+      },
+      {
+        "id": "long-b4000-lr003",
+        "lr": 0.003,
+        "overrides": {
+          "batch_size": 4000,
+          "min_epochs": 15,
+          "max_epochs": 60,
+          "patience": 8,
+          "grl_horizon_epochs": 10
+        },
+        "model_module": "experiments.published_models_20261215.recheck.mpt_rec"
+      }
+    ]
+  },
+  "MMFI": {
+    "movielens": [
+      {
+        "id": "tower_dropout",
+        "lr": 0.001,
+        "overrides": {
+          "tower_dropout": 0.2
+        },
+        "model_module": "experiments.published_models_20261215.recheck.MMFI.model"
+      },
+      {
+        "id": "soft_pair",
+        "lr": 0.001,
+        "overrides": {
+          "hard_sparse": false,
+          "tower_dropout": 0
+        },
+        "model_module": "experiments.published_models_20261215.recheck.MMFI.model"
+      },
+      {
+        "id": "paper_recipe",
+        "lr": 0.0005,
+        "overrides": {
+          "tower_dropout": 0.2,
+          "batch_size": 2048
+        },
+        "model_module": "experiments.published_models_20261215.recheck.MMFI.model"
+      }
+    ],
+    "kuairand": [
+      {
+        "id": "tower_dropout",
+        "lr": 0.001,
+        "overrides": {
+          "tower_dropout": 0.2
+        },
+        "model_module": "experiments.published_models_20261215.recheck.MMFI.model"
+      },
+      {
+        "id": "soft_pair",
+        "lr": 0.001,
+        "overrides": {
+          "hard_sparse": false,
+          "tower_dropout": 0
+        },
+        "model_module": "experiments.published_models_20261215.recheck.MMFI.model"
+      },
+      {
+        "id": "paper_recipe",
+        "lr": 0.0001,
+        "overrides": {
+          "tower_dropout": 0.2,
+          "batch_size": 512
+        },
+        "model_module": "experiments.published_models_20261215.recheck.MMFI.model"
+      }
+    ]
+  },
+  "MGOE": {
+    "movielens": [
+      {
+        "id": "source_scale",
+        "lr": 0.005,
+        "overrides": {
+          "attention_scale": "source_count",
+          "cold_user_embedding": "entity",
+          "architecture": {
+            "explicit_l2": 1e-05
+          }
+        },
+        "model_module": "MGOE"
+      },
+      {
+        "id": "source_scale_cold",
+        "lr": 0.005,
+        "overrides": {
+          "attention_scale": "source_count",
+          "cold_user_embedding": "snapshot_oov",
+          "architecture": {
+            "explicit_l2": 1e-05
+          }
+        },
+        "model_module": "MGOE"
+      },
+      {
+        "id": "cold_only",
+        "lr": 0.005,
+        "overrides": {
+          "attention_scale": "normalized",
+          "cold_user_embedding": "snapshot_oov",
+          "architecture": {
+            "explicit_l2": 1e-05
+          }
+        },
+        "model_module": "MGOE"
+      }
+    ],
+    "kuairand": [
+      {
+        "id": "source_scale",
+        "lr": 0.005,
+        "overrides": {
+          "attention_scale": "source_count",
+          "cold_user_embedding": "entity",
+          "architecture": {
+            "explicit_l2": 1e-05
+          }
+        },
+        "model_module": "MGOE"
+      },
+      {
+        "id": "source_scale_l2",
+        "lr": 0.005,
+        "overrides": {
+          "attention_scale": "source_count",
+          "cold_user_embedding": "entity",
+          "architecture": {
+            "explicit_l2": 5e-05
+          }
+        },
+        "model_module": "MGOE"
+      },
+      {
+        "id": "l2_only",
+        "lr": 0.005,
+        "overrides": {
+          "attention_scale": "normalized",
+          "cold_user_embedding": "entity",
+          "architecture": {
+            "explicit_l2": 5e-05
+          }
+        },
+        "model_module": "MGOE"
+      }
+    ]
+  }
+}
