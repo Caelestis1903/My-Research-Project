@@ -18,6 +18,7 @@ from ..tables import (
     CELLS, DATASETS, FIT_COST, GROUP_ID, IDENTITY_FIELDS, METRICS, PROTOCOL,
     REGIONS, SEEDS, SUPPORT, check_support, digest, measures, read_json, require, sha,
 )
+from .launch import GPU_BUDGET_MIB, HOST_RAM_LIMIT, MIN_NON_ALLOCATOR_MIB, SESSION_ADMISSION_MIB
 
 HERE = Path(__file__).resolve().parent
 REPO = HERE.parents[2]
@@ -32,6 +33,10 @@ RUNTIME = {"python": "3.13.5", "torch": "2.9.0+cu126", "cuda": "12.6"}
 MEMORY = ("accelerator_peak_allocated_bytes", "accelerator_peak_reserved_bytes", "host_peak_rss_bytes")
 SCORES = tuple(f"{region}_{metric}" for region in REGIONS for metric in METRICS)
 LONG_CONTROL = "long-b4000-lr001"
+MMFI_PAIRS = {"movielens": 21, "kuairand": 528}
+GRAPH_IDENTITY = ("source", "roles", "source_sha256")
+CANDIDATE_FIELDS = {"candidate_id", "model_module", "config", "checkpoint", "events",
+                    "validation_diagnostics", "validation_diagnostics_seconds"}
 
 
 def git_blob(revision, path=None):
@@ -148,17 +153,34 @@ def approved_candidates(registry, model, dataset):
     ]
 
 
+def group_sources(model, dataset, approved):
+    from experiments.published_models_20261215.recheck import run
+
+    original, candidates, modules = run.resolve_group(model, dataset)
+    require(candidates == approved, f"{model}/{dataset}: runner differs from the approved candidates")
+    return run.source_record(original, candidates, modules)
+
+
+def graph_identity(receipt):
+    return {key: receipt[key] for key in GRAPH_IDENTITY}
+
+
 @cache
-def source_sha(path):
-    return sha(REPO / path)
+def historical_graph(dataset):
+    archive = json.loads(git_blob(OLD_COMMIT, ARCHIVE / f"raw/MGOE/{dataset}/seed_{SEEDS[0]}.json"))
+    return (archive["preprocessing"]["graph_source_receipt"], archive["test"]["graph_source_receipt"])
 
 
-def verify_source_files(files, allowed, context):
-    require(files and all(
-        not Path(name).is_absolute() and ".." not in Path(name).parts
-        and any(Path(name).is_relative_to(prefix) for prefix in allowed)
-        and source_sha(name) == expected for name, expected in files.items()
-    ), f"{context}: recorded executable sources differ")
+def verify_graph(matrix, fit, test, dataset, context):
+    require(matrix == graph_identity(fit) and fit["source_sha256"] == test["source_sha256"],
+            f"{context}: graph source differs between the frozen entry, fit and Test")
+    for receipt, pinned in zip((fit, test), historical_graph(dataset), strict=True):
+        # Source paths are launcher-local. Names and digests identify the fixed source files.
+        files = sorted((Path(path).name, value) for path, value in receipt["source_sha256"].items())
+        expected = sorted((Path(path).name, value) for path, value in pinned["source_sha256"].items())
+        require(receipt["source"] == pinned["source"] and receipt["roles"] == pinned["roles"]
+                and files == expected and receipt.get("raw_join_rows") == pinned.get("raw_join_rows"),
+                f"{context}: role-scoped graph input identity differs from pinned EXP088")
 
 
 def verify_matrix(frozen, model, dataset, identity, specs, context):
@@ -201,7 +223,150 @@ def score(scores, populations, dataset, role, context):
     return values
 
 
-def read_fit(attempt, fit, spec, populations, dataset, seed):
+def check_durations(record, fields, context):
+    for key in fields:
+        value = record[key]
+        require(type(value) in (int, float) and math.isfinite(value) and value >= 0,
+                f"{context}: invalid {key}")
+
+
+def check_wall_time(wall, phases, context):
+    require(wall >= phases or math.isclose(wall, phases, abs_tol=1e-9),
+            f"{context}: wall time is shorter than measured phases")
+
+
+def evaluation_members(evaluation, rows, batch, context):
+    members = evaluation["members"]
+    require([(member["route"], member["rows"], member["forwards"]) for member in members]
+            == [(i, size, (size + batch - 1) // batch) for i, size in enumerate(rows)],
+            f"{context}: evaluation route coverage differs")
+    for member in members:
+        check_durations(member, legacy.COST_TIMES, context)
+    return members
+
+
+def domain_rows(metrics):
+    return [metrics[f"d{domain}t0_count"] for domain in range(3)]
+
+
+def verify_masks(evaluation, dataset, rows, context):
+    counters = evaluation["model_counters"]
+    totals = [[count * MMFI_PAIRS[dataset]] * 2 for count in rows]
+    require(counters.get("total_masks") == totals, f"{context}: wrong MMFI mask denominators")
+    zeros = counters.get("zero_masks", [])
+    require(len(zeros) == 3 and all(len(pair) == 2 for pair in zeros)
+            and all(type(n) is int and 0 <= n <= total
+                    for pair, sizes in zip(zeros, totals, strict=True) for n, total in zip(pair, sizes, strict=True)),
+            f"{context}: wrong MMFI zero-mask counts")
+    require(counters.get("zero_mask_fraction") == [[n / total for n, total in zip(pair, sizes, strict=True)]
+            for pair, sizes in zip(zeros, totals, strict=True)], f"{context}: wrong MMFI zero-mask fractions")
+
+
+def verify_fit_cost(fit, curve, training, setup, routing, train_counts, model, dataset, context):
+    config, cost = fit["config"], fit["cost"]
+    batch = config["batch_size"]
+    route_rows = train_counts if routing == "mtl" else [sum(train_counts)]
+    expected = [(rows, 2 * rows, (rows + batch - 1) // batch) for rows in route_rows]
+    require(all([(route["rows"], route["labels"], route["optimizer_calls"])
+                 for route in record["training"]] == expected for record in curve),
+            f"{context}: training route exposure differs from the canonical Train population")
+    for route in training:
+        check_durations(route, legacy.COST_TIMES, context)
+    refresh = [route["refresh_cost"] for route in training if model == "MPT-Rec" or "refresh_cost" in route]
+    coverage = [member["train_graph_coverage_cost"] for member in fit["members"]
+                if model == "MGOE" or "train_graph_coverage_cost" in member]
+    for record in refresh + coverage:
+        check_durations(record, legacy.COST_TIMES, context)
+
+    best_epoch, best_auc = 0, -math.inf
+    validation, validation_accelerator = [], []
+    maximum = config["max_epochs"]
+    for record in curve:
+        epoch, auc = record["epoch"], record["metrics"]["macro_auc"]
+        if auc > best_auc:
+            best_epoch, best_auc = epoch, auc
+        bad = epoch - best_epoch
+        require((record["best_epoch"], record["strict_nonimprovements"]) == (best_epoch, bad),
+                f"{context}: incorrect Validation patience state at epoch {epoch}")
+        stop = epoch >= config["min_epochs"] and bad >= config["patience"]
+        require((epoch == fit["last_epoch"]) == (epoch == maximum or stop),
+                f"{context}: fit stop differs from the approved budget at epoch {epoch}")
+        evaluation = record["evaluation"]
+        rows = domain_rows(record["metrics"])
+        members = evaluation_members(evaluation, rows if routing == "mtl" else [sum(rows)], batch, context)
+        check_durations(evaluation, ("metrics_seconds",), context)
+        if model == "MMFI":
+            verify_masks(evaluation, dataset, rows, context)
+        validation.append(evaluation["metrics_seconds"] + math.fsum(member["seconds"] for member in members))
+        validation_accelerator.extend(member["accelerator_seconds"] for member in members)
+    require(fit["stop_reason"] == ("max_budget" if fit["last_epoch"] == maximum else "patience")
+            and fit["selected_evaluation"] == curve[best_epoch - 1]["evaluation"],
+            f"{context}: fit stop or selected evaluation differs")
+
+    check_durations(setup, ("build_seconds",), context)
+    totals = dict(build_seconds=setup["build_seconds"], validation_seconds=math.fsum(validation),
+                  validation_accelerator_seconds=math.fsum(validation_accelerator),
+                  graph_coverage_accelerator_seconds=math.fsum(row["accelerator_seconds"] for row in coverage))
+    for phase, records in (("train", training), ("refresh", refresh)):
+        totals.update({f"{phase}_{field}": value for field, value in
+                       legacy.sum_cost(records, legacy.COST_TIMES).items()})
+    totals["accelerator_seconds"] = math.fsum(totals[field] for field in (
+        "train_accelerator_seconds", "refresh_accelerator_seconds", "validation_accelerator_seconds",
+        "graph_coverage_accelerator_seconds"))
+    check_durations(cost, ("seconds", *totals), context)
+    legacy.reconcile_cost(cost, totals, context)
+    check_wall_time(cost["seconds"], math.fsum((totals["build_seconds"], totals["train_seconds"],
+                    totals["refresh_seconds"], totals["validation_seconds"],
+                    *(row["seconds"] for row in coverage))), context)
+
+
+def verify_diagnostics(candidate_dir, fit, spec, model, seed):
+    path = candidate_dir / "VALIDATION_DIAGNOSTICS.json"
+    if (model, seed) != ("MGOE", SEEDS[0]):
+        require(not (path.exists() or {"validation_diagnostics", "validation_diagnostics_seconds"} & fit.keys()),
+                f"{path}: unexpected extra Validation diagnostics")
+        return
+    require(path.is_file() and Path(fit.get("validation_diagnostics", "")).parts[-5:] == path.parts[-5:],
+            f"{path}: missing or mismatched MGOE Validation diagnostics receipt")
+    diagnostic = read_json(path)
+    domains, boundaries, cost = (diagnostic[key] for key in ("domains", "time_boundary", "cost"))
+    validation = fit["validation"]
+    rows = domain_rows(validation)
+    require(domains.keys() == boundaries.keys() == {"d0", "d1", "d2"},
+            f"{path}: incomplete MGOE Validation domains")
+    for domain, member in enumerate(fit["members"]):
+        name = f"d{domain}"
+        boundary, tasks = boundaries[name], domains[name]
+        counts = [boundary[key] for key in ("before", "tied", "after")]
+        require(all(type(count) is int and count >= 0 for count in counts) and sum(counts) == rows[domain]
+                and boundary["last_train_time"] == member["graph_receipt"]["versions"][-1]["last_event_time"]
+                and tasks.keys() == {"task0", "task1"}, f"{path}: wrong MGOE Validation coverage for {name}")
+        for task in range(2):
+            entry = tasks[f"task{task}"]
+            sections = [(entry["users"], {"seen", "cold"})]
+            if task == 1:
+                sections.append((entry["frequency"], {"zero", "positive"}))
+            for section, names in sections:
+                require(section.keys() == names and all(
+                    all(type(row[key]) is int and row[key] >= 0 for key in ("n", "positive", "negative"))
+                    and row["n"] == row["positive"] + row["negative"] for row in section.values())
+                    and all(sum(row[key] for row in section.values()) == validation[f"{name}t{task}_{target}"]
+                            for key, target in (("n", "count"), ("positive", "positive"), ("negative", "negative"))),
+                    f"{path}: wrong MGOE Validation subgroup coverage for {name}t{task}")
+            require(entry["uncorrected"].keys() == {"auc", "logloss"}
+                    and math.isfinite(entry["train_positive_rate"]) and 0 <= entry["train_positive_rate"] <= 1,
+                    f"{path}: missing MGOE Validation diagnostic readout for {name}t{task}")
+            require(math.isfinite(entry["train_rate_logloss"]) and entry["train_rate_logloss"] >= 0,
+                    f"{path}: wrong MGOE Train-rate LogLoss for {name}t{task}")
+    members = evaluation_members(cost, rows, spec["config"]["batch_size"], path)
+    check_durations(cost, legacy.COST_TIMES, path)
+    check_durations(fit, ("validation_diagnostics_seconds",), path)
+    legacy.reconcile_cost(cost, {"accelerator_seconds": sum(member["accelerator_seconds"] for member in members)}, path)
+    check_wall_time(cost["seconds"], math.fsum(member["seconds"] for member in members), path)
+    check_wall_time(fit["validation_diagnostics_seconds"], cost["seconds"], path)
+
+
+def read_fit(attempt, fit, spec, populations, dataset, seed, model, train_counts):
     candidate = spec["id"]
     candidate_dir = attempt / "candidates" / candidate
     log = candidate_dir / "events.jsonl"
@@ -209,13 +374,21 @@ def read_fit(attempt, fit, spec, populations, dataset, seed):
             and (fit["candidate_id"], fit["seed"], fit["lr"], fit["config"], fit["model_module"])
             == (candidate, seed, spec["lr"], spec["config"], spec["model_module"]),
             f"{log}: fit used a different candidate or seed")
-    [(steps, _)] = legacy.verify_curves(log, [fit], populations, dataset)
     records = events(log)
-    require(records[0] == dict(event="candidate_start", seed=seed, candidate=spec)
-            and records[-1] == dict(event="candidate_complete", **fit)
-            and records[1]["event"] == "model_setup" and records[1]["members"] == fit["members"],
-            f"{log}: candidate setup or completion differs")
+    require(1 <= fit["last_epoch"] <= spec["config"]["max_epochs"]
+            and [record["event"] for record in records] == ["candidate_start", "model_setup",
+                *(["validation"] * fit["last_epoch"]), "fit_complete", "candidate_complete"],
+            f"{log}: unexpected candidate event sequence")
+    [(steps, training)] = legacy.verify_curves(log, [fit], populations, dataset)
     members = fit["members"]
+    setup = records[1]
+    require(records[0] == dict(event="candidate_start", seed=seed, candidate=spec)
+            and setup == dict(event="model_setup", seed=seed, lr=spec["lr"], routing=spec["routing"],
+                              build_seconds=setup["build_seconds"], shuffle=spec["config"]["shuffle"], members=members)
+            and records[-2] == dict(event="fit_complete", **{key: value for key, value in fit.items()
+                                                              if key not in CANDIDATE_FIELDS})
+            and records[-1] == dict(event="candidate_complete", **fit),
+            f"{log}: candidate setup or fit completion differs")
     require([(member["domain"], member["task"]) for member in members] == ROUTES[spec["routing"]]
             and [member["route_seed"] for member in members] == [seed + i * 100_000 for i in range(len(members))],
             f"{log}: model members differ from the approved routing or seeds")
@@ -233,14 +406,9 @@ def read_fit(attempt, fit, spec, populations, dataset, seed):
                 f"{log}: wrong parameter total {key}")
 
     maximum = spec["config"]["max_epochs"]
-    curve = [record for record in records if record["event"] == "validation"]
-    last = curve[-1]
-    require(fit["last_epoch"] <= maximum
-            and ((fit["last_epoch"] == maximum and fit["stop_reason"] == "max_budget")
-                 or (fit["stop_reason"] == "patience" and fit["last_epoch"] < maximum
-                     and fit["last_epoch"] >= spec["config"]["min_epochs"]
-                     and last["strict_nonimprovements"] >= spec["config"]["patience"])),
-            f"{log}: fit stop differs from the approved budget")
+    curve = records[2:-2]
+    verify_fit_cost(fit, curve, training, setup, spec["routing"], train_counts, model, dataset, log)
+    verify_diagnostics(candidate_dir, fit, spec, model, seed)
     totals = {}
     seconds = fit["cost"]["build_seconds"]
     for record in curve:
@@ -259,7 +427,7 @@ def read_fit(attempt, fit, spec, populations, dataset, seed):
     return curve
 
 
-def read_seed(stage, matrix_path, frozen, seed, populations):
+def read_seed(stage, matrix_path, frozen, seed, populations, sources):
     directory = matrix_path.parent
     path = directory / f"seed_{seed}.json"
     result = read_json(path)
@@ -298,26 +466,16 @@ def read_seed(stage, matrix_path, frozen, seed, populations):
             f"{context}: population differs from the frozen entry")
     source_path, recheck_path = attempt / "SOURCE.json", attempt / "RECHECK_SOURCE.json"
     source, recheck = read_json(source_path), read_json(recheck_path)
-    require(source["sha256"] == digest(source["files"]) == entry["source_sha256"]
-            and recheck["sha256"] == digest({key: value for key, value in recheck.items() if key != "sha256"})
-            == entry["recheck_source_sha256"] and recheck["source_sha256"] == source["sha256"]
+    require((source, recheck) == sources and source["sha256"] == entry["source_sha256"]
+            and recheck["sha256"] == entry["recheck_source_sha256"]
             and recheck["config_sha256"] == entry["config_sha256"],
             f"{context}: original or recheck source/configuration identity differs")
-    verify_source_files(source["files"], (EXPERIMENT, Path("experiments/mdmt_history_information_20261103"),
-                                          Path("research_plans/26-11-03")), source_path)
-    verify_source_files(recheck["files"], (EXPERIMENT / "recheck",), recheck_path)
 
     graph = entry["graph_source_receipt"]
     fit_graph = result["preprocessing"]["graph_source_receipt"]
     test_graph = test["graph_source_receipt"]
     if model == "MGOE":
-        require(set(graph) == {"source", "roles", "source_sha256"}
-                and {key: fit_graph[key] for key in graph} == graph
-                and test_graph["source_sha256"] == graph["source_sha256"]
-                and set(graph["roles"]) == {"train", "validation"} and set(test_graph["roles"]) == {"test"}
-                and all(record["rows"] == identity["split_rows"][role]
-                        for role, record in (graph["roles"] | test_graph["roles"]).items()),
-                f"{context}: role-scoped graph input identity differs")
+        verify_graph(graph, fit_graph, test_graph, dataset, context)
     else:
         require(not (graph or fit_graph or test_graph), f"{context}: unexpected graph input receipt")
     event_path = attempt / "events.jsonl"
@@ -350,7 +508,7 @@ def read_seed(stage, matrix_path, frozen, seed, populations):
         fits, specs = [fit], [spec for spec in specs if spec["id"] == chosen]
     require({item.name for item in (attempt / "candidates").iterdir()} == {spec["id"] for spec in specs},
             f"{context}: unexpected candidate fits in the official attempt")
-    curves = [read_fit(attempt, candidate, spec, populations, dataset, seed)
+    curves = [read_fit(attempt, candidate, spec, populations, dataset, seed, model, identity["train_domain_counts"])
               for candidate, spec in zip(fits, specs, strict=True)]
     result_sha = sha(path)
     common = dict(
@@ -375,6 +533,44 @@ def read_seed(stage, matrix_path, frozen, seed, populations):
     return test_row, validation, result, attempt, fits, curves, recheck
 
 
+def verify_admission(launch, samples, key, context):
+    card = launch["gpu"]
+    sample = next((row for row in reversed(samples) if row.get("event") == "admission"
+                   and (row["model"], row["dataset"], row["seed"]) == key
+                   and row["requested_uuid"] == card["uuid"] and row["utc"] <= launch["utc"]), None)
+    require(sample is not None and card in sample["cards"], f"{context}: missing matching GPU admission sample")
+    host = sample["host_ram_fraction"]
+    require((sample["host_ram_limit"], sample["session_admission_mib"], sample["session_budget_mib"])
+            == (HOST_RAM_LIMIT, SESSION_ADMISSION_MIB, GPU_BUDGET_MIB)
+            and sample["power_gate"] is False and 0 <= host < HOST_RAM_LIMIT,
+            f"{context}: GPU admission host RAM or policy differs")
+
+    reservation, resident = card["session_reservations_mib"], card["session_pids_mib"]
+    require(resident.keys() <= reservation.keys() and all(type(mib) is int and mib >= 0 for mib in resident.values())
+            and all(type(mib) is int and mib > 0 for mib in reservation.values())
+            and all(mib <= reservation[pid] for pid, mib in resident.items())
+            and not (card["unknown_residency_pids"] or card["over_reservation_pids"]),
+            f"{context}: GPU admission has unknown or over-reservation residency")
+    actual = sum(resident.values())
+    unallocated = sum(mib - resident.get(pid, 0) for pid, mib in reservation.items())
+    reserve = launch["reserve_mib"]
+    usable = launch["cuda_usable_mib"]
+    require(launch["allocator_mib"] > 0 and reserve >= launch["allocator_mib"] + MIN_NON_ALLOCATOR_MIB
+            and reserve == card["proposed_reserve_mib"] and actual < SESSION_ADMISSION_MIB
+            and actual + unallocated + reserve <= GPU_BUDGET_MIB
+            and (actual, unallocated, actual + unallocated, actual + unallocated + reserve) == (
+                card["session_sum_mib"], card["session_unallocated_mib"], card["session_committed_mib"],
+                card["session_projected_mib"]), f"{context}: GPU admission exceeds or contradicts the session budget")
+    physical_used = card["physical_used_mib"]
+    require(type(card["device_used_mib"]) is int and type(physical_used) is int
+            and physical_used >= max(actual, card["device_used_mib"])
+            and usable == card["cuda_usable_mib"]
+            and (remaining := min(usable, card["device_total_mib"]) - physical_used - unallocated)
+            == card["physical_unreserved_mib"] and remaining >= reserve
+            and card["physical_fit"] is True and card["admit"] is True,
+            f"{context}: GPU admission was rejected or lacks physical capacity")
+
+
 def launch_cost(stage, launches, samples, result, attempt, source):
     key = tuple(result[field] for field in ("model", "dataset", "seed"))
     ledger = [row for row in launches if tuple(row[field] for field in ("model", "dataset", "seed")) == key]
@@ -396,6 +592,15 @@ def launch_cost(stage, launches, samples, result, attempt, source):
             and device == exit_record["gpu_uuid"] == backend["cuda_visible_devices"]
             and device.casefold().removeprefix("gpu-") == backend["gpu_uuid"].casefold().removeprefix("gpu-"),
             f"{attempt}: launcher, source or CUDA device identity differs")
+    verify_admission(launch, samples, key, attempt)
+    threads = 2 if key[1] == "kuairand" and key[0] in {"MGOE", "MMFI"} else 1
+    argv = launch["argv"]
+    require(backend["threads"] == threads and "--threads" in argv and argv[argv.index("--threads") + 1] == str(threads)
+            and all(launch["env"][name] == str(threads) for name in (
+                "OMP_NUM_THREADS", "MKL_NUM_THREADS", "OPENBLAS_NUM_THREADS", "NUMEXPR_NUM_THREADS")),
+            f"{attempt}: launcher and CUDA backend thread counts differ from the approved setting")
+    check_durations(exit_record, ("wall_seconds",), attempt)
+    check_wall_time(exit_record["wall_seconds"], result["wall_seconds"], attempt)
     pid = str(launch["pid"])
     resident, host = [], []
     for sample in samples:
@@ -415,6 +620,7 @@ def launch_cost(stage, launches, samples, result, attempt, source):
 
 
 def graph_cost(key, phase, receipt):
+    check_durations(receipt, ("access_seconds", "build_seconds"), f"{key}: {phase}")
     return dict(**key, phase=phase, cache_key=receipt["cache_key"], domain=receipt.get("domain", ""),
                 cache_hit=receipt["cache_hit"], cache_bytes=receipt["cache_bytes"],
                 access_seconds=receipt["access_seconds"], artifact_build_seconds=receipt["build_seconds"],
@@ -437,7 +643,6 @@ def cost_rows(stage, result, attempt, fits, launch, common):
     for fit in fits:
         candidate = fit["candidate_id"]
         candidate_path = attempt / "candidates" / candidate
-        diagnostic = candidate_path / "VALIDATION_DIAGNOSTICS.json"
         details = dict(**key, candidate_id=candidate, accounting="formal" if candidate == winner else "search")
         for member in fit["members"]:
             if member.get("graph_receipt"):
@@ -450,13 +655,29 @@ def cost_rows(stage, result, attempt, fits, launch, common):
             members=len(fit["members"]), member_parameters=json.dumps(
                 [member["total_parameters"] for member in fit["members"]]),
             validation_diagnostics_seconds=fit.get("validation_diagnostics_seconds", 0),
-            diagnostics_path=link(diagnostic, stage) if diagnostic.is_file() else "",
+            diagnostics_path=link(candidate_path / "VALIDATION_DIAGNOSTICS.json", stage)
+            if "validation_diagnostics" in fit else "",
             events_path=link(candidate_path / "events.jsonl", stage),
             trajectory_path=link(candidate_path / "TRAJECTORY.json", stage),
             mask_counters_path=link(candidate_path / "TRAJECTORY.json", stage) if key["model"] == "MMFI" else "",
         )
         fit_costs.append({**fit_record, **fit["cost"]})
     preprocessing, test = result["preprocessing"], result["test"]
+    check_durations(preprocessing, ("seconds", "total_seconds"), attempt)
+    check_wall_time(preprocessing["total_seconds"], preprocessing["seconds"], attempt)
+    test_cost, rows = test["cost"], domain_rows(test["metrics"])
+    forwards = evaluation_members(test_cost, rows if common["routing"] == "mtl" else [sum(rows)],
+                                  result["fit"]["config"]["batch_size"], attempt)
+    check_durations(test_cost, ("accelerator_seconds", "preprocessing_seconds", "endpoint_wall_seconds",
+                                "metrics_seconds"), attempt)
+    totals = legacy.sum_cost(forwards, ("accelerator_seconds", "seconds"))
+    legacy.reconcile_cost(test_cost, {"accelerator_seconds": totals["accelerator_seconds"]}, attempt)
+    check_wall_time(test_cost["endpoint_wall_seconds"], math.fsum((test_cost["preprocessing_seconds"],
+                    totals["seconds"], test_cost["metrics_seconds"])), attempt)
+    check_durations(result, ("wall_seconds", "extra_search_seconds", "tuning_seconds",
+                             "validation_diagnostics_seconds"), attempt)
+    check_wall_time(result["wall_seconds"], math.fsum((preprocessing["total_seconds"],
+                    result["fit"]["cost"]["seconds"], extra_seconds, test_cost["endpoint_wall_seconds"])), attempt)
     for phase, receipt in (("fit_graph_keys", preprocessing["graph_source_receipt"]),
                            ("test_graph_keys", test["graph_source_receipt"])):
         if receipt:
@@ -471,7 +692,7 @@ def cost_rows(stage, result, attempt, fits, launch, common):
         preprocessing_seconds=preprocessing["total_seconds"],
         observed_graph_build_seconds=math.fsum(row["observed_build_seconds"] for row in graph_costs),
         graph_access_seconds=math.fsum(row["access_seconds"] for row in graph_costs),
-        test_forward_seconds=math.fsum(member["seconds"] for member in test["cost"]["members"]),
+        test_forward_seconds=totals["seconds"],
     )
     for field in (*FIT_COST, "total_parameters", "trainable_parameters"):
         seed_row[f"formal_{field}"] = result["fit"]["cost"][field]
@@ -566,12 +787,13 @@ def export(stage):
             frozen = read_json(matrix_path)
             specs = approved_candidates(registry, model, dataset)
             verify_matrix(frozen, model, dataset, identities[dataset], specs, matrix_path)
+            sources = group_sources(model, dataset, specs)
             require({path.name for path in matrix_path.parent.glob("seed_*.json")}
                     == {f"seed_{seed}.json" for seed in SEEDS}, f"{matrix_path}: expected five official endpoints")
             cohort = []
             for seed in SEEDS:
                 row, validation, result, attempt, fits, curves, source = read_seed(
-                    stage, matrix_path, frozen, seed, populations)
+                    stage, matrix_path, frozen, seed, populations, sources)
                 new.append(row)
                 old = old_validation[model, dataset, seed]
                 cohort.append(dict(
