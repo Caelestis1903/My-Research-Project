@@ -1,0 +1,166 @@
+{
+  "matrix_entry": {
+    "seed": 2024,
+    "lr": 0.001,
+    "model": "MPT-Rec",
+    "dataset": "kuairand",
+    "protocol": {
+      "population": "FULLTRAIN_NATURAL80_10_10",
+      "selection": "AUC_SELECTED_V1"
+    },
+    "routing": "mtl",
+    "config": {
+      "learning_rates": [
+        0.0001,
+        0.001
+      ],
+      "batch_size": 4000,
+      "max_epochs": 10,
+      "min_epochs": 5,
+      "patience": 3,
+      "shuffle": false,
+      "adam_betas": [
+        0.9,
+        0.999
+      ],
+      "adam_eps": 1e-08,
+      "adam_weight_decay": 0.0,
+      "embedding_dim": 4,
+      "expert_widths": [
+        128,
+        64
+      ],
+      "tower_widths": [
+        32,
+        32
+      ],
+      "embedding_l2": 0.0001,
+      "linear_l2": 7e-06,
+      "shared_bce_weight": 0.9,
+      "classifier_weight": 0.1,
+      "reassignment_interval": 2,
+      "source": {
+        "paper": "https://doi.org/10.1145/3736403",
+        "repository": "https://github.com/BAI-LAB/MPT-Rec",
+        "commit": "77f7a1c27fea88dd2f9980ee1144057eb85dcf57",
+        "files": [
+          "multitaskrec/model.py",
+          "multitaskrec/train.py",
+          "byterec_main.py"
+        ]
+      }
+    },
+    "source_sha256": "3147c0076f592fa3f9d1e2c5cfbbfcaed71552b85b1b6e636e6dd426d9e86a72",
+    "data_identity": {
+      "raw_sha256": "a1872911e49cb9324a89faf84df1dbed2077357496edd760ba0ab7b8f4fc681f",
+      "array_hashes": {
+        "test_x": "6e090d9628c54042208e090fd5bda546577f6d8470725df9cbdff8bc8b96f91b",
+        "test_y": "065a31a7ffe9da9547f0f72086e984c4177803008d7641ae75719a285bb05745",
+        "train_x": "ad562a0708316156dff5734a67fc0512ba1831c48c2436e9dee633c41288fa1a",
+        "train_y": "48a4db0faa150b89fb84634c4326deecef36178993d414916aff3507a7b4d024",
+        "val_x": "27cd0279622a61e8314211e360f4902e3deac0c56ee0886a64bea621be0ab952",
+        "val_y": "550cd056aaf891d63f835c38dea7a4ed580985e33036d577a18404ee531b0b0e"
+      },
+      "split_row_fingerprints": {
+        "train": "d2855a27bbfb88e6e391e6b235b47dc3e5f01c51018cc0324f43c4464ac9c479",
+        "validation": "0e8f49a972a0c102b89329aa3b232b2a92f2b793c33a7459baa1d92a2dbe515d",
+        "test": "6f5c25cfa2e38d8842c0a6c00131e12d2bbeaef89dfbb7d834d6b81736238057"
+      },
+      "split_row_id_hashes": {
+        "train": "e296205c2df6a61dd3108a0eefeec00904616ac07c8ce65253e9e7008c180d20",
+        "validation": "02b8690eb5184db4e4cd60c41f6c5156df4c068b0dbdd03cf368d73f139bc8bd",
+        "test": "05985c4068faf12439837e3b4400ad7715049d5f074a721b380af414f1cfa58e"
+      },
+      "encoder_hash": "58ff742e14eabc33ed001ad6ec2e4f74c6be375ab4b2a68028277b7b9bb3e33a",
+      "scaler_hash": "44136fa355b3678a1146ad16f7e8649e94fb4fc21fe77e8310c060f61caaff8a",
+      "train_domain_counts": [
+        172782,
+        1743898,
+        89452
+      ],
+      "split_rows": {
+        "train": 2006132,
+        "validation": 250767,
+        "test": 250767
+      }
+    },
+    "graph_source_receipt": {}
+  },
+  "matrix_sha256": "0695b9f72473c6526caaac1481c11afacc16f5857d7176c7387087f930fe7ced",
+  "epoch": 2,
+  "optimizer_steps": [
+    88,
+    872,
+    46
+  ],
+  "state_sha256": [
+    "a640607ae3d156daea0c119d141567b55fbe5e1a6dc60395b3f712e2f2a84dd5",
+    "1db1f4a7093cc3109df729be1e5c978676128574afc730b4ddecf784e93a12fe",
+    "d6f8d56b902176fce40a345542b17ffd7b9d835a932b63ce0ac6d3aec4da0e79"
+  ],
+  "member_graph_cache_keys": [
+    null,
+    null,
+    null
+  ],
+  "validation": {
+    "d0t0_auc": 0.5543847943754536,
+    "d0t0_logloss": 0.3043352587654938,
+    "d0t0_count": 2692,
+    "d0t0_positive": 245,
+    "d0t1_auc": 0.5309162332674795,
+    "d0t1_logloss": 0.161153472466025,
+    "d0t1_count": 2692,
+    "d0t1_positive": 101,
+    "d1t0_auc": 0.6305319479683793,
+    "d1t0_logloss": 0.4960164559862861,
+    "d1t0_count": 246232,
+    "d1t0_positive": 51644,
+    "d1t1_auc": 0.6508591121828152,
+    "d1t1_logloss": 0.335265140926388,
+    "d1t1_count": 246232,
+    "d1t1_positive": 27460,
+    "d2t0_auc": 0.5866240924331236,
+    "d2t0_logloss": 0.6772569972361422,
+    "d2t0_count": 1843,
+    "d2t0_positive": 1063,
+    "d2t1_auc": 0.5725238696844895,
+    "d2t1_logloss": 0.683943113405353,
+    "d2t1_count": 1843,
+    "d2t1_positive": 829,
+    "macro_auc": 0.5876400083186235,
+    "sample_weighted_cell_auc": 0.6391938005872911,
+    "domain0_macro_auc": 0.5426505138214666,
+    "domain1_macro_auc": 0.6406955300755972,
+    "domain2_macro_auc": 0.5795739810588065,
+    "task0_macro_auc": 0.5905136115923189,
+    "task1_macro_auc": 0.584766405044928,
+    "macro_logloss": 0.442995073130948,
+    "sample_weighted_cell_logloss": 0.41562469870315694,
+    "domain0_macro_logloss": 0.2327443656157594,
+    "domain1_macro_logloss": 0.41564079845633706,
+    "domain2_macro_logloss": 0.6806000553207476,
+    "task0_macro_logloss": 0.49253623732930735,
+    "task1_macro_logloss": 0.39345390893258864,
+    "task0_pooled_auc": 0.6370841408775523,
+    "task0_pooled_logloss": 0.4952907645460451,
+    "task1_pooled_auc": 0.6597757465025292,
+    "task1_pooled_logloss": 0.33595863286026845,
+    "pooled_task_mean_auc": 0.6484299436900407,
+    "pooled_logloss": 0.41562469870315705,
+    "worst_cell_auc": 0.5309162332674795,
+    "d0t0_negative": 2447,
+    "d0t1_negative": 2591,
+    "d1t0_negative": 194588,
+    "d1t1_negative": 218772,
+    "d2t0_negative": 780,
+    "d2t1_negative": 1014,
+    "d0t0_positive_rate": 0.09101040118870728,
+    "d0t1_positive_rate": 0.037518573551263,
+    "d1t0_positive_rate": 0.20973715845219143,
+    "d1t1_positive_rate": 0.1115208421326229,
+    "d2t0_positive_rate": 0.5767769940314704,
+    "d2t1_positive_rate": 0.44981009224091156
+  },
+  "test_opened": false
+}
