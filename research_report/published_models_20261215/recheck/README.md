@@ -1,6 +1,6 @@
 # EXP088 三模型低分复查
 
-延长训练解决了 MPT-Rec 原配置第 10 轮过早截断的问题，两个数据集的 Test Macro AUC 分别恢复 **0.100004** 和 **0.040574**。MGOE 恢复上游邻居聚合的求和尺度后，仅 KuaiRand-Pure 的结果达到替换标准。MMFI 两组继续使用原版，单步重放定位了 CUDA 梯度累加的同种子分叉，严格确定性模式在重放的三个批次上恢复逐字节一致。六组共推荐三个复查版本和三个原版。 [原 EXP088 报告](../FINAL_REPORT.md) · [公共设计](../../../experiments/published_models_20261215/recheck/DESIGN.md) · [复现指南](REPRODUCTION.md)
+MPT-Rec 在种子 2022 的固定 batch 4000、LR .001 对照中，延长训练后两个数据集的 Validation Macro AUC 均超过前 10 轮的最佳值，表明原配置过早截断。获选的组合配置均延长训练，MovieLens-1M 同时提高 LR，KuaiRand-Pure 同时缩小 batch，五种子 Test Macro AUC 平均分别提高 **0.100004** 和 **0.040574**。MGOE 恢复上游邻居聚合的求和尺度后，仅 KuaiRand-Pure 的结果达到替换标准。MMFI 两组继续使用原版，单步重放定位了 CUDA 梯度累加的同种子分叉，严格确定性模式在重放的三个批次上恢复逐字节一致。六组共推荐三个复查版本和三个原版。 [原 EXP088 报告](../FINAL_REPORT.md) · [公共设计](../../../experiments/published_models_20261215/recheck/DESIGN.md) · [复现指南](REPRODUCTION.md)
 
 ## Test 主结果
 
