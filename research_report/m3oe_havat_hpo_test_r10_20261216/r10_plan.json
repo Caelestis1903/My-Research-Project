@@ -1,0 +1,128 @@
+{
+  "instance_id": "m3oe-pert-hist-20261214",
+  "round_id": "r016_79fa8a",
+  "stage": "plan",
+  "plan_status": "awaiting_gemini_approval",
+  "execution_in_this_round": "plan_only_no_code_edits_no_training_no_test_access",
+  "phase_labels": {
+    "validation": "FORMAL_5_SEED_VALIDATION_SELECTION",
+    "test": "USER_AUTHORIZED_ONE_SHOT_FROZEN_TEST_AFTER_GLOBAL_VALIDATION_FREEZE"
+  },
+  "seeds": [2022, 2023, 2024, 2025, 2026],
+  "registered_trajectory_count": 35,
+  "roster": [
+    {"dataset": "kuairand", "arm": "KR_R5_DEFAULT", "seeds": [2022, 2023, 2024, 2025, 2026], "profile": "R5 fixed1", "batch_size": 1024, "eval_batch_size": 40960, "epochs": 50, "lr": 0.001, "weight_decay": 0.00001, "dropout": 0.3, "eps_rel": 0.1, "lambda_max": 1.0, "rho_fast": 0.999, "rho_teacher": 0.9995, "steps_per_epoch": 1960, "tail_rows": 116},
+    {"dataset": "kuairand", "arm": "KR_RHO_T_9998", "seeds": [2022, 2023, 2024, 2025, 2026], "profile": "R5 fixed1", "batch_size": 1024, "eval_batch_size": 40960, "epochs": 50, "lr": 0.001, "weight_decay": 0.00001, "dropout": 0.3, "eps_rel": 0.1, "lambda_max": 1.0, "rho_fast": 0.999, "rho_teacher": 0.9998, "steps_per_epoch": 1960, "tail_rows": 116},
+    {"dataset": "movielens", "arm": "ML_7R_DEFAULT", "seeds": [2022, 2023, 2024, 2025, 2026], "profile": "R7 small_batch fixed1", "batch_size": 1024, "eval_batch_size": 40960, "epochs": 50, "lr": 0.001, "weight_decay": 0.0001, "dropout": 0.3, "eps_rel": 0.1, "lambda_max": 1.0, "rho_fast": 0.999, "rho_teacher": 0.9995, "steps_per_epoch": 782, "tail_rows": 423},
+    {"dataset": "movielens", "arm": "ML_LAM_200", "seeds": [2022, 2023, 2024, 2025, 2026], "profile": "R7 small_batch fixed1", "batch_size": 1024, "eval_batch_size": 40960, "epochs": 50, "lr": 0.001, "weight_decay": 0.0001, "dropout": 0.3, "eps_rel": 0.1, "lambda_max": 2.0, "rho_fast": 0.999, "rho_teacher": 0.9995, "steps_per_epoch": 782, "tail_rows": 423},
+    {"dataset": "movielens", "arm": "ML_EPS_004", "seeds": [2022, 2023, 2024, 2025, 2026], "profile": "R7 small_batch fixed1", "batch_size": 1024, "eval_batch_size": 40960, "epochs": 50, "lr": 0.001, "weight_decay": 0.0001, "dropout": 0.3, "eps_rel": 0.04, "lambda_max": 1.0, "rho_fast": 0.999, "rho_teacher": 0.9995, "steps_per_epoch": 782, "tail_rows": 423},
+    {"dataset": "movielens", "arm": "ML_HAVAT_COMBO", "seeds": [2022, 2023, 2024, 2025, 2026], "profile": "R7 small_batch fixed1", "batch_size": 1024, "eval_batch_size": 40960, "epochs": 50, "lr": 0.001, "weight_decay": 0.0001, "dropout": 0.3, "eps_rel": 0.04, "lambda_max": 2.0, "rho_fast": 0.999, "rho_teacher": 0.998, "steps_per_epoch": 782, "tail_rows": 423},
+    {"dataset": "movielens", "arm": "ML_A00_HAVAT_005", "seeds": [2022, 2023, 2024, 2025, 2026], "profile": "native_A00_large_batch", "batch_size": 40960, "eval_batch_size": 40960, "epochs": 50, "lr": 0.01, "weight_decay": 0.0001, "dropout": 0.0, "eps_rel": 0.05, "lambda_max": 1.0, "rho_fast": 0.9828205985452511, "rho_teacher": 0.9913731318, "steps_per_epoch": 20, "tail_rows": 21927, "order_generator": "dedicated CPU torch.Generator seeded seed+11000; one randperm(800167) per epoch"}
+  ],
+  "phase_a_seed_2022_selection_context": {
+    "label": "PHASE_A_SELECTION_ONLY / VERIFICATION_INCOMPLETE (1/5 seeds)",
+    "KR_R5_default_fast_macro_auc": 0.7066317619209203,
+    "KR_RHO_T_9998_fast_selected_macro_auc": 0.706139717540834,
+    "KR_RHO_T_9998_fast_selected_macro_logloss": 0.42181054459227174,
+    "ML_7R_default_fast_macro_auc": 0.7586243411913817,
+    "ML_LAM_200_selected_macro_auc": 0.7594904038910423,
+    "ML_LAM_200_selected_macro_logloss": 0.5177261921547267,
+    "ML_EPS_004_selected_macro_auc": 0.7593668634807592,
+    "ML_EPS_004_selected_macro_logloss": 0.5173434972436567,
+    "ML_A00_HAVAT_005_selected_macro_auc": 0.7597440672137384,
+    "ML_A00_HAVAT_005_selected_macro_logloss": 0.5194849012408022,
+    "interpretation": "one-seed operating-point selection only; R10 reselects with five-seed Validation means before Test access"
+  },
+  "shared_algorithm": {
+    "architecture": "unmodified M3oE fixed1; no extra parameters",
+    "parameter_counts": {"kuairand": 1614254, "movielens": 773470},
+    "optimizer": {"name": "torch.optim.Adam", "lr": 0.001, "betas": [0.9, 0.999], "eps": 1e-8, "weight_decay_by_profile": {"kuairand": 1e-5, "movielens": 1e-4, "A00": 1e-4}},
+    "precision": "FP32; AMP and TF32 disabled",
+    "vat": {"clean_epochs": [1, 2, 3], "active_epochs": [4, 50], "lambda_formula": "lambda_max * min(1,max(0,(epoch-3)/6))", "xi": 0.01, "temperature": 1.0, "space": "global rowwise L2 embedding perturbation on non-domain sparse slice only", "non_domain_width": {"kuairand": 528, "movielens": 96}, "domain_embedding_untouched": true, "movielens_dense_age_untouched": true},
+    "readouts": ["online", "ema_fast", "ema_teacher", "ema_slow", "mh_logit"],
+    "ema_slow": {"half_life_epochs": 3.0, "rho_formula": "0.5 ** (1/(3*steps_per_epoch))", "steps_per_epoch": {"kuairand": 1960, "movielens_small_batch": 782, "movielens_A00": 20}},
+    "mh_logit": "sigmoid(0.5*(z_fast+z_slow)); same-epoch Fast/Slow pair; R7 historical Fast/Teacher mh_logit is not reused as the same readout",
+    "selection": "per readout, earliest exact maximum six-cell equal-weight Validation Macro AUC over epochs 1-50",
+    "checkpoint_storage": "detached CPU float32 state copies in supervised RAM only; no weight/checkpoint files on disk; mh_logit stores co-epoch fast+slow pair",
+    "test_access_count": {"phase1_through_E50": 0, "phase2_per_trajectory": 1, "total_after_all_35": 35}
+  },
+  "validation_freeze_protocol": {
+    "per_trajectory_receipt": "validation_frozen.json atomically written after E50; includes readout selected epoch/hash/AUC/LL and six-cell metrics; test_access_count=0",
+    "global_barrier": "verify all 35 per-trajectory freezes, all incumbent parity, selected state digests/readbacks, then atomically write VALIDATION_SELECTION_FROZEN.json",
+    "hpo_winner_rule": "rank each fixed (arm,readout) pair across all five seeds by mean selected Validation Macro AUC; keep the same readout across seeds; ties use mean selected Macro LogLoss ascending, then arm ID and readout name; freeze before Test access",
+    "no_adaptation_after_test": true,
+    "incumbent_validation_parity": "all five seeds: selected ema_fast epoch, model hash, six-cell AUC/LogLoss, Macro metrics exactly match frozen R5 KR and R7 ML receipts",
+    "warmup_parity": "20 KuaiRand E1/E3 WD online+ema_fast parity proofs across two arms and five seeds"
+  },
+  "validation_references": {
+    "R5_KR": {"path": "/home/xzf/Code/phase0-3/research_report/m3oe_havat_r5_20261215/tables/endpoints.csv", "sha256": "9308746e2be20eacd58aebe83bd443b6244cb4ba710432a1b45c2a19bf22f0e1", "filter": "dataset=kuairand,arm=M3_HAVAT_EMA,split=validation,readout=ema_fast", "selected_epoch_by_seed": [42, 48, 39, 45, 46], "selected_model_hash_by_seed": ["6e7f800fc2a8707f3b0dc4bce1990cd9b8a50337117e0a6690b31b3c3d6778dc", "6ec27263b81517c1c8dd2f1254cba2ec9a7232bc4ee1b4776c5bd2bd553685fa", "ff23886c46605af3f7239bf3cb1e906d9ae15fe3593665971fe9e04a045f56d9", "58b67ac9ddbc65e07fe558e7375d95910d39784afde70eb313f9b25fa18defab", "52baa3f22ef5a04b5ffc6b0f9b6bcfa2da0536baab74d1684daeee716d67c5b9"]},
+    "R7_ML": {"path": "/home/xzf/Code/phase0-3/research_report/m3oe_dsmh_cross_r7_20261215/tables/endpoints.csv", "sha256": "7b355c8b144706f0171fa0343a67ff5d7a86b2c049165329195b86ba0ebac26a", "filter": "dataset=movielens,arm=M3_HAVAT_EMA,split=validation,readout=ema_fast", "selected_epoch_by_seed": [8, 7, 18, 8, 12], "selected_model_hash_by_seed": ["4674e7bbd0ec81c75cf173c5abb830b739dbd0eb5a952344bdcbb995ee72d03d", "e3ce62a4768b5f0c876d73da6e5f96aa5b357c4dd7c7f79785d97760e3f5053a", "2bed70f0ab0b8403433011114e47c5ee1545d7811e005b2069efea7366bcc4f2", "aa1d69dd78c3acda3a25e02da90c8663821c4e9534c3fbb7a8b8e406b12e1028", "832aa519554edd8642156543a9be6c81481963f0d2a0a07f4ee99967f16ad591"]}
+  },
+  "frozen_initialization_and_order_locks": {
+    "seed_order": [2022, 2023, 2024, 2025, 2026],
+    "KR_R5_init_hash_by_seed": ["612c8306c152c8761c34b5e8590c04536c55608deda99163224a078484d94388", "c069a0d96bdd20c43115fa8c0927f05e09c723b6d7724219523ee5ccee965759", "5ead50f3a77e4845ebaaab91e774f90b6ebd84882d4c1b37b04e79e85885c4f4", "bb903b9bdc5e294d87fb74b080fad36b0bf8352a3980d723210905b1986c24e2", "397cca3bd338ae31e3f6615942c714a294b962251a436564f125a59843495d02"],
+    "ML_7R_init_hash_by_seed": ["8387180ab1f32c53f109695dd24a350afc17230cd2c6d15855fe45543905dadb", "810d00921d2a131cf9585a8483ea5a0945086e15adf633c632dcb9c7172420dc", "fbd8082cb35bc7220c90913b1d855392cc558faba430921e66bbca7d62204fb2", "e41585664570570ea0285b3e0f9676a24eca9a7c65128b5ddfb93fcc6729b6cf", "c30595d286fcc054ee94fd8a89957e3c1e4df6f99114b9a50e3dc51159364df1"],
+    "KR_R5_50_epoch_order_digest_by_seed": ["e1d26882733d75d3cdd2b88a29a568845c2222b4c2b9bf5bb4a57d2e863b8366", "bd8001bb6f2630a370323e78bb2279302d4fb3c92f4d7001fe18f0d8c77e84ae", "3f1bb59cad4438d25aa806debea8065b48e7070e36873d77a968b240d5e770a6", "43e281c23788a86f5a887618291a52f47801b3d44c834ab42bc433a892b42b86", "b4eef97b6b2867508ca9aeb203570dd3555f769bf3ceb9a501644e90bf240924"],
+    "ML_7R_small_batch_order_digest_by_seed": ["20120f284430b3cbaa07f6a05e920332c6bc2890c7f1b8e917751f27e214e73f", "f79ffafaa7f9e1a5443ab5edfdc0c23bf25b40748453d1b6889780b091e17f98", "6d98005af1daffc74de3b36c662169327034218e1b7f0a666c8d951ba6b2f073", "d0e2960521d737880830ffb1c31cea46739cfb15ac61552e6caa508c51b0066a", "5af5f8bed0a64809edf0b77a8fb30365892286de555bee003fbcbb806b731d63"],
+    "ML_A00_order_digest_by_seed": ["e5df38916be54a076706252e6f930258ebfaa76ace646e6a5d7b976e6662fcfd", "cd5c28511643a34e70354c424a487b9b8284ec02571456ee5cd41abfda5320c5", "3a94b5e4aba3f8b229b0f6fa27b03340c0d572b612fc2da2a900aab5b2544be2", "0fcafa1ddff41993302be026d1f604f12b5eb124cf474a21dae8169c6ded2ed1", "78915ec489b2b1015693fb2cd44bd3a2297afde783e74b031d25d4e033661670"],
+    "hash_definition": "per epoch SHA256(contiguous little-endian int64 ordered training row IDs); aggregate SHA256(canonical compact JSON array of the 50 per-epoch hashes)",
+    "A00_generator_source": {"path": "/home/xzf/Code/phase0-3/experiments/history_information_20261124/objectives.py", "function_lines": "loader_generator/training_order", "generator": "torch.Generator().manual_seed(seed+11000); torch.randperm(train_size) once per epoch"},
+    "R5_epoch_table": {"path": "/home/xzf/Code/phase0-3/research_report/m3oe_havat_r5_20261215/tables/validation_epochs.csv", "sha256": "7b2074af4ccd74c6356036af1359047cf02b9de6b1d4aa0e291e61be8a20e952"},
+    "R7_epoch_table": {"path": "/home/xzf/Code/phase0-3/research_report/m3oe_dsmh_cross_r7_20261215/tables/validation_epochs.csv", "sha256": "6a5b41d1d64277b1c6ccdbde27a333b63503bf629c4e2235660f29d45e66cf72"},
+    "R5_manifest_root": "/home/xzf/Code/phase0-3/research_report/m3oe_havat_r5_20261215/runs/M3_HAVAT_EMA/s{seed}/attempt1/run_manifest.json",
+    "R7_manifest_root": "/home/xzf/Code/phase0-3/research_report/m3oe_dsmh_cross_r7_20261215/runs/movielens/M3_HAVAT_EMA/s{seed}/attempt1/run_manifest.json"
+  },
+  "test_data_contract": {
+    "phase1_source": "/home/xzf/Code/phase0-3/artifacts/history_information_20261124/train_validation_inputs/",
+    "phase1_rule": "only authenticated train/validation cache arrays; no raw CSV access, Test paths, test arrays, or Test metrics through E50 and global Validation selection freeze",
+    "authorization": "R10-scoped wrapper applies explicit DEC-019/DEC-020 user authorization, clean stop-control status, final validation freeze and selected-RAM readback gates; preserves load_authorized_test semantics; do not bypass gates",
+    "phase2_source_primitives": ["experiments/history_information_20261124/sources.py:_population", "_encode(dataset,path,bounds,('test',))", "_verified"],
+    "phase2_operations": "After the global freeze only, verify exact raw_csv_sha256, encoder_hash, scaler_hash, array_hashes.test_x/test_y, split_row_fingerprints.test, split_row_id_hashes.test, split_rows.test against the v3 protocol; build one read-only RAM Test cache per dataset, reuse for all frozen readouts; one Test claim per trajectory; delete selected RAM states after receipt.",
+    "data_manifest": {"path": "/home/xzf/Code/phase0-3/artifacts/history_information_20261124/DATA_MANIFEST.json", "sha256": "dcc4590fd4ddd7696b0a3e3d41a59ce6a0fb14ce1f855acb6cef94afed1f2119"},
+    "source_manifest": {"path": "/home/xzf/Code/phase0-3/artifacts/history_information_20261124/SOURCE_MANIFEST.json", "sha256": "58d87ea4300ac83179be727a4d5a68c5495f4650a8143054dc9c26733727f4d4"},
+    "sources_py": {"path": "/home/xzf/Code/phase0-3/experiments/history_information_20261124/sources.py", "sha256": "e862ba74dfd162ed6d6d42186e22d5e085685c61ee7ee703c1fa826aba71438e"},
+    "v3_resolved_protocol": {"path": "/home/xzf/Code/phase0-3/experiments/conditional_information_momentum_20261102_v3/vendor/ema02/vendor/gradient_aug_20261031_v2/vendor_ga31/resolved_protocol.json", "sha256": "37c2455e63c97c46f72bcedf33a7e01a2c7b14c4e4f2711e64d313f25b4a133c"},
+    "estimated_test_cache_ram_mib": {"kuairand": 38.1, "movielens": 4.6},
+    "selected_state_ram_upper_bound_bytes": 851502960,
+    "raw_csv_processing_after_freeze": {"kuairand": "SHA entire ~416 MB; Train vocabulary pass plus full file encoding pass (~4.51M rows)", "movielens": "SHA entire ~75.5 MB; encode ~1M rows"}
+  },
+  "historical_test_references": [
+    {"source": "EXP068 consolidated selected Test endpoints (includes reused Gaussian A1 / G-D0 ML rows)", "path": "/home/xzf/Code/phase0-3/research_reports/2026-11-03_overnight_AB/ENDPOINTS.csv", "sha256": "eb260009b1172f3fb4ed25a12cc1836c06a1ffb24bf583cea1e7e08de4943fce", "selectors": {"M3oE_online": "arm=A0,model_kind=online,seed,split=test,checkpoint=selected", "A00": "arm=A0,model_kind=fixed_ema,seed,split=test,checkpoint=selected", "HyperGate": "arm=HYPERGATE,seed,split=test,checkpoint=selected", "AutoIFS": "arm=AUTOIFS,seed,split=test,checkpoint=selected", "ML_G_D0": "dataset=movielens,arm=GAUSSIAN_A1,model_kind=fixed_ema,seed,split=test,checkpoint=selected"}},
+    {"source": "frozen shared historical Test endpoints (HyperGate/AutoIFS)", "path": "/home/xzf/Code/phase0-3/artifacts/history_information_20261124/TEST_ENDPOINTS.csv", "sha256": "0127c1053467be56bcd84e96da4a6d00d6764f19e6dda16434a14eb5634d61a3", "selector": "dataset,arm,seed,split=test,checkpoint=selected"},
+    {"source": "EXP080 selected Test endpoints including A21/A22", "path": "/home/xzf/Code/phase0-3/artifacts/conditional_history_shared_update_20261122/S5/endpoints.csv", "sha256": "81c49bdef44e121e11538761327b296b122879e62f56bd02aecf0861c9439f32", "selectors": {"A21": "dataset,arm=A21,readout=fixed_ema,seed,split=test,checkpoint_rule=selected", "A22": "dataset,arm=A22,readout=fixed_ema,seed,split=test,checkpoint_rule=selected", "A00": "dataset,arm=A00,readout=fixed_ema,seed,split=test,checkpoint_rule=selected", "M3oE_online": "dataset,arm=M3OE_FIXED1_ADAPTED,readout=online,seed,split=test,checkpoint_rule=selected"}},
+    {"source": "EXP080 A-history corroborating endpoints", "path": "/home/xzf/Code/phase0-3/artifacts/conditional_history_shared_update_20261122/tables/A_HISTORY/endpoints.csv", "sha256": "7d22cf5c76480d40108dfea4b73bce5f6a380fa3bf21b4923445bd534c77b570", "selector": "dataset,arm,seed,split=test,checkpoint=selected"}
+  ],
+  "historical_reference_gaps": [],
+  "comparison_metrics": {
+    "validation_primary": "per-seed earliest selected six-cell equal-weight Macro AUC; configuration rank uses five-seed mean selected Validation Macro AUC",
+    "test": ["six cell AUC and LogLoss", "Macro AUC and LogLoss", "Traffic sample_weighted_cell_auc/logloss", "Pooled pooled_task_mean_auc/pooled_logloss"],
+    "paired_statistics": ["paired mean difference", "sample standard deviation", "95% paired t interval using t(4)=2.7764451051977987", "direction wins / 5"],
+    "references": ["KuaiRand HyperGate Online, AutoIFS, M3oE Online, A00, A21, A22; R5 incumbent", "MovieLens M3oE Online, HyperGate Online, AutoIFS Online, A00, A22, G-D0; 7R incumbent"],
+    "reporting": "report every registered arm/readout and Validation/Test outcomes; Test is only frozen generalization evaluation and cannot change arm selection"
+  },
+  "implementation_layout_after_approval": {
+    "code_root": "/home/xzf/Code/phase0-3/experiments/m3oe_havat_hpo_test_r10_20261216/",
+    "modules": ["provenance.py", "models.py", "worker.py", "selection.py", "test_evaluation.py", "examples/train.py", "dispatch.py", "check_training.py", "build_tables.py"],
+    "output_root": "/home/xzf/Code/phase0-3/research_report/m3oe_havat_hpo_test_r10_20261216/",
+    "tables": ["validation_epochs.csv", "validation_selected.csv", "test_selected.csv", "paired_seed.csv", "paired_summary.csv", "availability.json", "trajectory_costs.csv"],
+    "other_receipts": ["validation_frozen.json per trajectory", "VALIDATION_SELECTION_FROZEN.json global", "test_selected.json and _SUCCESS.json per trajectory", "REPORT.md", "execution logs"]
+  },
+  "resource_rules": {
+    "calibration": "one worker per dataset and GPU UUID through active E4, separately for ordinary KuaiRand, ordinary MovieLens, and A00 MovieLens memory classes before adding same-class neighbors",
+    "admission": "at each admission, current per-card memory <85%, current per-card power <85%, host RAM <90%, session reservation <=8192 MiB per card; resample after admission",
+    "oom": "no silent batch-size reduction; after OOM require physical-fit evidence under existing rules",
+    "workers": "dynamic supervised concurrency up to 8 threads, no detached/background sessions"
+  },
+  "acceptance": {
+    "trajectories": "35/35; each seed appears once in each registered arm",
+    "epochs": 1750,
+    "validation_readout_rows": 8750,
+    "validation_selected_readout_endpoints": 175,
+    "test_selected_readout_endpoints": 175,
+    "test_access_count": {"phase1": 0, "phase2": 35},
+    "saved_model_weights_or_checkpoints": 0,
+    "parity": "all-five-seed exact selected Fast epoch/hash/full Validation metric equality for R5 and 7R incumbents; 20 KR E1/E3 parity proofs",
+    "test_integrity": "all authenticated split/data/encoder/scaler pins match; selected-state digest verified immediately before inference"
+  },
+  "known_design_note": "No EXP089 entry exists in local context. EXP069 dedicated report directory is absent, but reused MovieLens G-D0 Test endpoints are present as GAUSSIAN_A1 in the hash-pinned EXP068 consolidated ENDPOINTS.csv; select and identify by that row provenance."
+}

@@ -77,3 +77,7 @@ AI 先用本索引的实验编号、干预对象、匹配对照和主终点检�
 ### 续录 · EXP089
 
 [EXP089](02_AI_EXPERIMENT_DETAILS/EXP089.md) 在 KuaiRand-Pure 自然 Validation 完成 2022–2026 五种子、10 条轨迹的 HA-VAT / 双 EMA 验证。fixed1 Fast Macro AUC 为 0.702581，对 A2 Online +0.006980，但 d2t0 破逐格保护；ResLive 为 0.698569，对 A2 Online +0.002969，未过总门槛且 d0t1 破保护。两臂均未晋级，Test 访问 0。[结果](03_EXPERIMENT_RESULTS/EXP089.md) · [报告](../research_report/m3oe_havat_r5_20261215/REPORT.md)
+
+### 续录 · EXP090
+
+[EXP090](02_AI_EXPERIMENT_DETAILS/EXP090.md) 涵盖 R9（阶段 A，`seed=2022` 双数据集 28/28 臂 5 轴超参搜索，Validation-Only，`test_access=0`）与 R10（阶段 B，`2022–2026` 五种子 35/35 轨迹，10/10 精确复现 R5/7R Validation 选点，全局冻结后执行一次性官方 80/10/10 Test 评估）。KuaiRand 主选 `KR_R5_DEFAULT (ema_fast)` 冻结 Test Macro AUC 0.683382 / LL 0.431112（刷新主选双纪录，对原生 M3oE +0.011476 4/5，对 HyperGate +0.001270 3/5、LL −0.009478 5/5；未主选慢教师 `KR_RHO_T_9998` Test 0.685772 / 0.430095）。MovieLens 主选 `ML_A00_HAVAT_005 (ema_fast)` Test 0.779091 / 0.486753（对 7R +0.000990 5/5，对 M3oE +0.003901 5/5）；小批优胜 `ML_EPS_004` Test 0.778777 / 0.484294（刷新全仓库最低 ML Test LL）。两数据集对各自最强发表基线均未达 +0.0100 门槛。[结果](03_EXPERIMENT_RESULTS/EXP090.md) · [R10 报告](../research_report/m3oe_havat_hpo_test_r10_20261216/REPORT.md) · [R9 报告](../research_report/m3oe_hparam_search_r9_20261215/REPORT.md)
