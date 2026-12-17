@@ -1,0 +1,171 @@
+{
+  "matrix_entry": {
+    "seed": 2023,
+    "model": "MPT-Rec",
+    "dataset": "kuairand",
+    "protocol": {
+      "population": "FULLTRAIN_NATURAL80_10_10",
+      "selection": "AUC_SELECTED_V1"
+    },
+    "source_sha256": "3147c0076f592fa3f9d1e2c5cfbbfcaed71552b85b1b6e636e6dd426d9e86a72",
+    "recheck_source_sha256": "f1aee4ef15ce27de0c9e903b9658d2a0900c8008a4de105703b33c752efcfc9f",
+    "config_sha256": "664fde4594a0f12c74d17a5df1540f082ede1105cf3f95dd18420b307060d9fd",
+    "data_identity": {
+      "raw_sha256": "a1872911e49cb9324a89faf84df1dbed2077357496edd760ba0ab7b8f4fc681f",
+      "array_hashes": {
+        "test_x": "6e090d9628c54042208e090fd5bda546577f6d8470725df9cbdff8bc8b96f91b",
+        "test_y": "065a31a7ffe9da9547f0f72086e984c4177803008d7641ae75719a285bb05745",
+        "train_x": "ad562a0708316156dff5734a67fc0512ba1831c48c2436e9dee633c41288fa1a",
+        "train_y": "48a4db0faa150b89fb84634c4326deecef36178993d414916aff3507a7b4d024",
+        "val_x": "27cd0279622a61e8314211e360f4902e3deac0c56ee0886a64bea621be0ab952",
+        "val_y": "550cd056aaf891d63f835c38dea7a4ed580985e33036d577a18404ee531b0b0e"
+      },
+      "split_row_fingerprints": {
+        "train": "d2855a27bbfb88e6e391e6b235b47dc3e5f01c51018cc0324f43c4464ac9c479",
+        "validation": "0e8f49a972a0c102b89329aa3b232b2a92f2b793c33a7459baa1d92a2dbe515d",
+        "test": "6f5c25cfa2e38d8842c0a6c00131e12d2bbeaef89dfbb7d834d6b81736238057"
+      },
+      "split_row_id_hashes": {
+        "train": "e296205c2df6a61dd3108a0eefeec00904616ac07c8ce65253e9e7008c180d20",
+        "validation": "02b8690eb5184db4e4cd60c41f6c5156df4c068b0dbdd03cf368d73f139bc8bd",
+        "test": "05985c4068faf12439837e3b4400ad7715049d5f074a721b380af414f1cfa58e"
+      },
+      "encoder_hash": "58ff742e14eabc33ed001ad6ec2e4f74c6be375ab4b2a68028277b7b9bb3e33a",
+      "scaler_hash": "44136fa355b3678a1146ad16f7e8649e94fb4fc21fe77e8310c060f61caaff8a",
+      "train_domain_counts": [
+        172782,
+        1743898,
+        89452
+      ],
+      "split_rows": {
+        "train": 2006132,
+        "validation": 250767,
+        "test": 250767
+      }
+    },
+    "graph_source_receipt": {},
+    "candidate_id": "long-b2000-lr001",
+    "lr": 0.001,
+    "config": {
+      "learning_rates": [
+        0.001
+      ],
+      "batch_size": 2000,
+      "max_epochs": 60,
+      "min_epochs": 15,
+      "patience": 8,
+      "shuffle": false,
+      "adam_betas": [
+        0.9,
+        0.999
+      ],
+      "adam_eps": 1e-08,
+      "adam_weight_decay": 0.0,
+      "embedding_dim": 4,
+      "expert_widths": [
+        128,
+        64
+      ],
+      "tower_widths": [
+        32,
+        32
+      ],
+      "embedding_l2": 0.0001,
+      "linear_l2": 7e-06,
+      "shared_bce_weight": 0.9,
+      "classifier_weight": 0.1,
+      "reassignment_interval": 2,
+      "source": {
+        "paper": "https://doi.org/10.1145/3736403",
+        "repository": "https://github.com/BAI-LAB/MPT-Rec",
+        "commit": "77f7a1c27fea88dd2f9980ee1144057eb85dcf57",
+        "files": [
+          "multitaskrec/model.py",
+          "multitaskrec/train.py",
+          "byterec_main.py"
+        ]
+      },
+      "grl_horizon_epochs": 10
+    },
+    "model_module": "experiments.published_models_20261215.recheck.mpt_rec",
+    "routing": "mtl"
+  },
+  "matrix_sha256": "15200c66eda2de803949c54864d9043950fc9913d33ed65a4cdc373490f71ab6",
+  "test_opened": false,
+  "candidate_id": "long-b2000-lr001",
+  "epoch": 36,
+  "validation": {
+    "d0t0_auc": 0.6533581311560178,
+    "d0t0_logloss": 0.3035038027616972,
+    "d0t0_count": 2692,
+    "d0t0_positive": 245,
+    "d0t1_auc": 0.656327500754707,
+    "d0t1_logloss": 0.15467408396572535,
+    "d0t1_count": 2692,
+    "d0t1_positive": 101,
+    "d1t0_auc": 0.6920144148286432,
+    "d1t0_logloss": 0.4768883907981759,
+    "d1t0_count": 246232,
+    "d1t0_positive": 51644,
+    "d1t1_auc": 0.7128304659842081,
+    "d1t1_logloss": 0.32223716873399155,
+    "d1t1_count": 246232,
+    "d1t1_positive": 27460,
+    "d2t0_auc": 0.6411498661263477,
+    "d2t0_logloss": 0.6642676616467703,
+    "d2t0_count": 1843,
+    "d2t0_positive": 1063,
+    "d2t1_auc": 0.6230766851533299,
+    "d2t1_logloss": 0.691094653692435,
+    "d2t1_count": 1843,
+    "d2t1_positive": 829,
+    "macro_auc": 0.6631261773338756,
+    "sample_weighted_cell_auc": 0.7013949362304891,
+    "domain0_macro_auc": 0.6548428159553624,
+    "domain1_macro_auc": 0.7024224404064257,
+    "domain2_macro_auc": 0.6321132756398389,
+    "task0_macro_auc": 0.6621741373703363,
+    "task1_macro_auc": 0.664078217297415,
+    "macro_logloss": 0.43544429359979925,
+    "sample_weighted_cell_logloss": 0.39977674971779587,
+    "domain0_macro_logloss": 0.22908894336371127,
+    "domain1_macro_logloss": 0.39956277976608373,
+    "domain2_macro_logloss": 0.6776811576696027,
+    "task0_macro_logloss": 0.4815532850688811,
+    "task1_macro_logloss": 0.3893353021307173,
+    "task0_pooled_auc": 0.6965387695671142,
+    "task0_pooled_logloss": 0.47640423094133566,
+    "task1_pooled_auc": 0.7189284120373105,
+    "task1_pooled_logloss": 0.3231492684942562,
+    "pooled_task_mean_auc": 0.7077335908022124,
+    "pooled_logloss": 0.3997767497177958,
+    "worst_cell_auc": 0.6230766851533299,
+    "d0t0_negative": 2447,
+    "d0t1_negative": 2591,
+    "d1t0_negative": 194588,
+    "d1t1_negative": 218772,
+    "d2t0_negative": 780,
+    "d2t1_negative": 1014,
+    "d0t0_positive_rate": 0.09101040118870728,
+    "d0t1_positive_rate": 0.037518573551263,
+    "d1t0_positive_rate": 0.20973715845219143,
+    "d1t1_positive_rate": 0.1115208421326229,
+    "d2t0_positive_rate": 0.5767769940314704,
+    "d2t1_positive_rate": 0.44981009224091156
+  },
+  "optimizer_steps": [
+    3132,
+    31392,
+    1620
+  ],
+  "state_sha256": [
+    "bd3b9cb8720844c6f3398229b82e47c76eb9ba27a8c00cdec2638d4d693c54bf",
+    "ffe83ad88ef1ae6ed2c8a8168f87c301fd2fa8057c6f4eb2f663e7872a3dec0a",
+    "82b86e37e189cd9d1656e361c16ad739d79e0a3c0bb1da9f4525eff2b7468204"
+  ],
+  "member_graph_cache_keys": [
+    null,
+    null,
+    null
+  ]
+}
