@@ -72,8 +72,9 @@ def evaluation(routing, dataset, model):
                          for i, rows in enumerate(sizes)], metrics_seconds=.125, model_counters=counters)
 
 
-def diagnostic_record(members):
-    costs = [dict(route=i, rows=10, forwards=1, seconds=.25, accelerator_seconds=.125) for i in range(3)]
+def diagnostic_record(members, member_accelerator):
+    costs = [dict(route=i, rows=10, forwards=1, seconds=.25, accelerator_seconds=member_accelerator)
+             for i in range(3)]
     group = dict(n=5, positive=2, negative=3, positive_rate=.4, mean_probability=.5, auc=.75, logloss=.5)
     task = dict(users=dict(seen=group, cold=group), uncorrected=dict(auc=.7, logloss=.6),
                 train_positive_rate=.4, train_rate_logloss=.7)
@@ -81,7 +82,8 @@ def diagnostic_record(members):
                          for i in range(3)},
                 time_boundary={f"d{i}": dict(last_train_time=member["graph_receipt"]["versions"][-1]["last_event_time"],
                                              before=1, tied=1, after=8) for i, member in enumerate(members)},
-                cost=dict(seconds=.875, accelerator_seconds=.375, members=costs, **dict.fromkeys(exp.MEMORY, 0)))
+                cost=dict(seconds=.875, accelerator_seconds=3*member_accelerator, members=costs,
+                          **dict.fromkeys(exp.MEMORY, 0)))
 
 
 def fit_record(attempt, spec, seed, value, model, dataset, *, stop_reason="max_budget"):
@@ -129,7 +131,10 @@ def fit_record(attempt, spec, seed, value, model, dataset, *, stop_reason="max_b
                checkpoint=checkpoint, events=str(log))
     if model == "MGOE" and seed == exp.SEEDS[0]:
         diagnostic = path / "VALIDATION_DIAGNOSTICS.json"
-        write(diagnostic, diagnostic_record(members))
+        member_accelerator = {"first": .0625, "second": .125, "third": .1875}[spec["id"]]
+        if dataset == "kuairand":
+            member_accelerator /= 2
+        write(diagnostic, diagnostic_record(members, member_accelerator))
         fit.update(validation_diagnostics=str(diagnostic), validation_diagnostics_seconds=1)
     append(log, dict(event="candidate_start", seed=seed, candidate=spec),
            dict(event="model_setup", members=members, lr=spec["lr"], seed=seed, routing=spec["routing"],
@@ -372,7 +377,8 @@ def test_graph_identity_binds_actual_pinned_role_receipts(role, field):
 
 
 @pytest.mark.parametrize("mutation,error", [("missing", "diagnostics receipt"), ("path", "diagnostics receipt"),
-                                             ("coverage", "subgroup coverage"), ("cost", "wall time")])
+                                             ("coverage", "subgroup coverage"), ("cost", "wall time"),
+                                             ("accelerator", "accelerator_seconds")])
 def test_mgoe_diagnostic_receipt_is_required_and_bound(stage, mutation, error):
     path, _, _ = stage
     _, spec, fit, log = candidate_case(path, "MGOE", "kuairand")
@@ -385,6 +391,8 @@ def test_mgoe_diagnostic_receipt_is_required_and_bound(stage, mutation, error):
         evidence = exp.read_json(diagnostic)
         if mutation == "coverage":
             evidence["domains"]["d1"]["task1"]["frequency"]["positive"]["n"] -= 1
+        elif mutation == "accelerator":
+            evidence["cost"]["accelerator_seconds"] += .125
         else:
             evidence["cost"]["seconds"] = fit["validation_diagnostics_seconds"] + 1
         write(diagnostic, evidence)
@@ -441,7 +449,10 @@ def test_patience_stop_must_be_earned_by_the_ordered_curve(stage):
         control["config"]["min_epochs"] = minimum
         fit = fit_record(attempt, control, 2022, .75, "MPT-Rec", "kuairand", stop_reason="patience")
         if minimum == 1:
-            assert len(exp.read_fit(attempt, fit, control, populations, "kuairand", 2022, "MPT-Rec", TRAIN_COUNTS)) == 2
+            curve, diagnostic_accelerator = exp.read_fit(attempt, fit, control, populations, "kuairand", 2022,
+                                                        "MPT-Rec", TRAIN_COUNTS)
+            assert len(curve) == 2
+            assert diagnostic_accelerator == 0
         else:
             with pytest.raises(ValueError, match="fit stop differs from the approved budget"):
                 exp.read_fit(attempt, fit, control, populations, "kuairand", 2022, "MPT-Rec", TRAIN_COUNTS)
@@ -480,8 +491,31 @@ def test_full_export_and_relocation(stage, tmp_path):
     assert len(decisions) == 6
     assert all(row["recommended_source"] == (tables.PUBLISHED_SOURCE if row["model"] == "MMFI" else exp.NEW_SOURCE)
                for row in decisions)
-    assert len(read_csv(stage / "tables/fit_cost.csv")) == 42
-    assert len(read_csv(stage / "tables/seed_cost.csv")) == 30
+    fit_costs = read_csv(stage / "tables/fit_cost.csv")
+    seed_costs = read_csv(stage / "tables/seed_cost.csv")
+    assert len(fit_costs) == 42
+    assert len(seed_costs) == 30
+    for seed in seed_costs:
+        key = ("model", "dataset", "seed")
+        fits = [fit for fit in fit_costs if all(fit[field] == seed[field] for field in key)]
+        has_diagnostics = seed["model"] == "MGOE" and seed["seed"] == "2022"
+        expected = {"first": .1875, "second": .375, "third": .5625}
+        if seed["dataset"] == "kuairand":
+            expected = {candidate: seconds / 2 for candidate, seconds in expected.items()}
+        formal, = [fit for fit in fits if fit["accounting"] == "formal"]
+        discarded = [fit for fit in fits if fit["accounting"] == "search"]
+        discarded_accelerator = sum(float(fit["accelerator_seconds"]) for fit in discarded)
+        fit_accelerator = {"MGOE": 2.4375, "MMFI": .75, "MPT-Rec": 2.625}[seed["model"]]
+        diagnostic = sum(expected.values()) if has_diagnostics else 0
+        for fit in fits:
+            expected_fit = expected[fit["candidate_id"]] if has_diagnostics else 0
+            assert float(fit["validation_diagnostics_accelerator_seconds"]) == expected_fit
+            assert float(fit["accelerator_seconds"]) == fit_accelerator
+        assert float(seed["validation_diagnostics_accelerator_seconds"]) == diagnostic
+        assert float(seed["formal_accelerator_seconds"]) == float(formal["accelerator_seconds"])
+        assert float(seed["search_accelerator_seconds"]) == discarded_accelerator + diagnostic
+        assert float(seed["validation_diagnostics_seconds"]) == (3 if has_diagnostics else 0)
+        assert float(seed["extra_search_seconds"]) == 10 * len(discarded) + (3 if has_diagnostics else 0)
     assert read_csv(stage / "tables/graph_cost.csv")[0]["observed_build_seconds"] == "0.5"
     assert any(row["milestone"] == "first_at_control_auc"
                for row in read_csv(stage / "tables/mpt_rec_milestones.csv"))
@@ -516,7 +550,7 @@ def test_full_export_and_relocation(stage, tmp_path):
     moved = read_csv(published / "final/test_seed_metrics.csv")
     assert float(next(row for row in moved if row["endpoint_id"] == new_row["endpoint_id"])["macro_auc"]) == .98
     assert (published / "final" / new_row["selection_receipt"]).is_file()
-    seed = read_csv(stage / "tables/seed_cost.csv")[0]
+    seed = seed_costs[0]
     assert int(seed["nvml_peak_process_mib"]) == int(seed["launch_pid"])
     assert (published / "tables" / seed["samples_path"]).is_file()
 

@@ -325,7 +325,7 @@ def verify_diagnostics(candidate_dir, fit, spec, model, seed):
     if (model, seed) != ("MGOE", SEEDS[0]):
         require(not (path.exists() or {"validation_diagnostics", "validation_diagnostics_seconds"} & fit.keys()),
                 f"{path}: unexpected extra Validation diagnostics")
-        return
+        return 0
     require(path.is_file() and Path(fit.get("validation_diagnostics", "")).parts[-5:] == path.parts[-5:],
             f"{path}: missing or mismatched MGOE Validation diagnostics receipt")
     diagnostic = read_json(path)
@@ -364,6 +364,7 @@ def verify_diagnostics(candidate_dir, fit, spec, model, seed):
     legacy.reconcile_cost(cost, {"accelerator_seconds": sum(member["accelerator_seconds"] for member in members)}, path)
     check_wall_time(cost["seconds"], math.fsum(member["seconds"] for member in members), path)
     check_wall_time(fit["validation_diagnostics_seconds"], cost["seconds"], path)
+    return cost["accelerator_seconds"]
 
 
 def read_fit(attempt, fit, spec, populations, dataset, seed, model, train_counts):
@@ -408,7 +409,7 @@ def read_fit(attempt, fit, spec, populations, dataset, seed, model, train_counts
     maximum = spec["config"]["max_epochs"]
     curve = records[2:-2]
     verify_fit_cost(fit, curve, training, setup, spec["routing"], train_counts, model, dataset, log)
-    verify_diagnostics(candidate_dir, fit, spec, model, seed)
+    diagnostic_accelerator = verify_diagnostics(candidate_dir, fit, spec, model, seed)
     totals = {}
     seconds = fit["cost"]["build_seconds"]
     for record in curve:
@@ -424,7 +425,7 @@ def read_fit(attempt, fit, spec, populations, dataset, seed, model, train_counts
     require(read_json(trajectory) == dict(candidate_id=candidate, max_epochs=maximum,
                                           selected_epoch=fit["best_epoch"], stop_reason=fit["stop_reason"],
                                           epochs=curve), f"{trajectory}: differs from the candidate events")
-    return curve
+    return curve, diagnostic_accelerator
 
 
 def read_seed(stage, matrix_path, frozen, seed, populations, sources):
@@ -508,8 +509,12 @@ def read_seed(stage, matrix_path, frozen, seed, populations, sources):
         fits, specs = [fit], [spec for spec in specs if spec["id"] == chosen]
     require({item.name for item in (attempt / "candidates").iterdir()} == {spec["id"] for spec in specs},
             f"{context}: unexpected candidate fits in the official attempt")
-    curves = [read_fit(attempt, candidate, spec, populations, dataset, seed, model, identity["train_domain_counts"])
-              for candidate, spec in zip(fits, specs, strict=True)]
+    curves, verified_fits = [], []
+    for candidate, spec in zip(fits, specs, strict=True):
+        curve, diagnostic_accelerator = read_fit(attempt, candidate, spec, populations, dataset, seed, model,
+                                                 identity["train_domain_counts"])
+        curves.append(curve)
+        verified_fits.append({**candidate, "validation_diagnostics_accelerator_seconds": diagnostic_accelerator})
     result_sha = sha(path)
     common = dict(
         source=NEW_SOURCE, model=model, arm=model, estimator="online", dataset=dataset, seed=seed,
@@ -530,7 +535,7 @@ def read_seed(stage, matrix_path, frozen, seed, populations, sources):
     test_row = dict(**common, role="test", **score(test["metrics"], populations, dataset, "test", path),
                     split_row_fingerprint=receipt["test_split_row_fingerprint"],
                     split_row_id_hash=receipt["test_split_row_id_hash"])
-    return test_row, validation, result, attempt, fits, curves, recheck
+    return test_row, validation, result, attempt, verified_fits, curves, recheck
 
 
 def verify_admission(launch, samples, key, context):
@@ -632,6 +637,7 @@ def cost_rows(stage, result, attempt, fits, launch, common):
     key = {field: common[field] for field in ("model", "dataset", "seed", "result_path")}
     winner = result["candidate_id"]
     validation_diagnostics = math.fsum(fit.get("validation_diagnostics_seconds", 0) for fit in fits)
+    diagnostic_accelerator = math.fsum(fit["validation_diagnostics_accelerator_seconds"] for fit in fits)
     extra = [fit for fit in fits if fit["candidate_id"] != winner]
     extra_seconds = validation_diagnostics + math.fsum(fit["cost"]["seconds"] for fit in extra)
     tuning = validation_diagnostics + math.fsum(fit["cost"]["seconds"] for fit in fits) if extra else 0
@@ -661,7 +667,8 @@ def cost_rows(stage, result, attempt, fits, launch, common):
             trajectory_path=link(candidate_path / "TRAJECTORY.json", stage),
             mask_counters_path=link(candidate_path / "TRAJECTORY.json", stage) if key["model"] == "MMFI" else "",
         )
-        fit_costs.append({**fit_record, **fit["cost"]})
+        fit_costs.append({**fit_record, **fit["cost"],
+                          "validation_diagnostics_accelerator_seconds": fit["validation_diagnostics_accelerator_seconds"]})
     preprocessing, test = result["preprocessing"], result["test"]
     check_durations(preprocessing, ("seconds", "total_seconds"), attempt)
     check_wall_time(preprocessing["total_seconds"], preprocessing["seconds"], attempt)
@@ -687,6 +694,7 @@ def cost_rows(stage, result, attempt, fits, launch, common):
         events_path=common["events_path"], selection_receipt=common["selection_receipt"],
         candidate_search_receipt=common["candidate_search_receipt"], seed_wall_seconds=result["wall_seconds"],
         validation_diagnostics_seconds=validation_diagnostics, extra_search_seconds=extra_seconds,
+        validation_diagnostics_accelerator_seconds=diagnostic_accelerator,
         tuning_seconds_including_promoted_fit=tuning, population_cache_hit=preprocessing["cache_hit"],
         population_access_seconds=preprocessing["seconds"], population_cache_bytes=preprocessing["cache_bytes"],
         preprocessing_seconds=preprocessing["total_seconds"],
@@ -700,6 +708,7 @@ def cost_rows(stage, result, attempt, fits, launch, common):
             seed_row[f"search_{field}"] = max((fit["cost"][field] for fit in extra), default=0)
         elif field not in {"total_parameters", "trainable_parameters"}:
             seed_row[f"search_{field}"] = math.fsum(fit["cost"][field] for fit in extra)
+    seed_row["search_accelerator_seconds"] += diagnostic_accelerator
     for field in (*MEMORY, "accelerator_seconds", "preprocessing_seconds", "endpoint_wall_seconds",
                   "metrics_seconds"):
         seed_row[f"test_{field}"] = test["cost"][field]
