@@ -28,6 +28,7 @@ from ...run import REPO, resolve_group, source_record
 GPU = "GPU-2a59fb49-6bef-5320-74ab-ffb24d056908"
 WORKSPACE = ":4096:8"
 TASK = "mmfi-kuairand-2022-repeat"
+TRAIN_FEATURES_SHA256 = "7e1bc92cba1415f6f3460ad02ec80e378a38ce6e63d0009ae763ec003a6d3386"
 SEED, SIZE, BATCHES, LOCAL_TRIALS = 2022, 2048, 3, 8
 MIB = 1024**2
 ALLOCATOR = launcher.ALLOCATOR_MIB["MMFI"]["kuairand"]
@@ -52,8 +53,8 @@ def load_train(path):
     ):
         raise ValueError("Expected the frozen KuaiRand population")
     features = manifest["features"]
-    if (features["dataset"] != "kuairand" or features["dense_columns"]
-            or any(features[key] != identity[key] for key in ("encoder_hash", "scaler_hash"))):
+    feature_json = json.dumps(features, sort_keys=True, separators=(",", ":"))
+    if hashlib.sha256(feature_json.encode()).hexdigest() != TRAIN_FEATURES_SHA256:
         raise ValueError("Unexpected KuaiRand cache feature specification")
     arrays = tuple(np.load(file, mmap_mode="c", allow_pickle=False) for file in train_paths)
     fingerprint = audited_data.split_row_fingerprint(*arrays)
@@ -502,6 +503,13 @@ def execute(train_path, output, log, resources):
         ):
             raise RuntimeError("The approved tower_dropout candidate changed")
         source, recheck_source = source_record(original, candidates, modules)
+        path = launcher.STAGE / "resources" / f"{GPU}.lock"
+        lock = os.open(path, os.O_RDONLY)
+        if not admit(resources, lock):
+            os.close(lock)
+            status, exit_code = "not_admitted", os.EX_TEMPFAIL
+            return exit_code
+        # The operating system releases the shared lock when this CUDA PID exits.
         population, train, fingerprint = load_train(train_path)
         record(log, "preflight", task=TASK, pid=os.getpid(), gpu_uuid=GPU,
                model="MMFI", dataset="kuairand", seed=SEED, candidate=candidate,
@@ -510,13 +518,6 @@ def execute(train_path, output, log, resources):
                workspace=WORKSPACE, formal_workspace="unknown", modes=[False, True], warn_only=False,
                train_cache=str(train_path), train_fingerprint=fingerprint,
                allocator_mib=ALLOCATOR, reserve_mib=RESERVE)
-        path = launcher.STAGE / "resources" / f"{GPU}.lock"
-        lock = os.open(path, os.O_RDONLY)
-        if not admit(resources, lock):
-            os.close(lock)
-            status, exit_code = "not_admitted", os.EX_TEMPFAIL
-            return exit_code
-        # The operating system releases the shared lock when this CUDA PID exits.
         record(resources, "start", task=TASK, pid=os.getpid(), gpu_uuid=GPU, utc=launcher.utc(),
                output=str(output), runtime=runtime, allocator_mib=ALLOCATOR, reserve_mib=RESERVE)
         device = cuda_device()
