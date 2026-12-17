@@ -43,6 +43,7 @@
 | [EXP085](03_EXPERIMENT_RESULTS/EXP085.md) | 见数表内链接 |
 | [EXP086](03_EXPERIMENT_RESULTS/EXP086.md) | 见数表内链接 |
 | [EXP087](03_EXPERIMENT_RESULTS/EXP087.md) | 见数表内链接 |
+| [EXP088](03_EXPERIMENT_RESULTS/EXP088.md) | 见数表内最终 Test 链接 |
 | [EXP089](03_EXPERIMENT_RESULTS/EXP089.md) | 见数表内链接 |
 
 ### 原 03 未单列内联数表的实验
@@ -157,6 +158,10 @@
 ## EXP087 · KuaiRand-Pure 冻结 Validation 三种子机制筛查
 
 [EXP087.md](03_EXPERIMENT_RESULTS/EXP087.md)
+
+## EXP088 · 公开推荐模型复现的最终选点 Test
+
+[EXP088.md](03_EXPERIMENT_RESULTS/EXP088.md) · [人类审阅补记](04_HUMAN_RESEARCH_REVIEW/EXP088.md)
 
 ## EXP089 · KuaiRand-Pure HA-VAT 五种子 Validation
 

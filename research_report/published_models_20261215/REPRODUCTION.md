@@ -11,7 +11,7 @@
 | MPT-Rec | [TOIS 2025 论文](https://doi.org/10.1145/3736403) · [公开全文](https://arxiv.org/abs/2408.17214) · [公开提交 `77f7a1c`](https://github.com/BAI-LAB/MPT-Rec/tree/77f7a1c27fea88dd2f9980ee1144057eb85dcf57) | 采用 `two_task` 的双任务流程与 Byte-Rec 默认架构。保留共享及任务特有专家、任务提示、共享和融合预测 BCE、梯度反转与潜在任务分类。每两个 epoch 在域内 Train 上按逐行融合 BCE 重新分配潜在任务，平分取任务 0。论文 §3.3 的冻结预训练参数后引入第三任务属于另一实验。 [设计](../../experiments/published_models_20261215/MPT-Rec/DESIGN.md) · [实现](../../experiments/published_models_20261215/MPT-Rec/CODER_IMPLEMENTATION_REPORT.md) · [审查](../../experiments/published_models_20261215/MPT-Rec/REVIEW.md) |
 | STEM | [AAAI 2024 论文](https://ojs.aaai.org/index.php/AAAI/article/view/28749) · [公开提交 `769e2af`](https://github.com/LiangcaiSu/STEM/tree/769e2af0d0d1a0be9f58b475b95e05f502a20df5) | 复用项目十月适配的 `baselines/stem.py`、`baselines/common.py` 层结构和字段编码方式，按公开源码核对参数初始化及单层计算。保留共享和任务特有 embedding、两类专家与共享门。对另一任务专家的输出停止梯度，其输出仍参与预测，任务门对应权重仍可学习。将先前六头适配替换为每域独立的双任务 STEM。 [源文件校验和](../../experiments/published_models_20261215/STEM/config.json) · [设计](../../experiments/published_models_20261215/DESIGN.md) · [实现](../../experiments/published_models_20261215/CODER_IMPLEMENTATION_REPORT.md) · [审查](../../experiments/published_models_20261215/REVIEW.md#independent-follow-up-review) |
 | HiNet | [HiNet 论文](https://arxiv.org/abs/2303.06095) · [公开提交 `17f0728`](https://github.com/mrchor/HiNet/tree/17f07286e10dc2432f21278c66abf3dc2321affe) | 保留共享和场景专有 SEI、SAN、CGC 和六个预测塔。SAN 沿用源码的全域 softmax 后屏蔽当前域，按迁移、当前域、共享的顺序拼接。CGC 沿用源码的两个全局共享专家，并把 softmax 从长度为 1 的轴改到四专家轴，使门控可学习。用项目的观测域标签训练，目标为两个任务 batch-mean BCE 之和。 [设计](../../experiments/published_models_20261215/HiNet/DESIGN.md) · [实现](../../experiments/published_models_20261215/HiNet/CODER_IMPLEMENTATION_REPORT.md) · [审查](../../experiments/published_models_20261215/HiNet/REVIEW.md) |
-| SDSP | [KDD 2025 论文](https://doi.org/10.1145/3711896.3737043) · [公开全文](https://arxiv.org/abs/2505.20227) · [公开提交 `1e0cf3b`](https://github.com/wenyiwy99/SDSP/tree/1e0cf3b186382c6a595750cec101c010b249307e) | 按源码实现单层 PLE、选择性共享、原型重建和逐任务域选择。训练目标为概率 BCE 加 `1e-4` 倍停止梯度的表征重建误差，采用未平方的 Frobenius 范数。完整批次沿用源码配额，增加真实尾批以覆盖全部 Train 行，方向距离仍取最后完整批次更新前的原型。保留 5 epoch 全域 warm-up、每两轮的 ε-greedy 域选择及各任务自己的域 AUC 奖励。 [设计](../../experiments/published_models_20261215/SDSP/DESIGN.md) · [实现](../../experiments/published_models_20261215/SDSP/CODER_IMPLEMENTATION_REPORT.md) · [审查](../../experiments/published_models_20261215/SDSP/REVIEW.md) |
+| SDSP | [KDD 2025 论文](https://doi.org/10.1145/3711896.3737043) · [公开全文](https://arxiv.org/abs/2505.20227) · [公开提交 `1e0cf3b`](https://github.com/wenyiwy99/SDSP/tree/1e0cf3b186382c6a595750cec101c010b249307e) | 按源码实现单层 PLE、选择性共享、原型重建和逐任务域选择。训练目标为概率 BCE 加 `1e-4` 倍的重建误差。重建时对输入表征停止梯度，并用重建残差的未平方 Frobenius 范数训练原型编码器和解码器。完整批次沿用源码配额，增加真实尾批以覆盖全部 Train 行，方向距离仍取最后完整批次更新前的原型。保留 5 epoch 全域 warm-up、每两轮的 ε-greedy 域选择及各任务自己的域 AUC 奖励。 [设计](../../experiments/published_models_20261215/SDSP/DESIGN.md) · [实现](../../experiments/published_models_20261215/SDSP/CODER_IMPLEMENTATION_REPORT.md) · [审查](../../experiments/published_models_20261215/SDSP/REVIEW.md) |
 | AREAD | [AAAI 2025 论文](https://ojs.aaai.org/index.php/AAAI/article/view/33340) · [审阅全文 v2](https://arxiv.org/abs/2412.11905v2) · [公开提交 `eb0a5aa`](https://github.com/Chrissie-Law/AREAD-Multi-Domain-Recommendation/tree/eb0a5aa5becb2e75d71a7aa4e8b3967f8f1b2f7d) | 保留活跃的 MMoE、HEI、HEMP、Train 反事实增强和掩码评估。warm-up 和候选打分用末端概率平均值的 BCE，掩码训练与候选更新用各活跃末端 BCE 的平均值，均加源码的显式 L2。适配将刷新索引改为跨 epoch 的全局步数，恢复每个候选的完整初始状态，分离自然训练与候选采样流，并修正掩码路径和外层批次的域索引。 [设计](../../experiments/published_models_20261215/AREAD/DESIGN.md) · [实现](../../experiments/published_models_20261215/AREAD/CODER_IMPLEMENTATION_REPORT.md) · [审查](../../experiments/published_models_20261215/AREAD/REVIEW.md) |
 
 MMFI 的后续审查读取用户提供的 20 页 ACM 全文 `3651312.pdf`，SHA-256 为 `f6cabe5db895536cac48210773e82be6c584ef67c700fd3303f22bc0f396ab5e`。复审按式 (2)–(13) 核对逐元素交互、专家混合、注意力、稀疏读出与目标函数。训练目标沿用公开代码的双任务平均 BCE 与耦合 Adam 权重衰减 `1e-6`。 [全文复审](../../experiments/published_models_20261215/MMFI/REVIEW.md#full-paper-re-review--2026-12-15)
@@ -56,9 +56,9 @@ AREAD 根据自然 Train 频数确定增强的接收域与供给域，再用已�
 
 ## 新建复现运行
 
-以下训练命令供获准建立独立复现实验及其 Test 时使用。`train.py` 完成选点后自动进入 Test 门。查看已完成的官方 seed 请直接使用 `raw/<模型>/<数据集>/seed_<seed>.json` 或重建下节的表。正式目录中已有 `TEST_AUTHORIZED.json` 且没有完成端点的 seed，保留原凭证并按 Test 状态待定处理，禁止通过任一入口重复开启官方 Test。
+EXP088 的 70 个正式 seed 均已完成，每个 seed 有一次选中 checkpoint 的 Test 读出。正式记录位于 `raw/<模型>/<数据集>/seed_<seed>.json`。以下命令用于已获 Test 授权的独立复现，写入新建的结果和缓存目录。训练入口在选点冻结后自动进入 Test 门。 [最终逐 seed 表](final/test_seed_metrics.csv)
 
-在交付分支仓库根目录执行以下 Bash 设置。记录环境为 Linux x86_64、Python 3.13.5、PyTorch `2.9.0+cu126`，CPU 和 CUDA 均使用 FP32。原机已安装专用环境。新建环境时执行 `conda create -n exp088 python=3.13.5 pip` 和 `conda run -n exp088 python -m pip install -r requirements-phase0-3.lock PyYAML==6.0.2 pyarrow==19.0.1`，然后以 `conda run -n exp088 python -c 'import sys; print(sys.executable)'` 取得 `PUB_PYTHON` 的路径。 [依赖锁定文件](../../requirements-phase0-3.lock)
+在交付分支仓库根目录执行以下 Bash 设置。记录环境为 Linux x86_64、Python 3.13.5、PyTorch `2.9.0+cu126`，CPU 和 CUDA 均使用 FP32。新建环境时执行 `conda create -n exp088 python=3.13.5 pip` 和 `conda run -n exp088 python -m pip install -r requirements-phase0-3.lock PyYAML==6.0.2 pyarrow==19.0.1`，然后以 `conda run -n exp088 python -c 'import sys; print(sys.executable)'` 取得 `PUB_PYTHON` 的路径。 [依赖锁定文件](../../requirements-phase0-3.lock)
 
 ```bash
 PUB_REPO=$(git rev-parse --show-toplevel)
@@ -71,13 +71,14 @@ PUB_CACHE=$(mktemp -d "${TMPDIR:-/tmp}/exp088-cache.XXXXXXXX")
 cd "$PUB_REPO/experiments/published_models_20261215/examples" || exit
 
 run_exp088() {
-  local entry=$1 model=$2 dataset=$3 seed=$4 threads=$5
+  local entry=$1 model=$2 dataset=$3 seed=$4 threads=$5 device=$6
   local data=$PUB_ML config="$model.json" visible=''
-  local device=${PUB_DEVICE:-cpu}
-  local entry_args=("$entry") flags=()
+  local allocator_fraction='' allocator_mib=''
+  local entry_kind=path entry_args=("$entry") flags=()
   case "$model" in
     SDSP)
-      entry_args=(-m experiments.published_models_20261215.SDSP.train)
+      entry_kind=module
+      entry_args=(-m "$entry")
       config="SDSP-$dataset.json"
       ;;
     HiNet|AREAD) ;;
@@ -91,6 +92,29 @@ run_exp088() {
   fi
   if [[ $device == cuda:0 ]]; then
     visible=${PUB_GPU:?set PUB_GPU to the admitted physical GPU UUID or index}
+    case "$model" in
+      MGOE) allocator_fraction=0.29 ;;
+      MMFI) allocator_fraction=0.08333333333333333 ;;
+      HiNet|AREAD) allocator_mib=1024 ;;
+      SDSP) allocator_mib=768 ;;
+    esac
+    entry_args=(-c '
+import runpy
+import sys
+import torch
+
+kind, entry, fraction, cap_mib = sys.argv[1:5]
+sys.argv = [entry, *sys.argv[5:]]
+device = torch.device("cuda:0")
+if cap_mib:
+    total_bytes = torch.cuda.get_device_properties(device).total_memory
+    fraction = int(cap_mib) * 1024**2 / total_bytes
+torch.cuda.set_per_process_memory_fraction(float(fraction), device)
+if kind == "module":
+    runpy.run_module(entry, run_name="__main__", alter_sys=True)
+else:
+    runpy.run_path(entry, run_name="__main__")
+' "$entry_kind" "$entry" "$allocator_fraction" "$allocator_mib")
   fi
   CUDA_VISIBLE_DEVICES="$visible" PYTHONPATH="$PUB_REPO${PYTHONPATH:+:$PYTHONPATH}" \
     OMP_NUM_THREADS="$threads" MKL_NUM_THREADS="$threads" \
@@ -103,27 +127,31 @@ run_exp088() {
 
 在其他机器上替换三个数据目录为对应的绝对路径。MovieLens 原 CSV 的 SHA-256 为 `f060ecb8fb7745f1e24998837ca5a1ec3e18b610f288e73549c0203a9822b5e4`，KuaiRand 正式处理表为 `a1872911e49cb9324a89faf84df1dbed2077357496edd760ba0ab7b8f4fc681f`。结果目录保存新轨迹收据，独立的临时缓存目录供同一次复现中的 seeds 共享处理数组、图身份键和 Train 图。
 
-以下命令给出两个数据集各组合的 CPU 复现入口，扩展模型的 CUDA 调度使用下节的凭证。先完成各组合的 seed 2022，再沿用同一输出和缓存目录，将对应命令的 `2022` 依次替换为 `2023`、`2024`、`2025`、`2026`。历史原入口后续队列曾将 MGOE KuaiRand 和 MMFI KuaiRand 调到 2 线程。每次调用的精确参数见 `raw/console/` 和相应 `events.jsonl` 首条 `start` 记录。
+以下命令按正式端点记录的入口、后端和线程数设置。先完成各模型和数据集的 seed 2022，再沿用同一输出和缓存目录运行 seeds 2023–2026。MGOE KuaiRand 的 2023–2025 沿用 CPU 恢复入口，2026 使用单列的 CUDA 命令。每次 CUDA 启动前将 `PUB_GPU` 设为满足下节准入条件的物理卡 UUID 或索引。正式环境的精确命令、环境变量和包装见控制台日志及 `events.jsonl` 的首条 `start` 记录。 [控制台日志](raw/console/) · [30 项扩展运行凭证](raw/resources/EXP088_supplement_execution_20261216.json)
 
 ```bash
-run_exp088 train.py MGOE    movielens 2022 1
-run_exp088 train.py MMFI    movielens 2022 1
-run_exp088 train.py MPT-Rec movielens 2022 1
-run_exp088 train.py STEM    movielens 2022 1
-run_exp088 ../HiNet/run.py HiNet movielens 2022 2
-run_exp088 module SDSP movielens 2022 2
-run_exp088 ../AREAD/run.py AREAD movielens 2022 2
+run_exp088 train_recovery.py MGOE movielens 2022 1 cpu
+run_exp088 train.py MMFI movielens 2022 1 cpu
+run_exp088 train.py MPT-Rec movielens 2022 1 cpu
+run_exp088 train.py STEM movielens 2022 1 cpu
+run_exp088 ../HiNet/run.py HiNet movielens 2022 2 cuda:0
+run_exp088 experiments.published_models_20261215.SDSP.train SDSP movielens 2022 2 cuda:0
+run_exp088 ../AREAD/run.py AREAD movielens 2022 2 cuda:0
 
-run_exp088 train.py MGOE    kuairand 2022 1
-run_exp088 train.py MMFI    kuairand 2022 4
-run_exp088 train.py MPT-Rec kuairand 2022 1
-run_exp088 train.py STEM    kuairand 2022 1
-run_exp088 ../HiNet/run.py HiNet kuairand 2022 2
-run_exp088 module SDSP kuairand 2022 2
-run_exp088 ../AREAD/run.py AREAD kuairand 2022 2
+run_exp088 train_recovery.py MGOE kuairand 2022 2 cpu
+run_exp088 train.py MMFI kuairand 2022 2 cuda:0
+run_exp088 train.py MPT-Rec kuairand 2022 1 cpu
+run_exp088 train_recovery.py STEM kuairand 2022 1 cpu
+run_exp088 ../HiNet/run.py HiNet kuairand 2022 2 cuda:0
+run_exp088 experiments.published_models_20261215.SDSP.train SDSP kuairand 2022 2 cuda:0
+run_exp088 ../AREAD/run.py AREAD kuairand 2022 2 cuda:0
 ```
 
-四个优先模型也可使用各自的独立入口。将函数调用的第一项分别设为 `../MGOE/run.py`、`../MMFI/examples/train.py`、`../MPT-Rec/examples/train.py` 或 `../STEM/run.py`。HiNet 和 AREAD 用各自的 `run.py`。SDSP 从 `examples/` 使用项目根目录作为 `PYTHONPATH`、以 `python -m experiments.published_models_20261215.SDSP.train` 启动。AREAD KuaiRand 的 `--graph-source` 用于核验 Train 物品身份。 [MGOE](../../experiments/published_models_20261215/MGOE/run.py) · [MMFI](../../experiments/published_models_20261215/MMFI/examples/train.py) · [MPT-Rec](../../experiments/published_models_20261215/MPT-Rec/examples/train.py) · [STEM](../../experiments/published_models_20261215/STEM/run.py) · [HiNet](../../experiments/published_models_20261215/HiNet/run.py) · [SDSP](../../experiments/published_models_20261215/SDSP/train.py) · [AREAD](../../experiments/published_models_20261215/AREAD/run.py)
+```bash
+run_exp088 train.py MGOE kuairand 2026 2 cuda:0
+```
+
+`train.py` 也可换成四个优先模型各自的独立入口。HiNet 和 AREAD 用各自的 `run.py`，SDSP 从 `examples/` 以模块方式启动，`PYTHONPATH` 包含仓库根目录。AREAD KuaiRand 的 `--graph-source` 用于核验 Train 物品身份。 [MGOE](../../experiments/published_models_20261215/MGOE/run.py) · [MMFI](../../experiments/published_models_20261215/MMFI/examples/train.py) · [MPT-Rec](../../experiments/published_models_20261215/MPT-Rec/examples/train.py) · [STEM](../../experiments/published_models_20261215/STEM/run.py) · [HiNet](../../experiments/published_models_20261215/HiNet/run.py) · [SDSP](../../experiments/published_models_20261215/SDSP/train.py) · [AREAD](../../experiments/published_models_20261215/AREAD/run.py)
 
 入口用 `--config` 校验配置。以下只打印配置，SDSP 按数据集分别打印。
 
@@ -137,21 +165,25 @@ PYTHONPATH="$PUB_REPO" "$PUB_PYTHON" -B -m experiments.published_models_20261215
 "$PUB_PYTHON" -B ../AREAD/run.py --print-config
 ```
 
-**CPU RAM 恢复。** 在新轨迹开始时选择 `run_exp088 train_recovery.py <模型> <数据集> <seed> <线程数>`。正式恢复命令使用 MGOE MovieLens / KuaiRand 分别 1 / 2 线程、MMFI KuaiRand 4 线程、STEM KuaiRand 1 线程。独立 CPU 工程验证还覆盖 MMFI 的 2 线程和 MPT-Rec 的 1 线程。工人中断且尚无 Test 授权时，保留相同输出目录、配置、设备、线程和环境，重发同一命令从最后已提交边界恢复。旧 `train.py` 进程内的状态无法转交给恢复入口。恢复依赖本机 `/dev/shm` 的私有 tmpfs 状态，重启或丢失该状态会中断续跑。`RECOVERY.json` 保存各次进程命令、游标和计时，`RECOVERY_SOURCE.json` 保存恢复代码哈希。 [恢复入口](../../experiments/published_models_20261215/examples/train_recovery.py) · [恢复实现](../../experiments/published_models_20261215/recovery.py) · [实施说明](RAM_RECOVERY_IMPLEMENTATION.md) · [独立审查](RAM_RECOVERY_REVIEW.md)
+**CPU RAM 恢复。** 在新轨迹开始时选择 `run_exp088 train_recovery.py <模型> <数据集> <seed> <线程数> cpu`。进程在 Test 授权前中断且 `/dev/shm` 私有 tmpfs 状态仍可用时，以相同输出目录、配置、设备、线程和环境重发同一命令，从最后已提交边界恢复。`RECOVERY.json` 保存各次进程命令、游标和计时，`RECOVERY_SOURCE.json` 保存恢复代码哈希。 [恢复入口](../../experiments/published_models_20261215/examples/train_recovery.py) · [恢复实现](../../experiments/published_models_20261215/recovery.py) · [实施说明](RAM_RECOVERY_IMPLEMENTATION.md) · [独立审查](RAM_RECOVERY_REVIEW.md)
 
 ## CPU 与 CUDA 调度
 
-- 进程启动前检查主机 RAM 使用率低于 90%。CUDA 另查 `nvidia-smi`、`torch.cuda.is_available()` 和可见设备映射。分别判断每张物理 GPU 的当前整卡显存及功耗是否均低于各自上限的 85%，并检查新增进程的完整显存占用能否放入 CUDA 实际可用容量。启动前和分配后重测。按实测资源调度进程数，保留批准的 batch 和 FP32。遇到 OOM 时保留原配置并排查物理容量与并发。
-- 最初的 CUDA 探针按更保守的整卡 8192 MiB 上限运行，原凭证保留当时口径。用户于 2026-12-16 21:12（北京时间）明确，每张物理 GPU 的 8192 MiB 上限只累计本会话启动进程的实际占用，按 PID 计入 CUDA 上下文及分配器之外的显存，进程数不限。其他会话占用仍计入整卡当前 85% 启动门和物理容量判断。PyTorch allocator 上限只约束该进程的分配器，准入和监测使用 NVML 进程显存与整卡数据。 [会话准入记录](raw/resources/session_admission_20261216.jsonl)
-- 12 月 16 日的 KuaiRand Train 工程探针观测到 HiNet、SDSP、AREAD 实际进程显存峰值分别为 712、394、512 MiB，对应 PyTorch 分配器峰值预留为 398、80、196 MiB。MMFI 在 2,048 行的完整 batch 更新与 RAM 恢复检查中，进程显存峰值为 1,768 MiB，分配器峰值预留为 1,452 MiB。上述数值对应探针工作负载。扩展探针凭证的 `formal_launches` 为两数据集、各五个 seed 准备了逐条命令、环境变量和配置摘要。启动用 allocator 额度为 HiNet 1,024 MiB、SDSP 768 MiB、AREAD 1,024 MiB，每进程另估 512 MiB 分配器之外开销，正式运行继续实测。凭证内的历史整卡调度文字按 21:12 的用户口径执行。 [扩展 CUDA 探针及待启动命令](raw/resources/EXP088_supplement_cuda_20261216_receipt.json) · [MMFI CUDA 探针](raw/resources/mmfi_kuairand_cuda_fixture_20261216T203942_receipt.json)
+正式端点中 34 个使用 CPU，36 个使用 CUDA。CUDA 包括 MGOE KuaiRand seed 2026、MMFI KuaiRand 五个 seed，以及 HiNet、SDSP、AREAD 在两个数据集的全部 30 个 seed。 [逐 seed 成本和后端](tables/seed_cost.csv)
 
-MGOE KuaiRand seed 2026 的正式设备设置为 `CUDA_VISIBLE_DEVICES=1`、`--device cuda:0`、`--threads 2`，启动包装调用 `torch.cuda.set_per_process_memory_fraction(0.29, 0)`。CUDA 进程可见的单卡用索引 `cuda:0`，选卡时可用获准物理卡的 UUID 代替物理索引。早先用无索引 `cuda` 的尝试在设备初始化时退出。 [MGOE 正式启动日志](raw/console/MGOE-kuairand-2026-cuda1-RUyQHH.log) · [中断台账](raw/resources/interrupted_attempts.tsv)
+启动前检查主机 RAM 使用率低于 90%，CUDA 运行另查 `nvidia-smi`、`torch.cuda.is_available()` 和可见设备映射。每张物理 GPU 独立准入，要求当前整卡显存和功耗分别低于各自上限的 85%，进程可放入 CUDA 可用物理容量，且本会话进程在该卡的实际显存合计不超过 8192 MiB。显存按 NVML 的 PID 记录核算，包含上下文和分配器之外的开销。进程数由实测资源决定，启动与分配后重测。PyTorch 分配器额度用于限制单进程的分配器。以上为 2026-12-16 21:12（北京时间）确认的准入口径。 [会话准入记录](raw/resources/session_admission_20261216.jsonl)
 
-MMFI KuaiRand seed 2022 的 CUDA 替换计划规定在同一个 CUDA 后端从随机初始化重跑 `1e-3` 与 `3e-4` 两条完整候选。先前 CPU 尝试停在 Test 授权前，已保留其私有 RAM 状态及中断凭证。CUDA 尝试 `run_4sfyl3bt` 已按 `--device cuda:0 --threads 2` 启动。CUDA 的配置冻结仍按两个候选各自的 Validation 最高点决定。 [CPU 交接凭证](raw/resources/mmfi_kuairand_2022_cpu_handoff.json) · [CUDA 启动记录](raw/MMFI/kuairand/seed_2022_attempts/run_4sfyl3bt/events.jsonl#L1) · [中断台账](raw/resources/interrupted_attempts.tsv)
+早期 KuaiRand Train 工程探针按当时的整卡 8192 MiB 口径记录。HiNet、SDSP、AREAD 的 NVML 进程显存峰值分别为 712、394、512 MiB，相应的 PyTorch 分配器预留峰值为 398、80、196 MiB。MMFI 的 2048 行完整 batch 更新及 RAM 恢复检查观测到进程峰值 1768 MiB 和分配器预留峰值 1452 MiB。 [扩展 CUDA 探针](raw/resources/EXP088_supplement_cuda_20261216_receipt.json) · [MMFI CUDA 探针](raw/resources/mmfi_kuairand_cuda_fixture_20261216T203942_receipt.json)
+
+HiNet、SDSP、AREAD 的正式运行均从 `examples/` 启动，每进程 2 线程，分配器额度依次为 1024、768、1024 MiB。正式执行凭证记录各次运行使用的命令、准入记录、控制台日志和端点摘要。2026-12-16 23:50:41 至 12-17 03:58:30（北京时间）的扩展运行共有 3948 次资源采样，最高同时运行 13 个扩展进程，物理卡 0 和 1 分别为 6 和 7 个。该采样段内两卡的本会话显存峰值分别为 3112 和 3624 MiB，主机 RAM 峰值为 50.73%，报警数为 0。较早的 MMFI KuaiRand 正式采样记录两卡各 3688 MiB 的本会话显存占用。 [扩展正式执行凭证](raw/resources/EXP088_supplement_execution_20261216.json) · [扩展资源采样](raw/resources/EXP088_supplement_resources_20261216.jsonl) · [MMFI 正式监督记录](raw/resources/supervision_20261216T2010.log#L1188)
+
+MGOE KuaiRand seed 2026 在物理卡 1 完成，进程内指定 `--device cuda:0 --threads 2`，分配器比例为 `0.29`。早先使用无索引 `cuda` 的尝试在设备初始化时结束。 [MGOE 正式启动日志](raw/console/MGOE-kuairand-2026-cuda1-RUyQHH.log)
+
+MMFI KuaiRand 的五个 seed 均使用 `--device cuda:0 --threads 2`，分配器比例为 `0.08333333333333333`。seed 2022 的正式尝试 `run_4sfyl3bt` 在同一 CUDA 后端从随机初始化完成 `1e-3` 与 `3e-4` 两条候选，冻结 `1e-3` 和第 5 个 epoch。先前 CPU 尝试停在 Test 授权前。CUDA 端点核验后，CPU 状态记为 `SUPERSEDED`，私有 RAM 状态已清除。共保留 15 条在 Test 授权前中断或退出的尝试记录及已生成的日志前缀。 [MMFI 配置冻结](raw/MMFI/kuairand/CONFIGURATION_FROZEN.json) · [MMFI 选点凭证](raw/MMFI/kuairand/seed_2022_attempts/run_4sfyl3bt/SELECTION_FROZEN.json) · [CPU 替换及清理凭证](raw/resources/mmfi_kuairand_2022_cpu_handoff.json) · [中断台账](raw/resources/interrupted_attempts.tsv)
 
 ## 从官方标量记录重建表格
 
-以下命令从仓库根目录执行。它从 EXP068 固定 Git blob 提取端点 CSV，结合交付分支的 `raw/` 凭证重建表格。若本地没有历史提交，命令会从同仓库的 EXP068 历史分支取回 Git 对象。此过程只读取标量文件。`--final-dir` 仅发布选中 checkpoint 的 Test 数据。加入七模型正式名单时，三项扩展都需要各自两个数据集、五个 seed 的 Test 端点及冻结和授权凭证。
+以下命令从仓库根目录执行。它从 EXP068 固定 Git blob 提取端点 CSV，结合交付分支 `raw/` 的标量记录和凭证重建表格。若本地缺少历史提交，命令会从同仓库的 EXP068 历史分支取回 Git 对象。`--final-dir` 导出 70 个 EXP088 正式端点与 110 个 EXP068 读出，均为选中 checkpoint 的 Test 结果。
 
 ```bash
 PUB_REPO=$(git rev-parse --show-toplevel)
@@ -176,7 +208,7 @@ PUB_TABLE_ARGS=(
   "${PUB_TABLE_ARGS[@]}" --output-dir "$PUB_TABLE_WORK/tables"
 ```
 
-`--include-extra` 可重复使用，默认只纳入四个优先模型。扩展模型一旦产生正式运行凭证，就须在导出时显式纳入。最终导出要求完整名单和匹配凭证，生成五张 Test 表，覆盖各 seed 的六格及 Macro AUC 和 LogLoss、五 seed 的均值和样本标准差、逐 seed 配对及配对汇总，以及 MGOE 对 EXP068 八个自研变体的配对。EXP068 固定端点提供同口径的 M3oE、HyperGate、AutoIFS 和自研变体。 [固定 EXP068 端点](https://github.com/Caelestis1903/My-Research-Project/blob/c8675ae2923c15b6965884b140b5b646690cd95e/research_reports/2026-11-03_overnight_AB/ENDPOINTS.csv) · [扩展表设计](EXTENDED_TABLES_DESIGN.md) · [扩展表审查](EXTENDED_TABLES_REVIEW.md)
+为重建完整名单，命令分别用 `--include-extra` 加入 HiNet、SDSP、AREAD。最终导出核对正式端点、冻结与授权凭证，生成性能主表、逐 seed 指标、主参照逐 seed 配对、主参照配对汇总和 MGOE 对 EXP068 八个自研变体的配对。CSV 依次包含 252、180、2940、588、1120 行数据。 [最终 Test 表](final/) · [固定 EXP068 端点](https://github.com/Caelestis1903/My-Research-Project/blob/c8675ae2923c15b6965884b140b5b646690cd95e/research_reports/2026-11-03_overnight_AB/ENDPOINTS.csv) · [扩展表设计](EXTENDED_TABLES_DESIGN.md) · [扩展表审查](EXTENDED_TABLES_REVIEW.md)
 
 `--output-dir` 生成审计表，保留 Validation 与 Test 标量、逐组覆盖、逐 seed 成本、图成本，以及 2023–2026 敏感性汇总。正式性能数据取 `--final-dir` 的选中 Test 表。 [表格脚本](tables.py) · [审计表](tables/)
 
