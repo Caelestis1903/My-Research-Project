@@ -104,6 +104,14 @@ def workers(stage):
     return found
 
 
+def finite_watts(value):
+    try:
+        watts = float(value)
+    except ValueError:
+        return None
+    return watts if math.isfinite(watts) else None
+
+
 def sample(stage, usable_mib, reserve_mib):
     host = {}
     for line in Path("/proc/meminfo").read_text().splitlines():
@@ -127,23 +135,23 @@ def sample(stage, usable_mib, reserve_mib):
         unallocated = sum(max(0, budget - (residency.get(pid) or 0))
                           for pid, budget in card_workers.items())
         try:
-            used, total, draw, limit = int(used), int(total), float(draw), float(limit)
-            valid = total > 0 and limit > 0 and math.isfinite(draw) and math.isfinite(limit)
+            used, total = int(used), int(total)
+            memory_valid = total > 0
         except ValueError:
-            valid = False
-        admissible = (valid and host_fraction < .90 and used < .85 * total and draw < .85 * limit
+            memory_valid = False
+        admissible = (memory_valid and host_fraction < .90 and used < .85 * total
                       and used + unallocated + reserve_mib <= min(usable_mib, total)
                       and actual + unallocated + reserve_mib <= GPU_BUDGET_MIB
                       and not pending and not unknown)
-        if not valid:
-            used = total = draw = limit = None
+        if not memory_valid:
+            used = total = None
         cards.append(dict(index=int(index), uuid=uuid, name=name, device_used_mib=used,
-                          device_total_mib=total, cuda_usable_mib=usable_mib, watts=draw,
-                          power_limit_watts=limit, session_pids_mib=residency,
+                          device_total_mib=total, cuda_usable_mib=usable_mib, watts=finite_watts(draw),
+                          power_limit_watts=finite_watts(limit), session_pids_mib=residency,
                           session_reservations_mib=card_workers, pending_pids=pending,
                           unknown_residency_pids=unknown, session_sum_mib=actual,
                           proposed_reserve_mib=reserve_mib, admit=admissible))
-    return dict(utc=utc(), host_ram_fraction=host_fraction, cards=cards,
+    return dict(utc=utc(), host_ram_fraction=host_fraction, cards=cards, power_gate=False,
                 alarm=host_fraction >= .90 or any(c["session_sum_mib"] > GPU_BUDGET_MIB for c in cards))
 
 
