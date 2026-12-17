@@ -1,0 +1,1203 @@
+{
+  "model": "MGOE",
+  "dataset": "kuairand",
+  "protocol": {
+    "population": "FULLTRAIN_NATURAL80_10_10",
+    "selection": "AUC_SELECTED_V1"
+  },
+  "source_sha256": "9172d13cf7f74d4674b418ccfbdb46f6a520607eaa9fd365ff5df18c73ad7575",
+  "recheck_source_sha256": "a96f9db1b7e5fe35d92cdcceb2720f60b154f3adbc985009d07c829457aac07c",
+  "config_sha256": "8cf5feedf77773ef9f061c574d08c32cd9f69d4aefbbcc519eefcd4032db2893",
+  "candidate_configs": [
+    {
+      "id": "source_scale",
+      "lr": 0.005,
+      "overrides": {
+        "attention_scale": "source_count",
+        "cold_user_embedding": "entity",
+        "architecture": {
+          "explicit_l2": 1e-05
+        }
+      },
+      "model_module": "experiments.published_models_20261215.recheck.MGOE",
+      "routing": "mtl",
+      "config": {
+        "learning_rates": [
+          0.005
+        ],
+        "batch_size": 1024,
+        "max_epochs": 10,
+        "min_epochs": 4,
+        "patience": 5,
+        "shuffle": true,
+        "adam_weight_decay": 1e-05,
+        "adam_betas": [
+          0.9,
+          0.999
+        ],
+        "adam_eps": 1e-08,
+        "source": {
+          "paper": "https://doi.org/10.1145/3770854.3783958",
+          "arxiv": "https://arxiv.org/abs/2506.10520v5",
+          "repository": "https://github.com/RainmannnnN/MGOE",
+          "commit": "5766bc4ccd34e7ffe191bc8cb1b2d50ce6d5ca28"
+        },
+        "architecture": {
+          "embedding_dim": 10,
+          "clusters": 20,
+          "recent": 20,
+          "tau": 1.3,
+          "expert_widths": [
+            256,
+            256,
+            256
+          ],
+          "gate_widths": [
+            128,
+            64
+          ],
+          "tower_widths": [
+            200,
+            80
+          ],
+          "layers": 1,
+          "specific_experts": 4,
+          "shared_experts": 1,
+          "explicit_l2": 1e-05
+        },
+        "attention_scale": "source_count",
+        "cold_user_embedding": "entity"
+      }
+    },
+    {
+      "id": "source_scale_l2",
+      "lr": 0.005,
+      "overrides": {
+        "attention_scale": "source_count",
+        "cold_user_embedding": "entity",
+        "architecture": {
+          "explicit_l2": 5e-05
+        }
+      },
+      "model_module": "experiments.published_models_20261215.recheck.MGOE",
+      "routing": "mtl",
+      "config": {
+        "learning_rates": [
+          0.005
+        ],
+        "batch_size": 1024,
+        "max_epochs": 10,
+        "min_epochs": 4,
+        "patience": 5,
+        "shuffle": true,
+        "adam_weight_decay": 1e-05,
+        "adam_betas": [
+          0.9,
+          0.999
+        ],
+        "adam_eps": 1e-08,
+        "source": {
+          "paper": "https://doi.org/10.1145/3770854.3783958",
+          "arxiv": "https://arxiv.org/abs/2506.10520v5",
+          "repository": "https://github.com/RainmannnnN/MGOE",
+          "commit": "5766bc4ccd34e7ffe191bc8cb1b2d50ce6d5ca28"
+        },
+        "architecture": {
+          "embedding_dim": 10,
+          "clusters": 20,
+          "recent": 20,
+          "tau": 1.3,
+          "expert_widths": [
+            256,
+            256,
+            256
+          ],
+          "gate_widths": [
+            128,
+            64
+          ],
+          "tower_widths": [
+            200,
+            80
+          ],
+          "layers": 1,
+          "specific_experts": 4,
+          "shared_experts": 1,
+          "explicit_l2": 5e-05
+        },
+        "attention_scale": "source_count",
+        "cold_user_embedding": "entity"
+      }
+    },
+    {
+      "id": "l2_only",
+      "lr": 0.005,
+      "overrides": {
+        "attention_scale": "normalized",
+        "cold_user_embedding": "entity",
+        "architecture": {
+          "explicit_l2": 5e-05
+        }
+      },
+      "model_module": "experiments.published_models_20261215.recheck.MGOE",
+      "routing": "mtl",
+      "config": {
+        "learning_rates": [
+          0.005
+        ],
+        "batch_size": 1024,
+        "max_epochs": 10,
+        "min_epochs": 4,
+        "patience": 5,
+        "shuffle": true,
+        "adam_weight_decay": 1e-05,
+        "adam_betas": [
+          0.9,
+          0.999
+        ],
+        "adam_eps": 1e-08,
+        "source": {
+          "paper": "https://doi.org/10.1145/3770854.3783958",
+          "arxiv": "https://arxiv.org/abs/2506.10520v5",
+          "repository": "https://github.com/RainmannnnN/MGOE",
+          "commit": "5766bc4ccd34e7ffe191bc8cb1b2d50ce6d5ca28"
+        },
+        "architecture": {
+          "embedding_dim": 10,
+          "clusters": 20,
+          "recent": 20,
+          "tau": 1.3,
+          "expert_widths": [
+            256,
+            256,
+            256
+          ],
+          "gate_widths": [
+            128,
+            64
+          ],
+          "tower_widths": [
+            200,
+            80
+          ],
+          "layers": 1,
+          "specific_experts": 4,
+          "shared_experts": 1,
+          "explicit_l2": 5e-05
+        },
+        "attention_scale": "normalized",
+        "cold_user_embedding": "entity"
+      }
+    }
+  ],
+  "data_identity": {
+    "raw_sha256": "a1872911e49cb9324a89faf84df1dbed2077357496edd760ba0ab7b8f4fc681f",
+    "array_hashes": {
+      "test_x": "6e090d9628c54042208e090fd5bda546577f6d8470725df9cbdff8bc8b96f91b",
+      "test_y": "065a31a7ffe9da9547f0f72086e984c4177803008d7641ae75719a285bb05745",
+      "train_x": "ad562a0708316156dff5734a67fc0512ba1831c48c2436e9dee633c41288fa1a",
+      "train_y": "48a4db0faa150b89fb84634c4326deecef36178993d414916aff3507a7b4d024",
+      "val_x": "27cd0279622a61e8314211e360f4902e3deac0c56ee0886a64bea621be0ab952",
+      "val_y": "550cd056aaf891d63f835c38dea7a4ed580985e33036d577a18404ee531b0b0e"
+    },
+    "split_row_fingerprints": {
+      "train": "d2855a27bbfb88e6e391e6b235b47dc3e5f01c51018cc0324f43c4464ac9c479",
+      "validation": "0e8f49a972a0c102b89329aa3b232b2a92f2b793c33a7459baa1d92a2dbe515d",
+      "test": "6f5c25cfa2e38d8842c0a6c00131e12d2bbeaef89dfbb7d834d6b81736238057"
+    },
+    "split_row_id_hashes": {
+      "train": "e296205c2df6a61dd3108a0eefeec00904616ac07c8ce65253e9e7008c180d20",
+      "validation": "02b8690eb5184db4e4cd60c41f6c5156df4c068b0dbdd03cf368d73f139bc8bd",
+      "test": "05985c4068faf12439837e3b4400ad7715049d5f074a721b380af414f1cfa58e"
+    },
+    "encoder_hash": "58ff742e14eabc33ed001ad6ec2e4f74c6be375ab4b2a68028277b7b9bb3e33a",
+    "scaler_hash": "44136fa355b3678a1146ad16f7e8649e94fb4fc21fe77e8310c060f61caaff8a",
+    "train_domain_counts": [
+      172782,
+      1743898,
+      89452
+    ],
+    "split_rows": {
+      "train": 2006132,
+      "validation": 250767,
+      "test": 250767
+    }
+  },
+  "graph_source_receipt": {
+    "source": "P3 projection and raw log identity",
+    "roles": {
+      "train": {
+        "projection_columns": 36,
+        "projection_sha256": "e8ecbb192aea347dc714cf94e7ce6098f2820a08ae203849f06abc3ed4e93b6a",
+        "rows": 2006132,
+        "row_sha256": "f7bbd5ba89803efcf865060a55601b9de2e300f4b5aa5513b881b5f983b29537",
+        "key_sha256": {
+          "__graph_user": "afbb8e8e339ae92457c3dab46589a885f6f7f6463603b736db14af5206c9b82e",
+          "__graph_item": "27ced2dbf18386f1eb2f283ff32dcdb9bf78e4642749ad57ef3555145fa1aa23",
+          "__graph_time": "58184ec15effbe020d6da4ddad1112e1150d0adad67306312ccbbd1c57f3ec3f"
+        }
+      },
+      "validation": {
+        "projection_columns": 36,
+        "projection_sha256": "b64c9bcdc689a2773e2ee198c73708412aa6b832eb9307fb650e111c8b338f1b",
+        "rows": 250767,
+        "row_sha256": "e3a80db826f4467e657c37fa80511988264a348ee90af73f4a23367821fcef62",
+        "key_sha256": {
+          "__graph_user": "5757d38350a8ed31412526ee0fca9e5355bedcd94875ae05a332991fc7fc39bf",
+          "__graph_item": "b95684ba3f07991618e37cd63188472ee4c3b22c808ccf4c2ea9d5ff513ba6c7",
+          "__graph_time": "50222ea71b11f28165b525744fcb55681140d24243f42c24df1056277bb225dd"
+        }
+      }
+    },
+    "source_sha256": {
+      "/home_new/xzf/datasets/kuairand/kaggle_raw/KuaiRand-Pure/KuaiRand-Pure/data/log_standard_4_08_to_4_21_pure.csv": "5bb6eb0b3d9f47e5436cb5dc82ee1899b845ebf9750a5560b801e929e18bd41c",
+      "/home_new/xzf/datasets/kuairand/kaggle_raw/KuaiRand-Pure/KuaiRand-Pure/data/log_standard_4_22_to_5_08_pure.csv": "429e3b948828942e572f2c3a5be5a25799ffe75591d22d18cf417b9b534d31fd",
+      "/home_new/xzf/datasets/kuairand/kaggle_raw/KuaiRand-Pure/KuaiRand-Pure/data/log_random_4_22_to_5_08_pure.csv": "60b80994da969cd53da4d50c37ba3dafd6fb185df804c92c8410df34845a9d2c",
+      "/home_new/xzf/datasets/kuairand/kaggle_raw/KuaiRand-Pure/KuaiRand-Pure/data/user_features_pure.csv": "dc729a656301b4c6d07f713fe41d05ec9bfaab670b90e531c70037caf033c011",
+      "/home_new/xzf/datasets/kuairand/kaggle_raw/KuaiRand-Pure/KuaiRand-Pure/data/video_features_basic_pure.csv": "a6f7ee02684c5777422306cdc416e170302288aa89aca9dfea995edbd625bcc2",
+      "/home_new/xzf/datasets/kuairand/kaggle_raw/KuaiRand-Pure/KuaiRand-Pure/data/video_features_statistic_pure.csv": "d5c9e237ef2c6c1fc0e7f27e952f215d6626ecd934b01a6c53ecfcc72540f6b6",
+      "/home_new/xzf/datasets/kuairand/processed/kuai_rand.csv": "a1872911e49cb9324a89faf84df1dbed2077357496edd760ba0ab7b8f4fc681f"
+    }
+  },
+  "status": "FROZEN",
+  "selection_seed": 2022,
+  "selected_id": "source_scale",
+  "selected_lr": 0.005,
+  "selection_rule": "strict maximum validation macro AUC, candidate order wins exact tie",
+  "candidate_selection": [
+    {
+      "id": "source_scale",
+      "lr": 0.005,
+      "best_epoch": 2,
+      "validation": {
+        "d0t0_auc": 0.7146760297907476,
+        "d0t0_logloss": 0.2826379768821028,
+        "d0t0_count": 2692,
+        "d0t0_positive": 245,
+        "d0t1_auc": 0.7099995796569235,
+        "d0t1_logloss": 0.15482639878783278,
+        "d0t1_count": 2692,
+        "d0t1_positive": 101,
+        "d1t0_auc": 0.7377759415245524,
+        "d1t0_logloss": 0.5243272900699002,
+        "d1t0_count": 246232,
+        "d1t0_positive": 51644,
+        "d1t1_auc": 0.7443633782450834,
+        "d1t1_logloss": 0.4561121013179009,
+        "d1t1_count": 246232,
+        "d1t1_positive": 27460,
+        "d2t0_auc": 0.6742323371203898,
+        "d2t0_logloss": 0.6363530046341207,
+        "d2t0_count": 1843,
+        "d2t0_positive": 1063,
+        "d2t1_auc": 0.6459387632255778,
+        "d2t1_logloss": 0.6847594304086883,
+        "d2t1_count": 1843,
+        "d2t1_positive": 829,
+        "macro_auc": 0.7044976715938791,
+        "sample_weighted_cell_auc": 0.7401660327397299,
+        "domain0_macro_auc": 0.7123378047238356,
+        "domain1_macro_auc": 0.7410696598848179,
+        "domain2_macro_auc": 0.6600855501729838,
+        "task0_macro_auc": 0.7088947694785633,
+        "task1_macro_auc": 0.7001005737091948,
+        "macro_logloss": 0.456502700350091,
+        "sample_weighted_cell_logloss": 0.4885571397697632,
+        "domain0_macro_logloss": 0.21873218783496778,
+        "domain1_macro_logloss": 0.49021969569390056,
+        "domain2_macro_logloss": 0.6605562175214045,
+        "task0_macro_logloss": 0.4811060905287079,
+        "task1_macro_logloss": 0.43189931017147404,
+        "task0_pooled_auc": 0.7400105393282161,
+        "task0_pooled_logloss": 0.5225560672249497,
+        "task1_pooled_auc": 0.7464489001374615,
+        "task1_pooled_logloss": 0.4545582123145765,
+        "pooled_task_mean_auc": 0.7432297197328388,
+        "pooled_logloss": 0.488557139769763,
+        "worst_cell_auc": 0.6459387632255778,
+        "d0t0_negative": 2447,
+        "d0t1_negative": 2591,
+        "d1t0_negative": 194588,
+        "d1t1_negative": 218772,
+        "d2t0_negative": 780,
+        "d2t1_negative": 1014,
+        "d0t0_positive_rate": 0.09101040118870728,
+        "d0t1_positive_rate": 0.037518573551263,
+        "d1t0_positive_rate": 0.20973715845219143,
+        "d1t1_positive_rate": 0.1115208421326229,
+        "d2t0_positive_rate": 0.5767769940314704,
+        "d2t1_positive_rate": 0.44981009224091156
+      }
+    },
+    {
+      "id": "source_scale_l2",
+      "lr": 0.005,
+      "best_epoch": 1,
+      "validation": {
+        "d0t0_auc": 0.7053176317523332,
+        "d0t0_logloss": 0.2848763070399596,
+        "d0t0_count": 2692,
+        "d0t0_positive": 245,
+        "d0t1_auc": 0.7044357658459787,
+        "d0t1_logloss": 0.15060958801941196,
+        "d0t1_count": 2692,
+        "d0t1_positive": 101,
+        "d1t0_auc": 0.7079660388101405,
+        "d1t0_logloss": 0.5450312227529374,
+        "d1t0_count": 246232,
+        "d1t0_positive": 51644,
+        "d1t1_auc": 0.7193936972018972,
+        "d1t1_logloss": 0.42591826607996974,
+        "d1t1_count": 246232,
+        "d1t1_positive": 27460,
+        "d2t0_auc": 0.6912330848831321,
+        "d2t0_logloss": 0.624885586315143,
+        "d2t0_count": 1843,
+        "d2t0_positive": 1063,
+        "d2t1_auc": 0.6585784541152454,
+        "d2t1_logloss": 0.6678756312299392,
+        "d2t1_count": 1843,
+        "d2t1_positive": 829,
+        "macro_auc": 0.6978207787681212,
+        "sample_weighted_cell_auc": 0.7133003970427225,
+        "domain0_macro_auc": 0.7048766987991559,
+        "domain1_macro_auc": 0.7136798680060188,
+        "domain2_macro_auc": 0.6749057694991887,
+        "task0_macro_auc": 0.7015055851485353,
+        "task1_macro_auc": 0.6941359723877071,
+        "macro_logloss": 0.44986610023956014,
+        "sample_weighted_cell_logloss": 0.4837831961297535,
+        "domain0_macro_logloss": 0.21774294752968576,
+        "domain1_macro_logloss": 0.48547474441645355,
+        "domain2_macro_logloss": 0.6463806087725411,
+        "task0_macro_logloss": 0.48493103870268,
+        "task1_macro_logloss": 0.4148011617764403,
+        "task0_pooled_auc": 0.7112767326847746,
+        "task0_pooled_logloss": 0.5428253286717618,
+        "task1_pooled_auc": 0.7228695372619782,
+        "task1_pooled_logloss": 0.42474106358774527,
+        "pooled_task_mean_auc": 0.7170731349733764,
+        "pooled_logloss": 0.4837831961297536,
+        "worst_cell_auc": 0.6585784541152454,
+        "d0t0_negative": 2447,
+        "d0t1_negative": 2591,
+        "d1t0_negative": 194588,
+        "d1t1_negative": 218772,
+        "d2t0_negative": 780,
+        "d2t1_negative": 1014,
+        "d0t0_positive_rate": 0.09101040118870728,
+        "d0t1_positive_rate": 0.037518573551263,
+        "d1t0_positive_rate": 0.20973715845219143,
+        "d1t1_positive_rate": 0.1115208421326229,
+        "d2t0_positive_rate": 0.5767769940314704,
+        "d2t1_positive_rate": 0.44981009224091156
+      }
+    },
+    {
+      "id": "l2_only",
+      "lr": 0.005,
+      "best_epoch": 1,
+      "validation": {
+        "d0t0_auc": 0.6922237141689532,
+        "d0t0_logloss": 0.2902467341769969,
+        "d0t0_count": 2692,
+        "d0t0_positive": 245,
+        "d0t1_auc": 0.69561238254277,
+        "d0t1_logloss": 0.15289390426514388,
+        "d0t1_count": 2692,
+        "d0t1_positive": 101,
+        "d1t0_auc": 0.7094684693262466,
+        "d1t0_logloss": 0.538848753676109,
+        "d1t0_count": 246232,
+        "d1t0_positive": 51644,
+        "d1t1_auc": 0.711040951316698,
+        "d1t1_logloss": 0.4387142835127226,
+        "d1t1_count": 246232,
+        "d1t1_positive": 27460,
+        "d2t0_auc": 0.690504619244036,
+        "d2t0_logloss": 0.6271994705741262,
+        "d2t0_count": 1843,
+        "d2t0_positive": 1063,
+        "d2t1_auc": 0.6434054717667969,
+        "d2t1_logloss": 0.7067710488596324,
+        "d2t1_count": 1843,
+        "d2t1_positive": 829,
+        "macro_auc": 0.6903759347275834,
+        "sample_weighted_cell_auc": 0.7097611063932544,
+        "domain0_macro_auc": 0.6939180483558616,
+        "domain1_macro_auc": 0.7102547103214722,
+        "domain2_macro_auc": 0.6669550455054165,
+        "task0_macro_auc": 0.697398934246412,
+        "task1_macro_auc": 0.683352935208755,
+        "macro_logloss": 0.45911236584412185,
+        "sample_weighted_cell_logloss": 0.48722268886871684,
+        "domain0_macro_logloss": 0.2215703192210704,
+        "domain1_macro_logloss": 0.48878151859441576,
+        "domain2_macro_logloss": 0.6669852597168793,
+        "task0_macro_logloss": 0.48543165280907735,
+        "task1_macro_logloss": 0.4327930788791663,
+        "task0_pooled_auc": 0.7126406039329882,
+        "task0_pooled_logloss": 0.5368293242246718,
+        "task1_pooled_auc": 0.71517215829622,
+        "task1_pooled_logloss": 0.437616053512762,
+        "pooled_task_mean_auc": 0.7139063811146041,
+        "pooled_logloss": 0.4872226888687169,
+        "worst_cell_auc": 0.6434054717667969,
+        "d0t0_negative": 2447,
+        "d0t1_negative": 2591,
+        "d1t0_negative": 194588,
+        "d1t1_negative": 218772,
+        "d2t0_negative": 780,
+        "d2t1_negative": 1014,
+        "d0t0_positive_rate": 0.09101040118870728,
+        "d0t1_positive_rate": 0.037518573551263,
+        "d1t0_positive_rate": 0.20973715845219143,
+        "d1t1_positive_rate": 0.1115208421326229,
+        "d2t0_positive_rate": 0.5767769940314704,
+        "d2t1_positive_rate": 0.44981009224091156
+      }
+    }
+  ],
+  "promoted_selection": {
+    "candidate_id": "source_scale",
+    "epoch": 2,
+    "validation": {
+      "d0t0_auc": 0.7146760297907476,
+      "d0t0_logloss": 0.2826379768821028,
+      "d0t0_count": 2692,
+      "d0t0_positive": 245,
+      "d0t1_auc": 0.7099995796569235,
+      "d0t1_logloss": 0.15482639878783278,
+      "d0t1_count": 2692,
+      "d0t1_positive": 101,
+      "d1t0_auc": 0.7377759415245524,
+      "d1t0_logloss": 0.5243272900699002,
+      "d1t0_count": 246232,
+      "d1t0_positive": 51644,
+      "d1t1_auc": 0.7443633782450834,
+      "d1t1_logloss": 0.4561121013179009,
+      "d1t1_count": 246232,
+      "d1t1_positive": 27460,
+      "d2t0_auc": 0.6742323371203898,
+      "d2t0_logloss": 0.6363530046341207,
+      "d2t0_count": 1843,
+      "d2t0_positive": 1063,
+      "d2t1_auc": 0.6459387632255778,
+      "d2t1_logloss": 0.6847594304086883,
+      "d2t1_count": 1843,
+      "d2t1_positive": 829,
+      "macro_auc": 0.7044976715938791,
+      "sample_weighted_cell_auc": 0.7401660327397299,
+      "domain0_macro_auc": 0.7123378047238356,
+      "domain1_macro_auc": 0.7410696598848179,
+      "domain2_macro_auc": 0.6600855501729838,
+      "task0_macro_auc": 0.7088947694785633,
+      "task1_macro_auc": 0.7001005737091948,
+      "macro_logloss": 0.456502700350091,
+      "sample_weighted_cell_logloss": 0.4885571397697632,
+      "domain0_macro_logloss": 0.21873218783496778,
+      "domain1_macro_logloss": 0.49021969569390056,
+      "domain2_macro_logloss": 0.6605562175214045,
+      "task0_macro_logloss": 0.4811060905287079,
+      "task1_macro_logloss": 0.43189931017147404,
+      "task0_pooled_auc": 0.7400105393282161,
+      "task0_pooled_logloss": 0.5225560672249497,
+      "task1_pooled_auc": 0.7464489001374615,
+      "task1_pooled_logloss": 0.4545582123145765,
+      "pooled_task_mean_auc": 0.7432297197328388,
+      "pooled_logloss": 0.488557139769763,
+      "worst_cell_auc": 0.6459387632255778,
+      "d0t0_negative": 2447,
+      "d0t1_negative": 2591,
+      "d1t0_negative": 194588,
+      "d1t1_negative": 218772,
+      "d2t0_negative": 780,
+      "d2t1_negative": 1014,
+      "d0t0_positive_rate": 0.09101040118870728,
+      "d0t1_positive_rate": 0.037518573551263,
+      "d1t0_positive_rate": 0.20973715845219143,
+      "d1t1_positive_rate": 0.1115208421326229,
+      "d2t0_positive_rate": 0.5767769940314704,
+      "d2t1_positive_rate": 0.44981009224091156
+    },
+    "optimizer_steps": [
+      338,
+      3408,
+      176
+    ],
+    "state_sha256": [
+      "6d5456d35fdc1645d754a54748e85f8129caff34ea199f50deafc0b892cb3238",
+      "54d897c9a4c2651baed5987843cf4773b97024b13aaa2c42e378c23b57cbf7b7",
+      "25600ea609242dcf8f8de15b3db92029a8f9873491a619df3e624fa2cab3dcd6"
+    ],
+    "member_graph_cache_keys": [
+      "graph-361d9511220c1561e22e48c23fae4583059d3230d8bfa408666beaee5a5fc38f",
+      "graph-325e5869732a05456710a3c5d4a57505f57197e880282ec496ad7851762b4a38",
+      "graph-1d75ce9987ac653a7ebbb8472c985f740964f47b1843c5e2000fb3ab02fa276d"
+    ]
+  },
+  "matrix": [
+    {
+      "seed": 2022,
+      "model": "MGOE",
+      "dataset": "kuairand",
+      "protocol": {
+        "population": "FULLTRAIN_NATURAL80_10_10",
+        "selection": "AUC_SELECTED_V1"
+      },
+      "source_sha256": "9172d13cf7f74d4674b418ccfbdb46f6a520607eaa9fd365ff5df18c73ad7575",
+      "recheck_source_sha256": "a96f9db1b7e5fe35d92cdcceb2720f60b154f3adbc985009d07c829457aac07c",
+      "config_sha256": "8cf5feedf77773ef9f061c574d08c32cd9f69d4aefbbcc519eefcd4032db2893",
+      "data_identity": {
+        "raw_sha256": "a1872911e49cb9324a89faf84df1dbed2077357496edd760ba0ab7b8f4fc681f",
+        "array_hashes": {
+          "test_x": "6e090d9628c54042208e090fd5bda546577f6d8470725df9cbdff8bc8b96f91b",
+          "test_y": "065a31a7ffe9da9547f0f72086e984c4177803008d7641ae75719a285bb05745",
+          "train_x": "ad562a0708316156dff5734a67fc0512ba1831c48c2436e9dee633c41288fa1a",
+          "train_y": "48a4db0faa150b89fb84634c4326deecef36178993d414916aff3507a7b4d024",
+          "val_x": "27cd0279622a61e8314211e360f4902e3deac0c56ee0886a64bea621be0ab952",
+          "val_y": "550cd056aaf891d63f835c38dea7a4ed580985e33036d577a18404ee531b0b0e"
+        },
+        "split_row_fingerprints": {
+          "train": "d2855a27bbfb88e6e391e6b235b47dc3e5f01c51018cc0324f43c4464ac9c479",
+          "validation": "0e8f49a972a0c102b89329aa3b232b2a92f2b793c33a7459baa1d92a2dbe515d",
+          "test": "6f5c25cfa2e38d8842c0a6c00131e12d2bbeaef89dfbb7d834d6b81736238057"
+        },
+        "split_row_id_hashes": {
+          "train": "e296205c2df6a61dd3108a0eefeec00904616ac07c8ce65253e9e7008c180d20",
+          "validation": "02b8690eb5184db4e4cd60c41f6c5156df4c068b0dbdd03cf368d73f139bc8bd",
+          "test": "05985c4068faf12439837e3b4400ad7715049d5f074a721b380af414f1cfa58e"
+        },
+        "encoder_hash": "58ff742e14eabc33ed001ad6ec2e4f74c6be375ab4b2a68028277b7b9bb3e33a",
+        "scaler_hash": "44136fa355b3678a1146ad16f7e8649e94fb4fc21fe77e8310c060f61caaff8a",
+        "train_domain_counts": [
+          172782,
+          1743898,
+          89452
+        ],
+        "split_rows": {
+          "train": 2006132,
+          "validation": 250767,
+          "test": 250767
+        }
+      },
+      "graph_source_receipt": {
+        "source": "P3 projection and raw log identity",
+        "roles": {
+          "train": {
+            "projection_columns": 36,
+            "projection_sha256": "e8ecbb192aea347dc714cf94e7ce6098f2820a08ae203849f06abc3ed4e93b6a",
+            "rows": 2006132,
+            "row_sha256": "f7bbd5ba89803efcf865060a55601b9de2e300f4b5aa5513b881b5f983b29537",
+            "key_sha256": {
+              "__graph_user": "afbb8e8e339ae92457c3dab46589a885f6f7f6463603b736db14af5206c9b82e",
+              "__graph_item": "27ced2dbf18386f1eb2f283ff32dcdb9bf78e4642749ad57ef3555145fa1aa23",
+              "__graph_time": "58184ec15effbe020d6da4ddad1112e1150d0adad67306312ccbbd1c57f3ec3f"
+            }
+          },
+          "validation": {
+            "projection_columns": 36,
+            "projection_sha256": "b64c9bcdc689a2773e2ee198c73708412aa6b832eb9307fb650e111c8b338f1b",
+            "rows": 250767,
+            "row_sha256": "e3a80db826f4467e657c37fa80511988264a348ee90af73f4a23367821fcef62",
+            "key_sha256": {
+              "__graph_user": "5757d38350a8ed31412526ee0fca9e5355bedcd94875ae05a332991fc7fc39bf",
+              "__graph_item": "b95684ba3f07991618e37cd63188472ee4c3b22c808ccf4c2ea9d5ff513ba6c7",
+              "__graph_time": "50222ea71b11f28165b525744fcb55681140d24243f42c24df1056277bb225dd"
+            }
+          }
+        },
+        "source_sha256": {
+          "/home_new/xzf/datasets/kuairand/kaggle_raw/KuaiRand-Pure/KuaiRand-Pure/data/log_standard_4_08_to_4_21_pure.csv": "5bb6eb0b3d9f47e5436cb5dc82ee1899b845ebf9750a5560b801e929e18bd41c",
+          "/home_new/xzf/datasets/kuairand/kaggle_raw/KuaiRand-Pure/KuaiRand-Pure/data/log_standard_4_22_to_5_08_pure.csv": "429e3b948828942e572f2c3a5be5a25799ffe75591d22d18cf417b9b534d31fd",
+          "/home_new/xzf/datasets/kuairand/kaggle_raw/KuaiRand-Pure/KuaiRand-Pure/data/log_random_4_22_to_5_08_pure.csv": "60b80994da969cd53da4d50c37ba3dafd6fb185df804c92c8410df34845a9d2c",
+          "/home_new/xzf/datasets/kuairand/kaggle_raw/KuaiRand-Pure/KuaiRand-Pure/data/user_features_pure.csv": "dc729a656301b4c6d07f713fe41d05ec9bfaab670b90e531c70037caf033c011",
+          "/home_new/xzf/datasets/kuairand/kaggle_raw/KuaiRand-Pure/KuaiRand-Pure/data/video_features_basic_pure.csv": "a6f7ee02684c5777422306cdc416e170302288aa89aca9dfea995edbd625bcc2",
+          "/home_new/xzf/datasets/kuairand/kaggle_raw/KuaiRand-Pure/KuaiRand-Pure/data/video_features_statistic_pure.csv": "d5c9e237ef2c6c1fc0e7f27e952f215d6626ecd934b01a6c53ecfcc72540f6b6",
+          "/home_new/xzf/datasets/kuairand/processed/kuai_rand.csv": "a1872911e49cb9324a89faf84df1dbed2077357496edd760ba0ab7b8f4fc681f"
+        }
+      },
+      "candidate_id": "source_scale",
+      "lr": 0.005,
+      "config": {
+        "learning_rates": [
+          0.005
+        ],
+        "batch_size": 1024,
+        "max_epochs": 10,
+        "min_epochs": 4,
+        "patience": 5,
+        "shuffle": true,
+        "adam_weight_decay": 1e-05,
+        "adam_betas": [
+          0.9,
+          0.999
+        ],
+        "adam_eps": 1e-08,
+        "source": {
+          "paper": "https://doi.org/10.1145/3770854.3783958",
+          "arxiv": "https://arxiv.org/abs/2506.10520v5",
+          "repository": "https://github.com/RainmannnnN/MGOE",
+          "commit": "5766bc4ccd34e7ffe191bc8cb1b2d50ce6d5ca28"
+        },
+        "architecture": {
+          "embedding_dim": 10,
+          "clusters": 20,
+          "recent": 20,
+          "tau": 1.3,
+          "expert_widths": [
+            256,
+            256,
+            256
+          ],
+          "gate_widths": [
+            128,
+            64
+          ],
+          "tower_widths": [
+            200,
+            80
+          ],
+          "layers": 1,
+          "specific_experts": 4,
+          "shared_experts": 1,
+          "explicit_l2": 1e-05
+        },
+        "attention_scale": "source_count",
+        "cold_user_embedding": "entity"
+      },
+      "model_module": "experiments.published_models_20261215.recheck.MGOE",
+      "routing": "mtl"
+    },
+    {
+      "seed": 2023,
+      "model": "MGOE",
+      "dataset": "kuairand",
+      "protocol": {
+        "population": "FULLTRAIN_NATURAL80_10_10",
+        "selection": "AUC_SELECTED_V1"
+      },
+      "source_sha256": "9172d13cf7f74d4674b418ccfbdb46f6a520607eaa9fd365ff5df18c73ad7575",
+      "recheck_source_sha256": "a96f9db1b7e5fe35d92cdcceb2720f60b154f3adbc985009d07c829457aac07c",
+      "config_sha256": "8cf5feedf77773ef9f061c574d08c32cd9f69d4aefbbcc519eefcd4032db2893",
+      "data_identity": {
+        "raw_sha256": "a1872911e49cb9324a89faf84df1dbed2077357496edd760ba0ab7b8f4fc681f",
+        "array_hashes": {
+          "test_x": "6e090d9628c54042208e090fd5bda546577f6d8470725df9cbdff8bc8b96f91b",
+          "test_y": "065a31a7ffe9da9547f0f72086e984c4177803008d7641ae75719a285bb05745",
+          "train_x": "ad562a0708316156dff5734a67fc0512ba1831c48c2436e9dee633c41288fa1a",
+          "train_y": "48a4db0faa150b89fb84634c4326deecef36178993d414916aff3507a7b4d024",
+          "val_x": "27cd0279622a61e8314211e360f4902e3deac0c56ee0886a64bea621be0ab952",
+          "val_y": "550cd056aaf891d63f835c38dea7a4ed580985e33036d577a18404ee531b0b0e"
+        },
+        "split_row_fingerprints": {
+          "train": "d2855a27bbfb88e6e391e6b235b47dc3e5f01c51018cc0324f43c4464ac9c479",
+          "validation": "0e8f49a972a0c102b89329aa3b232b2a92f2b793c33a7459baa1d92a2dbe515d",
+          "test": "6f5c25cfa2e38d8842c0a6c00131e12d2bbeaef89dfbb7d834d6b81736238057"
+        },
+        "split_row_id_hashes": {
+          "train": "e296205c2df6a61dd3108a0eefeec00904616ac07c8ce65253e9e7008c180d20",
+          "validation": "02b8690eb5184db4e4cd60c41f6c5156df4c068b0dbdd03cf368d73f139bc8bd",
+          "test": "05985c4068faf12439837e3b4400ad7715049d5f074a721b380af414f1cfa58e"
+        },
+        "encoder_hash": "58ff742e14eabc33ed001ad6ec2e4f74c6be375ab4b2a68028277b7b9bb3e33a",
+        "scaler_hash": "44136fa355b3678a1146ad16f7e8649e94fb4fc21fe77e8310c060f61caaff8a",
+        "train_domain_counts": [
+          172782,
+          1743898,
+          89452
+        ],
+        "split_rows": {
+          "train": 2006132,
+          "validation": 250767,
+          "test": 250767
+        }
+      },
+      "graph_source_receipt": {
+        "source": "P3 projection and raw log identity",
+        "roles": {
+          "train": {
+            "projection_columns": 36,
+            "projection_sha256": "e8ecbb192aea347dc714cf94e7ce6098f2820a08ae203849f06abc3ed4e93b6a",
+            "rows": 2006132,
+            "row_sha256": "f7bbd5ba89803efcf865060a55601b9de2e300f4b5aa5513b881b5f983b29537",
+            "key_sha256": {
+              "__graph_user": "afbb8e8e339ae92457c3dab46589a885f6f7f6463603b736db14af5206c9b82e",
+              "__graph_item": "27ced2dbf18386f1eb2f283ff32dcdb9bf78e4642749ad57ef3555145fa1aa23",
+              "__graph_time": "58184ec15effbe020d6da4ddad1112e1150d0adad67306312ccbbd1c57f3ec3f"
+            }
+          },
+          "validation": {
+            "projection_columns": 36,
+            "projection_sha256": "b64c9bcdc689a2773e2ee198c73708412aa6b832eb9307fb650e111c8b338f1b",
+            "rows": 250767,
+            "row_sha256": "e3a80db826f4467e657c37fa80511988264a348ee90af73f4a23367821fcef62",
+            "key_sha256": {
+              "__graph_user": "5757d38350a8ed31412526ee0fca9e5355bedcd94875ae05a332991fc7fc39bf",
+              "__graph_item": "b95684ba3f07991618e37cd63188472ee4c3b22c808ccf4c2ea9d5ff513ba6c7",
+              "__graph_time": "50222ea71b11f28165b525744fcb55681140d24243f42c24df1056277bb225dd"
+            }
+          }
+        },
+        "source_sha256": {
+          "/home_new/xzf/datasets/kuairand/kaggle_raw/KuaiRand-Pure/KuaiRand-Pure/data/log_standard_4_08_to_4_21_pure.csv": "5bb6eb0b3d9f47e5436cb5dc82ee1899b845ebf9750a5560b801e929e18bd41c",
+          "/home_new/xzf/datasets/kuairand/kaggle_raw/KuaiRand-Pure/KuaiRand-Pure/data/log_standard_4_22_to_5_08_pure.csv": "429e3b948828942e572f2c3a5be5a25799ffe75591d22d18cf417b9b534d31fd",
+          "/home_new/xzf/datasets/kuairand/kaggle_raw/KuaiRand-Pure/KuaiRand-Pure/data/log_random_4_22_to_5_08_pure.csv": "60b80994da969cd53da4d50c37ba3dafd6fb185df804c92c8410df34845a9d2c",
+          "/home_new/xzf/datasets/kuairand/kaggle_raw/KuaiRand-Pure/KuaiRand-Pure/data/user_features_pure.csv": "dc729a656301b4c6d07f713fe41d05ec9bfaab670b90e531c70037caf033c011",
+          "/home_new/xzf/datasets/kuairand/kaggle_raw/KuaiRand-Pure/KuaiRand-Pure/data/video_features_basic_pure.csv": "a6f7ee02684c5777422306cdc416e170302288aa89aca9dfea995edbd625bcc2",
+          "/home_new/xzf/datasets/kuairand/kaggle_raw/KuaiRand-Pure/KuaiRand-Pure/data/video_features_statistic_pure.csv": "d5c9e237ef2c6c1fc0e7f27e952f215d6626ecd934b01a6c53ecfcc72540f6b6",
+          "/home_new/xzf/datasets/kuairand/processed/kuai_rand.csv": "a1872911e49cb9324a89faf84df1dbed2077357496edd760ba0ab7b8f4fc681f"
+        }
+      },
+      "candidate_id": "source_scale",
+      "lr": 0.005,
+      "config": {
+        "learning_rates": [
+          0.005
+        ],
+        "batch_size": 1024,
+        "max_epochs": 10,
+        "min_epochs": 4,
+        "patience": 5,
+        "shuffle": true,
+        "adam_weight_decay": 1e-05,
+        "adam_betas": [
+          0.9,
+          0.999
+        ],
+        "adam_eps": 1e-08,
+        "source": {
+          "paper": "https://doi.org/10.1145/3770854.3783958",
+          "arxiv": "https://arxiv.org/abs/2506.10520v5",
+          "repository": "https://github.com/RainmannnnN/MGOE",
+          "commit": "5766bc4ccd34e7ffe191bc8cb1b2d50ce6d5ca28"
+        },
+        "architecture": {
+          "embedding_dim": 10,
+          "clusters": 20,
+          "recent": 20,
+          "tau": 1.3,
+          "expert_widths": [
+            256,
+            256,
+            256
+          ],
+          "gate_widths": [
+            128,
+            64
+          ],
+          "tower_widths": [
+            200,
+            80
+          ],
+          "layers": 1,
+          "specific_experts": 4,
+          "shared_experts": 1,
+          "explicit_l2": 1e-05
+        },
+        "attention_scale": "source_count",
+        "cold_user_embedding": "entity"
+      },
+      "model_module": "experiments.published_models_20261215.recheck.MGOE",
+      "routing": "mtl"
+    },
+    {
+      "seed": 2024,
+      "model": "MGOE",
+      "dataset": "kuairand",
+      "protocol": {
+        "population": "FULLTRAIN_NATURAL80_10_10",
+        "selection": "AUC_SELECTED_V1"
+      },
+      "source_sha256": "9172d13cf7f74d4674b418ccfbdb46f6a520607eaa9fd365ff5df18c73ad7575",
+      "recheck_source_sha256": "a96f9db1b7e5fe35d92cdcceb2720f60b154f3adbc985009d07c829457aac07c",
+      "config_sha256": "8cf5feedf77773ef9f061c574d08c32cd9f69d4aefbbcc519eefcd4032db2893",
+      "data_identity": {
+        "raw_sha256": "a1872911e49cb9324a89faf84df1dbed2077357496edd760ba0ab7b8f4fc681f",
+        "array_hashes": {
+          "test_x": "6e090d9628c54042208e090fd5bda546577f6d8470725df9cbdff8bc8b96f91b",
+          "test_y": "065a31a7ffe9da9547f0f72086e984c4177803008d7641ae75719a285bb05745",
+          "train_x": "ad562a0708316156dff5734a67fc0512ba1831c48c2436e9dee633c41288fa1a",
+          "train_y": "48a4db0faa150b89fb84634c4326deecef36178993d414916aff3507a7b4d024",
+          "val_x": "27cd0279622a61e8314211e360f4902e3deac0c56ee0886a64bea621be0ab952",
+          "val_y": "550cd056aaf891d63f835c38dea7a4ed580985e33036d577a18404ee531b0b0e"
+        },
+        "split_row_fingerprints": {
+          "train": "d2855a27bbfb88e6e391e6b235b47dc3e5f01c51018cc0324f43c4464ac9c479",
+          "validation": "0e8f49a972a0c102b89329aa3b232b2a92f2b793c33a7459baa1d92a2dbe515d",
+          "test": "6f5c25cfa2e38d8842c0a6c00131e12d2bbeaef89dfbb7d834d6b81736238057"
+        },
+        "split_row_id_hashes": {
+          "train": "e296205c2df6a61dd3108a0eefeec00904616ac07c8ce65253e9e7008c180d20",
+          "validation": "02b8690eb5184db4e4cd60c41f6c5156df4c068b0dbdd03cf368d73f139bc8bd",
+          "test": "05985c4068faf12439837e3b4400ad7715049d5f074a721b380af414f1cfa58e"
+        },
+        "encoder_hash": "58ff742e14eabc33ed001ad6ec2e4f74c6be375ab4b2a68028277b7b9bb3e33a",
+        "scaler_hash": "44136fa355b3678a1146ad16f7e8649e94fb4fc21fe77e8310c060f61caaff8a",
+        "train_domain_counts": [
+          172782,
+          1743898,
+          89452
+        ],
+        "split_rows": {
+          "train": 2006132,
+          "validation": 250767,
+          "test": 250767
+        }
+      },
+      "graph_source_receipt": {
+        "source": "P3 projection and raw log identity",
+        "roles": {
+          "train": {
+            "projection_columns": 36,
+            "projection_sha256": "e8ecbb192aea347dc714cf94e7ce6098f2820a08ae203849f06abc3ed4e93b6a",
+            "rows": 2006132,
+            "row_sha256": "f7bbd5ba89803efcf865060a55601b9de2e300f4b5aa5513b881b5f983b29537",
+            "key_sha256": {
+              "__graph_user": "afbb8e8e339ae92457c3dab46589a885f6f7f6463603b736db14af5206c9b82e",
+              "__graph_item": "27ced2dbf18386f1eb2f283ff32dcdb9bf78e4642749ad57ef3555145fa1aa23",
+              "__graph_time": "58184ec15effbe020d6da4ddad1112e1150d0adad67306312ccbbd1c57f3ec3f"
+            }
+          },
+          "validation": {
+            "projection_columns": 36,
+            "projection_sha256": "b64c9bcdc689a2773e2ee198c73708412aa6b832eb9307fb650e111c8b338f1b",
+            "rows": 250767,
+            "row_sha256": "e3a80db826f4467e657c37fa80511988264a348ee90af73f4a23367821fcef62",
+            "key_sha256": {
+              "__graph_user": "5757d38350a8ed31412526ee0fca9e5355bedcd94875ae05a332991fc7fc39bf",
+              "__graph_item": "b95684ba3f07991618e37cd63188472ee4c3b22c808ccf4c2ea9d5ff513ba6c7",
+              "__graph_time": "50222ea71b11f28165b525744fcb55681140d24243f42c24df1056277bb225dd"
+            }
+          }
+        },
+        "source_sha256": {
+          "/home_new/xzf/datasets/kuairand/kaggle_raw/KuaiRand-Pure/KuaiRand-Pure/data/log_standard_4_08_to_4_21_pure.csv": "5bb6eb0b3d9f47e5436cb5dc82ee1899b845ebf9750a5560b801e929e18bd41c",
+          "/home_new/xzf/datasets/kuairand/kaggle_raw/KuaiRand-Pure/KuaiRand-Pure/data/log_standard_4_22_to_5_08_pure.csv": "429e3b948828942e572f2c3a5be5a25799ffe75591d22d18cf417b9b534d31fd",
+          "/home_new/xzf/datasets/kuairand/kaggle_raw/KuaiRand-Pure/KuaiRand-Pure/data/log_random_4_22_to_5_08_pure.csv": "60b80994da969cd53da4d50c37ba3dafd6fb185df804c92c8410df34845a9d2c",
+          "/home_new/xzf/datasets/kuairand/kaggle_raw/KuaiRand-Pure/KuaiRand-Pure/data/user_features_pure.csv": "dc729a656301b4c6d07f713fe41d05ec9bfaab670b90e531c70037caf033c011",
+          "/home_new/xzf/datasets/kuairand/kaggle_raw/KuaiRand-Pure/KuaiRand-Pure/data/video_features_basic_pure.csv": "a6f7ee02684c5777422306cdc416e170302288aa89aca9dfea995edbd625bcc2",
+          "/home_new/xzf/datasets/kuairand/kaggle_raw/KuaiRand-Pure/KuaiRand-Pure/data/video_features_statistic_pure.csv": "d5c9e237ef2c6c1fc0e7f27e952f215d6626ecd934b01a6c53ecfcc72540f6b6",
+          "/home_new/xzf/datasets/kuairand/processed/kuai_rand.csv": "a1872911e49cb9324a89faf84df1dbed2077357496edd760ba0ab7b8f4fc681f"
+        }
+      },
+      "candidate_id": "source_scale",
+      "lr": 0.005,
+      "config": {
+        "learning_rates": [
+          0.005
+        ],
+        "batch_size": 1024,
+        "max_epochs": 10,
+        "min_epochs": 4,
+        "patience": 5,
+        "shuffle": true,
+        "adam_weight_decay": 1e-05,
+        "adam_betas": [
+          0.9,
+          0.999
+        ],
+        "adam_eps": 1e-08,
+        "source": {
+          "paper": "https://doi.org/10.1145/3770854.3783958",
+          "arxiv": "https://arxiv.org/abs/2506.10520v5",
+          "repository": "https://github.com/RainmannnnN/MGOE",
+          "commit": "5766bc4ccd34e7ffe191bc8cb1b2d50ce6d5ca28"
+        },
+        "architecture": {
+          "embedding_dim": 10,
+          "clusters": 20,
+          "recent": 20,
+          "tau": 1.3,
+          "expert_widths": [
+            256,
+            256,
+            256
+          ],
+          "gate_widths": [
+            128,
+            64
+          ],
+          "tower_widths": [
+            200,
+            80
+          ],
+          "layers": 1,
+          "specific_experts": 4,
+          "shared_experts": 1,
+          "explicit_l2": 1e-05
+        },
+        "attention_scale": "source_count",
+        "cold_user_embedding": "entity"
+      },
+      "model_module": "experiments.published_models_20261215.recheck.MGOE",
+      "routing": "mtl"
+    },
+    {
+      "seed": 2025,
+      "model": "MGOE",
+      "dataset": "kuairand",
+      "protocol": {
+        "population": "FULLTRAIN_NATURAL80_10_10",
+        "selection": "AUC_SELECTED_V1"
+      },
+      "source_sha256": "9172d13cf7f74d4674b418ccfbdb46f6a520607eaa9fd365ff5df18c73ad7575",
+      "recheck_source_sha256": "a96f9db1b7e5fe35d92cdcceb2720f60b154f3adbc985009d07c829457aac07c",
+      "config_sha256": "8cf5feedf77773ef9f061c574d08c32cd9f69d4aefbbcc519eefcd4032db2893",
+      "data_identity": {
+        "raw_sha256": "a1872911e49cb9324a89faf84df1dbed2077357496edd760ba0ab7b8f4fc681f",
+        "array_hashes": {
+          "test_x": "6e090d9628c54042208e090fd5bda546577f6d8470725df9cbdff8bc8b96f91b",
+          "test_y": "065a31a7ffe9da9547f0f72086e984c4177803008d7641ae75719a285bb05745",
+          "train_x": "ad562a0708316156dff5734a67fc0512ba1831c48c2436e9dee633c41288fa1a",
+          "train_y": "48a4db0faa150b89fb84634c4326deecef36178993d414916aff3507a7b4d024",
+          "val_x": "27cd0279622a61e8314211e360f4902e3deac0c56ee0886a64bea621be0ab952",
+          "val_y": "550cd056aaf891d63f835c38dea7a4ed580985e33036d577a18404ee531b0b0e"
+        },
+        "split_row_fingerprints": {
+          "train": "d2855a27bbfb88e6e391e6b235b47dc3e5f01c51018cc0324f43c4464ac9c479",
+          "validation": "0e8f49a972a0c102b89329aa3b232b2a92f2b793c33a7459baa1d92a2dbe515d",
+          "test": "6f5c25cfa2e38d8842c0a6c00131e12d2bbeaef89dfbb7d834d6b81736238057"
+        },
+        "split_row_id_hashes": {
+          "train": "e296205c2df6a61dd3108a0eefeec00904616ac07c8ce65253e9e7008c180d20",
+          "validation": "02b8690eb5184db4e4cd60c41f6c5156df4c068b0dbdd03cf368d73f139bc8bd",
+          "test": "05985c4068faf12439837e3b4400ad7715049d5f074a721b380af414f1cfa58e"
+        },
+        "encoder_hash": "58ff742e14eabc33ed001ad6ec2e4f74c6be375ab4b2a68028277b7b9bb3e33a",
+        "scaler_hash": "44136fa355b3678a1146ad16f7e8649e94fb4fc21fe77e8310c060f61caaff8a",
+        "train_domain_counts": [
+          172782,
+          1743898,
+          89452
+        ],
+        "split_rows": {
+          "train": 2006132,
+          "validation": 250767,
+          "test": 250767
+        }
+      },
+      "graph_source_receipt": {
+        "source": "P3 projection and raw log identity",
+        "roles": {
+          "train": {
+            "projection_columns": 36,
+            "projection_sha256": "e8ecbb192aea347dc714cf94e7ce6098f2820a08ae203849f06abc3ed4e93b6a",
+            "rows": 2006132,
+            "row_sha256": "f7bbd5ba89803efcf865060a55601b9de2e300f4b5aa5513b881b5f983b29537",
+            "key_sha256": {
+              "__graph_user": "afbb8e8e339ae92457c3dab46589a885f6f7f6463603b736db14af5206c9b82e",
+              "__graph_item": "27ced2dbf18386f1eb2f283ff32dcdb9bf78e4642749ad57ef3555145fa1aa23",
+              "__graph_time": "58184ec15effbe020d6da4ddad1112e1150d0adad67306312ccbbd1c57f3ec3f"
+            }
+          },
+          "validation": {
+            "projection_columns": 36,
+            "projection_sha256": "b64c9bcdc689a2773e2ee198c73708412aa6b832eb9307fb650e111c8b338f1b",
+            "rows": 250767,
+            "row_sha256": "e3a80db826f4467e657c37fa80511988264a348ee90af73f4a23367821fcef62",
+            "key_sha256": {
+              "__graph_user": "5757d38350a8ed31412526ee0fca9e5355bedcd94875ae05a332991fc7fc39bf",
+              "__graph_item": "b95684ba3f07991618e37cd63188472ee4c3b22c808ccf4c2ea9d5ff513ba6c7",
+              "__graph_time": "50222ea71b11f28165b525744fcb55681140d24243f42c24df1056277bb225dd"
+            }
+          }
+        },
+        "source_sha256": {
+          "/home_new/xzf/datasets/kuairand/kaggle_raw/KuaiRand-Pure/KuaiRand-Pure/data/log_standard_4_08_to_4_21_pure.csv": "5bb6eb0b3d9f47e5436cb5dc82ee1899b845ebf9750a5560b801e929e18bd41c",
+          "/home_new/xzf/datasets/kuairand/kaggle_raw/KuaiRand-Pure/KuaiRand-Pure/data/log_standard_4_22_to_5_08_pure.csv": "429e3b948828942e572f2c3a5be5a25799ffe75591d22d18cf417b9b534d31fd",
+          "/home_new/xzf/datasets/kuairand/kaggle_raw/KuaiRand-Pure/KuaiRand-Pure/data/log_random_4_22_to_5_08_pure.csv": "60b80994da969cd53da4d50c37ba3dafd6fb185df804c92c8410df34845a9d2c",
+          "/home_new/xzf/datasets/kuairand/kaggle_raw/KuaiRand-Pure/KuaiRand-Pure/data/user_features_pure.csv": "dc729a656301b4c6d07f713fe41d05ec9bfaab670b90e531c70037caf033c011",
+          "/home_new/xzf/datasets/kuairand/kaggle_raw/KuaiRand-Pure/KuaiRand-Pure/data/video_features_basic_pure.csv": "a6f7ee02684c5777422306cdc416e170302288aa89aca9dfea995edbd625bcc2",
+          "/home_new/xzf/datasets/kuairand/kaggle_raw/KuaiRand-Pure/KuaiRand-Pure/data/video_features_statistic_pure.csv": "d5c9e237ef2c6c1fc0e7f27e952f215d6626ecd934b01a6c53ecfcc72540f6b6",
+          "/home_new/xzf/datasets/kuairand/processed/kuai_rand.csv": "a1872911e49cb9324a89faf84df1dbed2077357496edd760ba0ab7b8f4fc681f"
+        }
+      },
+      "candidate_id": "source_scale",
+      "lr": 0.005,
+      "config": {
+        "learning_rates": [
+          0.005
+        ],
+        "batch_size": 1024,
+        "max_epochs": 10,
+        "min_epochs": 4,
+        "patience": 5,
+        "shuffle": true,
+        "adam_weight_decay": 1e-05,
+        "adam_betas": [
+          0.9,
+          0.999
+        ],
+        "adam_eps": 1e-08,
+        "source": {
+          "paper": "https://doi.org/10.1145/3770854.3783958",
+          "arxiv": "https://arxiv.org/abs/2506.10520v5",
+          "repository": "https://github.com/RainmannnnN/MGOE",
+          "commit": "5766bc4ccd34e7ffe191bc8cb1b2d50ce6d5ca28"
+        },
+        "architecture": {
+          "embedding_dim": 10,
+          "clusters": 20,
+          "recent": 20,
+          "tau": 1.3,
+          "expert_widths": [
+            256,
+            256,
+            256
+          ],
+          "gate_widths": [
+            128,
+            64
+          ],
+          "tower_widths": [
+            200,
+            80
+          ],
+          "layers": 1,
+          "specific_experts": 4,
+          "shared_experts": 1,
+          "explicit_l2": 1e-05
+        },
+        "attention_scale": "source_count",
+        "cold_user_embedding": "entity"
+      },
+      "model_module": "experiments.published_models_20261215.recheck.MGOE",
+      "routing": "mtl"
+    },
+    {
+      "seed": 2026,
+      "model": "MGOE",
+      "dataset": "kuairand",
+      "protocol": {
+        "population": "FULLTRAIN_NATURAL80_10_10",
+        "selection": "AUC_SELECTED_V1"
+      },
+      "source_sha256": "9172d13cf7f74d4674b418ccfbdb46f6a520607eaa9fd365ff5df18c73ad7575",
+      "recheck_source_sha256": "a96f9db1b7e5fe35d92cdcceb2720f60b154f3adbc985009d07c829457aac07c",
+      "config_sha256": "8cf5feedf77773ef9f061c574d08c32cd9f69d4aefbbcc519eefcd4032db2893",
+      "data_identity": {
+        "raw_sha256": "a1872911e49cb9324a89faf84df1dbed2077357496edd760ba0ab7b8f4fc681f",
+        "array_hashes": {
+          "test_x": "6e090d9628c54042208e090fd5bda546577f6d8470725df9cbdff8bc8b96f91b",
+          "test_y": "065a31a7ffe9da9547f0f72086e984c4177803008d7641ae75719a285bb05745",
+          "train_x": "ad562a0708316156dff5734a67fc0512ba1831c48c2436e9dee633c41288fa1a",
+          "train_y": "48a4db0faa150b89fb84634c4326deecef36178993d414916aff3507a7b4d024",
+          "val_x": "27cd0279622a61e8314211e360f4902e3deac0c56ee0886a64bea621be0ab952",
+          "val_y": "550cd056aaf891d63f835c38dea7a4ed580985e33036d577a18404ee531b0b0e"
+        },
+        "split_row_fingerprints": {
+          "train": "d2855a27bbfb88e6e391e6b235b47dc3e5f01c51018cc0324f43c4464ac9c479",
+          "validation": "0e8f49a972a0c102b89329aa3b232b2a92f2b793c33a7459baa1d92a2dbe515d",
+          "test": "6f5c25cfa2e38d8842c0a6c00131e12d2bbeaef89dfbb7d834d6b81736238057"
+        },
+        "split_row_id_hashes": {
+          "train": "e296205c2df6a61dd3108a0eefeec00904616ac07c8ce65253e9e7008c180d20",
+          "validation": "02b8690eb5184db4e4cd60c41f6c5156df4c068b0dbdd03cf368d73f139bc8bd",
+          "test": "05985c4068faf12439837e3b4400ad7715049d5f074a721b380af414f1cfa58e"
+        },
+        "encoder_hash": "58ff742e14eabc33ed001ad6ec2e4f74c6be375ab4b2a68028277b7b9bb3e33a",
+        "scaler_hash": "44136fa355b3678a1146ad16f7e8649e94fb4fc21fe77e8310c060f61caaff8a",
+        "train_domain_counts": [
+          172782,
+          1743898,
+          89452
+        ],
+        "split_rows": {
+          "train": 2006132,
+          "validation": 250767,
+          "test": 250767
+        }
+      },
+      "graph_source_receipt": {
+        "source": "P3 projection and raw log identity",
+        "roles": {
+          "train": {
+            "projection_columns": 36,
+            "projection_sha256": "e8ecbb192aea347dc714cf94e7ce6098f2820a08ae203849f06abc3ed4e93b6a",
+            "rows": 2006132,
+            "row_sha256": "f7bbd5ba89803efcf865060a55601b9de2e300f4b5aa5513b881b5f983b29537",
+            "key_sha256": {
+              "__graph_user": "afbb8e8e339ae92457c3dab46589a885f6f7f6463603b736db14af5206c9b82e",
+              "__graph_item": "27ced2dbf18386f1eb2f283ff32dcdb9bf78e4642749ad57ef3555145fa1aa23",
+              "__graph_time": "58184ec15effbe020d6da4ddad1112e1150d0adad67306312ccbbd1c57f3ec3f"
+            }
+          },
+          "validation": {
+            "projection_columns": 36,
+            "projection_sha256": "b64c9bcdc689a2773e2ee198c73708412aa6b832eb9307fb650e111c8b338f1b",
+            "rows": 250767,
+            "row_sha256": "e3a80db826f4467e657c37fa80511988264a348ee90af73f4a23367821fcef62",
+            "key_sha256": {
+              "__graph_user": "5757d38350a8ed31412526ee0fca9e5355bedcd94875ae05a332991fc7fc39bf",
+              "__graph_item": "b95684ba3f07991618e37cd63188472ee4c3b22c808ccf4c2ea9d5ff513ba6c7",
+              "__graph_time": "50222ea71b11f28165b525744fcb55681140d24243f42c24df1056277bb225dd"
+            }
+          }
+        },
+        "source_sha256": {
+          "/home_new/xzf/datasets/kuairand/kaggle_raw/KuaiRand-Pure/KuaiRand-Pure/data/log_standard_4_08_to_4_21_pure.csv": "5bb6eb0b3d9f47e5436cb5dc82ee1899b845ebf9750a5560b801e929e18bd41c",
+          "/home_new/xzf/datasets/kuairand/kaggle_raw/KuaiRand-Pure/KuaiRand-Pure/data/log_standard_4_22_to_5_08_pure.csv": "429e3b948828942e572f2c3a5be5a25799ffe75591d22d18cf417b9b534d31fd",
+          "/home_new/xzf/datasets/kuairand/kaggle_raw/KuaiRand-Pure/KuaiRand-Pure/data/log_random_4_22_to_5_08_pure.csv": "60b80994da969cd53da4d50c37ba3dafd6fb185df804c92c8410df34845a9d2c",
+          "/home_new/xzf/datasets/kuairand/kaggle_raw/KuaiRand-Pure/KuaiRand-Pure/data/user_features_pure.csv": "dc729a656301b4c6d07f713fe41d05ec9bfaab670b90e531c70037caf033c011",
+          "/home_new/xzf/datasets/kuairand/kaggle_raw/KuaiRand-Pure/KuaiRand-Pure/data/video_features_basic_pure.csv": "a6f7ee02684c5777422306cdc416e170302288aa89aca9dfea995edbd625bcc2",
+          "/home_new/xzf/datasets/kuairand/kaggle_raw/KuaiRand-Pure/KuaiRand-Pure/data/video_features_statistic_pure.csv": "d5c9e237ef2c6c1fc0e7f27e952f215d6626ecd934b01a6c53ecfcc72540f6b6",
+          "/home_new/xzf/datasets/kuairand/processed/kuai_rand.csv": "a1872911e49cb9324a89faf84df1dbed2077357496edd760ba0ab7b8f4fc681f"
+        }
+      },
+      "candidate_id": "source_scale",
+      "lr": 0.005,
+      "config": {
+        "learning_rates": [
+          0.005
+        ],
+        "batch_size": 1024,
+        "max_epochs": 10,
+        "min_epochs": 4,
+        "patience": 5,
+        "shuffle": true,
+        "adam_weight_decay": 1e-05,
+        "adam_betas": [
+          0.9,
+          0.999
+        ],
+        "adam_eps": 1e-08,
+        "source": {
+          "paper": "https://doi.org/10.1145/3770854.3783958",
+          "arxiv": "https://arxiv.org/abs/2506.10520v5",
+          "repository": "https://github.com/RainmannnnN/MGOE",
+          "commit": "5766bc4ccd34e7ffe191bc8cb1b2d50ce6d5ca28"
+        },
+        "architecture": {
+          "embedding_dim": 10,
+          "clusters": 20,
+          "recent": 20,
+          "tau": 1.3,
+          "expert_widths": [
+            256,
+            256,
+            256
+          ],
+          "gate_widths": [
+            128,
+            64
+          ],
+          "tower_widths": [
+            200,
+            80
+          ],
+          "layers": 1,
+          "specific_experts": 4,
+          "shared_experts": 1,
+          "explicit_l2": 1e-05
+        },
+        "attention_scale": "source_count",
+        "cold_user_embedding": "entity"
+      },
+      "model_module": "experiments.published_models_20261215.recheck.MGOE",
+      "routing": "mtl"
+    }
+  ],
+  "validation_only_selection": true,
+  "test_opened": false
+}
