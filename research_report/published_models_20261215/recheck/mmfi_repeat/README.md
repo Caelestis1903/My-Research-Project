@@ -6,7 +6,7 @@
 
 两次尝试的 seed 均为 2022，GPU1 UUID、启动参数、候选配置、CUDA 训练代码摘要和 Train 指纹均一致。`run_7pl_ykdk` 先在 `tower_dropout` 第 8 轮后中断。`run_b8hfalir` 在诊断设计时仍在运行，完成 `tower_dropout`、`soft_pair` 及 `paper_recipe` 的前两轮后中断。两次均在 Test 授权前中断，记录只用于诊断。 [启动参数与环境](../resources/launches.jsonl) · [第一次轨迹](../raw/MMFI/kuairand/seed_2022_attempts/run_7pl_ykdk/candidates/tower_dropout/events.jsonl) · [第二次轨迹](../raw/MMFI/kuairand/seed_2022_attempts/run_b8hfalir/candidates/tower_dropout/events.jsonl)
 
-共同的 8 轮中，Validation 指标完全相同的轮数为 0。Macro AUC 首轮为 0.6300388 和 0.6304402，第 3 轮为 0.6622664 和 0.6834768，差距最大，为 0.0212104。同轮 Macro LogLoss 为 0.4369615 和 0.4305619。同期 KuaiRand 重复记录中，MGOE 的 12 个共同 Validation 点和 MPT-Rec 的 51 个共同点各自逐项相同。 [MGOE 记录](../raw/MGOE/kuairand/seed_2022_attempts/) · [MPT-Rec 记录](../raw/MPT-Rec/kuairand/seed_2022_attempts/)
+共同的 8 轮中，Validation 指标完全相同的轮数为 0。Macro AUC 首轮为 0.6300388 和 0.6304402，第 3 轮为 0.6622664 和 0.6834768，差距最大，为 0.0212104。同轮 Macro LogLoss 为 0.4369615 和 0.4305619。第 3 轮两任务 Macro AUC 差分别为 0.02146 和 0.02097，六格差距从域 2 任务 1 的 0.00029 到域 0 任务 1 的 0.04625。同期 KuaiRand 重复记录中，MGOE 的 12 个共同 Validation 点和 MPT-Rec 的 51 个共同点各自逐项相同。 [MGOE 记录](../raw/MGOE/kuairand/seed_2022_attempts/) · [MPT-Rec 记录](../raw/MPT-Rec/kuairand/seed_2022_attempts/)
 
 ## 单步重放与算子对照
 
@@ -21,4 +21,4 @@
 
 诊断耗时 33.4768 秒，实际 Python PID 3573932 在 29/29 次 NVML 驻留采样中可见，峰值 1938 MiB。 [资源账本](probe-01.resources.jsonl)
 
-**WEAK · 历史 AUC 差距的归因。** 两次启动记录的仓库提交分别为 `f5cb5bb8` 和 `c988d09a`，数据缓存分别未命中和命中，cuBLAS workspace 均无记录。三批重放定位了一个能造成单步分叉的机制。完整训练中的累积效应及其对 Validation AUC 的贡献仍待配对全程验证。严格模式是后续可预先冻结的复现条件。正式比较以原协议下获授权的完整运行及冻结状态为准。 [中断记录](../tables/interrupted_attempts.csv) · [正式复查协议](../../../../experiments/published_models_20261215/recheck/DESIGN.md#候选选择与正式组)
+**WEAK · 历史 AUC 差距的归因。** 两次启动记录的仓库提交分别为 `f5cb5bb8` 和 `c988d09a`，数据缓存分别未命中和命中，cuBLAS workspace 均无记录。完整训练中的累积效应及其对 Validation AUC 的贡献仍待配对全程验证。后续可在同一源码、缓存和 workspace 条件下预先固定两种模式，按完整轨迹检验模式内的逐轮 AUC、LogLoss 和选点能否复现。正式比较以原协议下获授权的完整运行及冻结状态为准。 [中断记录](../tables/interrupted_attempts.csv) · [正式复查协议](../../../../experiments/published_models_20261215/recheck/DESIGN.md#候选选择与正式组)
