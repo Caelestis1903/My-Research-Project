@@ -81,3 +81,7 @@ AI 先用本索引的实验编号、干预对象、匹配对照和主终点检�
 ### 续录 · EXP089
 
 [EXP089](02_AI_EXPERIMENT_DETAILS/EXP089.md) 在 KuaiRand-Pure 自然 Validation 完成 2022–2026 五种子、10 条轨迹的 HA-VAT / 双 EMA 验证。fixed1 Fast Macro AUC 为 0.702581，对 A2 Online +0.006980，但 d2t0 破逐格保护；ResLive 为 0.698569，对 A2 Online +0.002969，未过总门槛且 d0t1 破保护。两臂均未晋级，Test 访问 0。[结果](03_EXPERIMENT_RESULTS/EXP089.md) · [报告](../research_report/m3oe_havat_r5_20261215/REPORT.md)
+
+### 续录 · EXP091
+
+[EXP091](02_AI_EXPERIMENT_DETAILS/EXP091.md) 在 MovieLens-1M 和 KuaiRand-Pure 按 EXP088 的自然人口与评价口径比较单域双任务 MMoE、PLE 和多域单任务 STAR、MultiFS–DeepFM。每候选五 seed 完整选参，130 条 CUDA 轨迹产生 40 个冻结后 Test 端点。MultiFS 的 Macro AUC 在四者中两数据集均最高，为 0.768222 / 0.676271，逐一配对另外三者各 5/5 胜（**STRONG**）。MovieLens STAR、KuaiRand MultiFS 分别取得四者中最低 Macro LogLoss。相对 MovieLens M3oE online 和 KuaiRand HyperGate online，四个新增模型的 Macro AUC 各为 0/5 胜，八组均未通过联合门槛。MultiFS 获选配置的 20 个种子×任务硬掩码全部保留三域 Train 字段。[结果](03_EXPERIMENT_RESULTS/EXP091.md) · [复现说明](../research_report/published_models_20261217/REPRODUCTION.md)

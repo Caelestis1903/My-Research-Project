@@ -45,6 +45,7 @@
 | [EXP087](03_EXPERIMENT_RESULTS/EXP087.md) | 见数表内链接 |
 | [EXP088](03_EXPERIMENT_RESULTS/EXP088.md) | 见数表内最终 Test 链接 |
 | [EXP089](03_EXPERIMENT_RESULTS/EXP089.md) | 见数表内链接 |
+| [EXP091](03_EXPERIMENT_RESULTS/EXP091.md) | 见数表内逐 seed Test、配置及收据链接 |
 
 ### 原 03 未单列内联数表的实验
 
@@ -166,4 +167,8 @@
 ## EXP089 · KuaiRand-Pure HA-VAT 五种子 Validation
 
 [EXP089.md](03_EXPERIMENT_RESULTS/EXP089.md)
+
+## EXP091 · MMoE、PLE、STAR 和 MultiFS–DeepFM 最终选点 Test
+
+[EXP091.md](03_EXPERIMENT_RESULTS/EXP091.md) · [人类审阅补记](04_HUMAN_RESEARCH_REVIEW/EXP091.md)
 
