@@ -1,6 +1,6 @@
 # EXP088 三模型复查复现指南
 
-在同一 EXP068 离线协议下复查 MPT-Rec、MMFI 和 MGOE，每个模型在 MovieLens-1M 和 KuaiRand-Pure 各运行五个正式种子。历史参照固定到 `f2ead52673d5932380d4936764f235858b08fc3d` 的 EXP088 CUDA 归档。复查配置与启动器固定到 `f5cb5bb8fd47f9c6306f2ff7e4e592b92fdc7af3`，`43c82c37f` 的复查可执行文件与之相同。使用发布代码的配置和入口，逐组源码及配置摘要见启动和训练凭证。 [配置](../../../experiments/published_models_20261215/recheck/configs.json) · [训练入口](../../../experiments/published_models_20261215/recheck/examples/train.py) · [启动器](launch.py) · [历史复现指南](../REPRODUCTION.md) · [公共设计](../../../experiments/published_models_20261215/recheck/DESIGN.md) · [实现](../../../experiments/published_models_20261215/recheck/CODER_IMPLEMENTATION_REPORT.md) · [审查](../../../experiments/published_models_20261215/recheck/REVIEW.md)
+在同一 EXP068 离线协议下复查 MPT-Rec、MMFI 和 MGOE，每个模型在 MovieLens-1M 和 KuaiRand-Pure 各运行五个正式种子。历史参照固定到 `f2ead52673d5932380d4936764f235858b08fc3d` 的 EXP088 CUDA 归档。复查使用 `f5cb5bb8fd47f9c6306f2ff7e4e592b92fdc7af3` 的配置、训练入口和启动器。启动台账记录每次运行的实际 Git HEAD、入口与配置摘要，逐组源码摘要与训练凭证对应。 [配置](../../../experiments/published_models_20261215/recheck/configs.json) · [训练入口](../../../experiments/published_models_20261215/recheck/examples/train.py) · [启动器](launch.py) · [历史复现指南](../REPRODUCTION.md) · [公共设计](../../../experiments/published_models_20261215/recheck/DESIGN.md) · [实现](../../../experiments/published_models_20261215/recheck/CODER_IMPLEMENTATION_REPORT.md) · [审查](../../../experiments/published_models_20261215/recheck/REVIEW.md)
 
 ## 数据与选点
 
@@ -95,63 +95,83 @@ TOOL="$REPORT/launch.py"
 STAGE=$(mktemp -d /tmp/exp088-recheck-fresh.XXXXXXXX)
 mkdir -p "$STAGE/console"
 nvidia-smi --query-gpu=index,uuid,driver_version,name,memory.total --format=csv
-# GPU 取自上行输出的完整物理卡 UUID。
-: "${GPU:?请将 GPU 设为选中的完整物理卡 UUID}"
-USABLE_MIB=$(CUDA_VISIBLE_DEVICES="$GPU" "$P" -B -c '
+# GPU0、GPU1 取自上行输出的完整物理卡 UUID。单卡串行时可填同一个 UUID。
+: "${GPU0:?请设置 CUDA 物理卡 UUID}" "${GPU1:?请设置 CUDA 物理卡 UUID}"
+usable_mib() {
+  CUDA_VISIBLE_DEVICES="$1" "$P" -B -c '
 import torch
 assert torch.cuda.is_available() and torch.cuda.device_count() == 1
 print(torch.cuda.get_device_properties(0).total_memory // 1024**2)
-')
+'
+}
+USABLE0_MIB=$(usable_mib "$GPU0")
+USABLE1_MIB=$(usable_mib "$GPU1")
 ```
 
-默认显存档位与经审阅的容量调整如下。`allocator / reserve` 分别表示 PyTorch 分配器上限和完整进程预留，单位为 MiB。两值均可通过 CLI 传入，完整进程预留至少比 allocator 多 1024 MiB。MMFI KuaiRand 的 seed 2022 使用 `2048 / 3072` 与其他训练共存，其余实际档位以逐次启动台账为准。容量调整保留相同训练 batch、模型及 FP32 设置。 [启动器实施](LAUNCH_IMPLEMENTATION.md) · [启动台账](resources/launches.jsonl)
+下表给出默认档位和正式矩阵使用的其他档位。`allocator / reserve` 分别表示 PyTorch 分配器上限和完整进程预留，单位为 MiB。启动器接受 `--allocator-mib` 和 `--reserve-mib`，完整进程预留至少比 allocator 多 1024 MiB。容量调整沿用同一训练 batch、模型和 FP32 设置。 [启动器实施](LAUNCH_IMPLEMENTATION.md) · [启动台账](resources/launches.jsonl)
 
-| 模型 | Dataset 参数 | 默认 allocator / reserve | 可用容量调整档位 | 线程 |
+| 模型 | Dataset 参数 | 默认 allocator / reserve | 正式矩阵使用的其他档位 | 线程 |
 | --- | --- | ---: | ---: | ---: |
 | MPT-Rec | `movielens` | 256 / 1280 | — | 1 |
-| MPT-Rec | `kuairand` | 512 / 1536 | 384 / 1408 | 1 |
+| MPT-Rec | `kuairand` | 512 / 1536 | — | 1 |
 | MMFI | `movielens` | 512 / 1536 | 256 / 1280 | 1 |
-| MMFI | `kuairand` | 2304 / 3328 | 2048 / 3072 | 2 |
+| MMFI | `kuairand` | 2304 / 3328 | 2048 / 3072、1664 / 2688 | 2 |
 | MGOE | `movielens` | 512 / 1536 | 384 / 1408 | 1 |
-| MGOE | `kuairand` | 1024 / 2048 | 768 / 1792 | 2 |
+| MGOE | `kuairand` | 1024 / 2048 | — | 2 |
 
-以下命令串行生成六组 30 个正式端点。每组 seed 2022 先完成三候选搜索及正式端点，再运行另外四个 seed。`run --dry-run` 可用同样参数查看启动命令。启动器进入 `examples/`，设置 UUID 到 `cuda:0` 的映射、线程、数据、配置、共享缓存及日志路径。并发时可在同一 staging 根分别以前台调用该函数，让启动器按卡独立核对准入。
+MMFI KuaiRand 的 seed 2022 在 GPU1 以 `2048 / 3072` 两次启动，均在 Test 授权前中断。正式 2022 在 GPU0 以 `2304 / 3328` 完成。seed 2026 的 `1664 / 2688` 以历史五个 CUDA seed 的拟合和 Test 记录及两次完整的 `tower_dropout` 候选拟合校准。PyTorch reserved 观测峰值均为 1528 MiB，另留 136 MiB allocator 余量和 1024 MiB allocator 外预留。 [历史五种子成本](../tables/seed_cost.csv) · [运行控制台](console/) · [MMFI 单步诊断](mmfi_repeat/README.md)
+
+以下命令按台账中的 GPU 分配和显存档位串行重跑正式矩阵，共六组 30 个 seed。每组先完成 seed 2022 的三候选搜索及正式端点，再运行该组其余四个 seed。`launch.py run --dry-run` 可用同样的模型、数据、GPU 和档位参数查看启动命令。启动器进入 `examples/`，设置 UUID 到 `cuda:0` 的映射、线程、数据、配置、共享缓存及日志路径。
 
 ```bash
 run_seed() {
-  local model=$1 dataset=$2 seed=$3
-  shift 3
-  local common=(--stage "$STAGE" --usable-mib "$USABLE_MIB" --model "$model" --dataset "$dataset")
-  "$P" -B "$TOOL" sample "${common[@]}" "$@" --log || return
+  local model=$1 dataset=$2 seed=$3 card=$4 allocator=$5 reserve=$6
+  local gpu=$GPU0 usable=$USABLE0_MIB
+  if [[ "$card" == 1 ]]; then
+    gpu=$GPU1
+    usable=$USABLE1_MIB
+  fi
+  local common=(--stage "$STAGE" --usable-mib "$usable" --model "$model" --dataset "$dataset"
+                --allocator-mib "$allocator" --reserve-mib "$reserve")
+  "$P" -B "$TOOL" sample "${common[@]}" --log || return
   local log
   log=$(mktemp "$STAGE/console/$model-$dataset-$seed.XXXXXXXX.log") || return
-  "$P" -B "$TOOL" run "${common[@]}" "$@" --gpu "$GPU" --seed "$seed" 2>&1 | tee "$log"
+  "$P" -B "$TOOL" run "${common[@]}" --gpu "$gpu" --seed "$seed" 2>&1 | tee "$log"
+}
+
+run_profile() {
+  local model=$1 dataset=$2 card=$3 allocator=$4 reserve=$5 seed
+  shift 5
+  for seed; do
+    run_seed "$model" "$dataset" "$seed" "$card" "$allocator" "$reserve" || return
+  done
 }
 
 run_matrix() {
-  local dataset model seed
-  for dataset in movielens kuairand; do
-    for model in MPT-Rec MMFI MGOE; do
-      for seed in 2022 2023 2024 2025 2026; do
-        if [[ "$model/$dataset/$seed" == MMFI/kuairand/2022 ]]; then
-          run_seed "$model" "$dataset" "$seed" --allocator-mib 2048 --reserve-mib 3072 || return
-        else
-          run_seed "$model" "$dataset" "$seed" || return
-        fi
-      done
-    done
-  done
+  # model dataset GPU-index allocator-MiB reserve-MiB seeds
+  run_profile MPT-Rec movielens 1  256 1280 2022 2023 2025 || return
+  run_profile MPT-Rec movielens 0  256 1280 2024 2026      || return
+  run_profile MPT-Rec kuairand  0  512 1536 2022 2023 2024 2025 2026 || return
+  run_profile MMFI    movielens 0  512 1536 2022 2023      || return
+  run_profile MMFI    movielens 1  256 1280 2024 2025 2026 || return
+  run_profile MMFI    kuairand  0 2304 3328 2022           || return
+  run_profile MMFI    kuairand  0 2048 3072 2023           || return
+  run_profile MMFI    kuairand  1 2304 3328 2024 2025      || return
+  run_profile MMFI    kuairand  0 1664 2688 2026           || return
+  run_profile MGOE    movielens 0  512 1536 2022 2023 2026 || return
+  run_profile MGOE    movielens 0  384 1408 2024 2025      || return
+  run_profile MGOE    kuairand  0 1024 2048 2022 2023 2024 2025 2026
 }
 run_matrix
 ```
 
-逐卡准入要求本会话当前完整进程驻留低于 6,963.2 MiB，主机 RAM 低于 90%，并核对现有驻留加未分配预留和新预留合计不超过 8192 MiB，同时能放入 CUDA 实测可用容量。其他会话的显存计入整卡物理空间。功耗及进程数作为遥测。`run` 返回 75 时重新采样，再单独调用 `run_seed` 运行待完成的条目。OOM 或资源终止后保留原尝试，核对完整进程驻留，使用同配置和适用显存档位重试。 [资源样本](resources/samples.jsonl) · [启动与恢复细节](LAUNCH_IMPLEMENTATION.md)
+原运行在同一 staging 根前台监督并发。并行复现时，共用 `STAGE`，在各前台单独调用 `run_seed`，并按卡独立准入。准入要求本会话当前完整进程驻留低于每卡 8 GiB 硬上限的 85%（6,963.2 MiB）、主机 RAM 低于 90%。现有驻留、未分配预留和新预留的合计须在 8192 MiB 内，且整卡须有足够的 CUDA 实测可用空间。其他会话的显存只计入物理空间，功耗和进程数只用于遥测。`run` 返回 75 时重新采样，再单独调用 `run_seed` 运行待完成的条目。OOM 或资源终止后保留原尝试，核对完整进程驻留，使用同配置和适用显存档位重试。 [资源样本](resources/samples.jsonl) · [启动与恢复细节](LAUNCH_IMPLEMENTATION.md)
 
 ## 原始记录、恢复与验收
 
 | 路径 | 核对内容 |
 | --- | --- |
-| `$STAGE/console/`、`$STAGE/resources/{launches,samples}.jsonl` | 标准输出、命令、解释器、GPU UUID、allocator、整进程预留、PID、资源及退出状态 |
+| [console/](console/)、[resources/launches.jsonl](resources/launches.jsonl)、[resources/samples.jsonl](resources/samples.jsonl) | 标准输出、命令、解释器、GPU UUID、allocator、整进程预留、PID、资源及退出状态 |
 | `$STAGE/raw/<model>/<dataset>/CONFIGURATION_FROZEN.json` | 基于排序候选、真实 2022 状态及五个 seed 条目冻结的组身份 |
 | `seed_<seed>_attempts/run_*/{events.jsonl,POPULATION.json,SOURCE.json,RECHECK_SOURCE.json,CANDIDATE_SEARCH.json}` | 尝试事件、数据、源码与候选身份。后四个 seed 引用同组 2022 的搜索 |
 | `seed_<seed>_attempts/run_*/candidates/<id>/{events.jsonl,TRAJECTORY.json}` | 每轮六格、有效配置、更新步数、预算和成本。MGOE seed 2022 同目录另有 `VALIDATION_DIAGNOSTICS.json` |
@@ -160,3 +180,16 @@ run_matrix
 恢复使用同一 staging 根，按失败或待运行 seed 单独调用。seed 2022 若在组冻结后、Test 授权前退出，先确认失败进程已结束、整组无任何 Test 授权或正式结果、无后续 seed 在运行，再把 `CONFIGURATION_FROZEN.json` 移到该次失败目录，命名为 `CONFIGURATION_FROZEN.orphaned.json`，随后重新运行 seed 2022。选中状态只在内存中保留。已授权的尝试应核验原凭证和端点状态，授权后未留下可核验端点时登记技术阻塞。
 
 验收时先从逐轮 `TRAJECTORY.json` 重算各轨迹的最早最大点，结合配置顺序核对候选胜者和 2022 晋升。再核对每个 `SELECTION_FROZEN.json` 的矩阵条目、状态摘要、人口与图身份。将选点文件和组冻结文件的 SHA-256 对照 `TEST_AUTHORIZED.json`，再将授权文件的 SHA-256 对照最终 JSON 的 `test.test_receipt_sha256`。确认五个端点各有唯一授权。归档中的尝试目录可用原绝对路径的 `seed_<seed>_attempts/run_*` 后缀定位。最后核对历史选点的分割、人口与路由，逐 seed 重算配对 Validation 门。Test 六格指标和成本按已授权端点汇总。 [历史原始记录](../raw/) · [复查实现与凭证](../../../experiments/published_models_20261215/recheck/CODER_IMPLEMENTATION_REPORT.md)
+
+## 从归档重建标量表
+
+在保留历史对象的 Git 工作树根目录使用上文的解释器 `$P`。导出器从 `f2ead52673d5932380d4936764f235858b08fc3d` 读取历史人口、模型配置、已冻结凭证及 Test 表，并读取 EXP068 端点的 Git blob `a3d7aa3e2035f0b7ff55406e260fc59c880ba254`。当前工作树的源码和配置须匹配复查凭证。发布目录或已完整的 staging 根须包含 30 个正式端点对应的 `raw/`、启动与资源账本，以及用于匹配缺少退出回执的中断尝试的 `console/` 日志。命令使用已归档的标量和凭证，无需 GPU、原始 CSV 或模型权重。 [正式导出器](export.py) · [中断导出器](interrupted.py) · [控制台归档](console/)
+
+```bash
+REPORT="$PWD/research_report/published_models_20261215/recheck"
+# 也可将 REPORT 设为已完成的 staging 根目录。
+"$P" -B -m research_report.published_models_20261215.recheck.export --stage "$REPORT" &&
+  "$P" -B -m research_report.published_models_20261215.recheck.interrupted --stage "$REPORT"
+```
+
+导出会覆盖 `$REPORT/final/` 和 `$REPORT/tables/` 下对应的 CSV。前者汇总获授权的 Test AUC、LogLoss 和配对结果，`test_recommendation.csv` 按 Validation 决策标记推荐来源。后者含获选状态的 Validation 配对、决策、候选拟合和正式运行的成本，以及训练预算诊断。中断导出仅将 Test 授权前的尝试进度与成本写入 `tables/interrupted_attempts.csv`。MMFI 单步诊断在独立目录归档，排除在正式配对和成本汇总之外。 [Test 表](final/) · [Validation 与成本表](tables/) · [MMFI 单步诊断](mmfi_repeat/README.md)

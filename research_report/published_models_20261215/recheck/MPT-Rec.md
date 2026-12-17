@@ -26,7 +26,7 @@
 | MovieLens | +.15336 / +.07315 / +.07351 | +.09935 / +.10066 |
 | KuaiRand | +.06901 / +.03378 / +.01893 | +.03514 / +.04601 |
 
-MovieLens 的 30/30、KuaiRand 的 29/30 个种子×格 AUC 上升，两组最大域 d1 也受益。KuaiRand 的 d0/d1/d2 分别有 2,613/246,284/1,870 个 Test 样本，最小域排序增益最小，域规模难以单独解释变化。STEM 的 d0 排序 AUC 最低，d2 的 LogLoss 最高，两种困难度由各自指标刻画。**MEDIUM** · KuaiRand 的 d2 LogLoss 上升 .01831，抵消 d0/d1 的下降，整体四个种子变差，配对区间跨零。 [参照六格](../final/test_seed_metrics.csv) · [复查六格](raw/MPT-Rec/)
+MovieLens 的 30/30、KuaiRand 的 29/30 个种子×格 AUC 上升。两个数据集的 Test 最大域均为 d1，Train 最大域分别为 MovieLens 的 d2 和 KuaiRand 的 d1，这些域的 Test AUC 均上升。KuaiRand 的 d0/d1/d2 分别有 2,613/246,284/1,870 个 Test 样本，最小域排序增益最小，域规模难以单独解释变化。STEM 的 d0 排序 AUC 最低，d2 的 LogLoss 最高，两种困难度由各自指标刻画。**MEDIUM** · KuaiRand 的 d2 LogLoss 上升 .01831，抵消 d0/d1 的下降，整体四个种子变差，配对区间跨零。 [参照六格](../final/test_seed_metrics.csv) · [复查六格](raw/MPT-Rec/)
 
 ## Validation 预算对照与选型
 
