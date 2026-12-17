@@ -23,7 +23,7 @@
 
 ## 4. Corrections made
 
-The launcher coder revised cap enforcement. The reviewer performed independent source inspection and CPU checks and wrote this report.
+The launcher coder revised cap enforcement. The final combined suite passed 20 tests in the versioned interpreter with CUDA hidden. A separate CPU process check confirmed that a paused preauthorization worker is stopped and a worker with a mock authorization resumes. The reused PyTorch backend emitted one TF32 deprecation warning.
 
 ## 5. Remaining risks
 
