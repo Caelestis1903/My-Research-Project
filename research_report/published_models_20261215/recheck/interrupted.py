@@ -368,7 +368,7 @@ def main(argv=None):
     with TemporaryDirectory(dir=target.parent) as temporary:
         pending = Path(temporary) / target.name
         with pending.open("w", newline="") as out:
-            writer = csv.DictWriter(out, fieldnames=FIELDS)
+            writer = csv.DictWriter(out, fieldnames=FIELDS, lineterminator="\n")
             writer.writeheader()
             writer.writerows(rows)
         pending.replace(target)
