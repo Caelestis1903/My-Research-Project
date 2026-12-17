@@ -78,6 +78,8 @@ AI 先用本索引的实验编号、干预对象、匹配对照和主终点检�
 
 [EXP088](02_AI_EXPERIMENT_DETAILS/EXP088.md) 在 MovieLens-1M 与 KuaiRand-Pure 完成七个公开模型适配，五 seed 共 70 条 CUDA 正式轨迹和选中 Test 读出，其中 34 条由原 CPU 轨迹从头重训替换，36 条沿用原 CUDA 结果。MovieLens 七个新模型的 Macro AUC 相对 M3oE online（0.775190）均为 0/5 胜。KuaiRand MGOE 的 Macro AUC 为 0.684688，对 HyperGate 的配对均差 +0.002575（4/5，**MEDIUM**），低于 +0.003 门槛，d0t1 和 d2t1 低于保护线。点击 AUC 五次上升，长观看 AUC 和 Macro LogLoss 五次变差。14 组新基线中，0 组达到联合门槛。KuaiRand HiNet 的 Macro LogLoss 最低，为 0.427409，对 HyperGate 的均差 −0.013180（5/5）。[结果](03_EXPERIMENT_RESULTS/EXP088.md) · [最终报告](../research_report/published_models_20261215/FINAL_REPORT.md) · [复现说明](../research_report/published_models_20261215/REPRODUCTION.md)
 
+**2026-12-17 三模型复查。** MPT-Rec、MGOE、MMFI 在两数据集完成 30/30 条 CUDA 正式轨迹（seeds 2022–2026），另有 12 次落选拟合。按配对 Validation Macro AUC 均差 > 0 且至少 4/5 胜的规则，推荐替换 MPT-Rec 两组及 MGOE 的 KuaiRand-Pure 组。MPT-Rec 两组 Test Macro AUC 分别提高 0.100004 和 0.040574（**STRONG**）。六个复查组均未通过原 EXP088 的联合 Test 门槛。 [复查详情](02_AI_EXPERIMENT_DETAILS/EXP088.md#2026-12-17-三模型复查) · [六组 Test 与推荐版本](03_EXPERIMENT_RESULTS/EXP088.md#2026-12-17-三模型复查) · [复查报告](../research_report/published_models_20261215/recheck/README.md)
+
 ### 续录 · EXP089
 
 [EXP089](02_AI_EXPERIMENT_DETAILS/EXP089.md) 在 KuaiRand-Pure 自然 Validation 完成 2022–2026 五种子、10 条轨迹的 HA-VAT / 双 EMA 验证。fixed1 Fast Macro AUC 为 0.702581，对 A2 Online +0.006980，但 d2t0 破逐格保护；ResLive 为 0.698569，对 A2 Online +0.002969，未过总门槛且 d0t1 破保护。两臂均未晋级，Test 访问 0。[结果](03_EXPERIMENT_RESULTS/EXP089.md) · [报告](../research_report/m3oe_havat_r5_20261215/REPORT.md)

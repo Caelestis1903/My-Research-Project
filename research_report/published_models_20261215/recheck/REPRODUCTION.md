@@ -183,9 +183,17 @@ run_matrix
 
 ## 从归档重建标量表
 
-在保留历史对象的 Git 工作树根目录使用上文的解释器 `$P`。导出器从 `f2ead52673d5932380d4936764f235858b08fc3d` 读取历史人口、模型配置、已冻结凭证及 Test 表，并读取 EXP068 端点的 Git blob `a3d7aa3e2035f0b7ff55406e260fc59c880ba254`。当前工作树的源码和配置须匹配复查凭证。发布目录或已完整的 staging 根须包含 30 个正式端点对应的 `raw/`、启动与资源账本，以及用于匹配缺少退出回执的中断尝试的 `console/` 日志。命令使用已归档的标量和凭证，无需 GPU、原始 CSV 或模型权重。 [正式导出器](export.py) · [中断导出器](interrupted.py) · [控制台归档](console/)
+在 `26-12-15` 分支的非浅克隆工作树根目录运行，沿用上文的解释器 `$P`。导出器从该分支历史中的 `f2ead52673d5932380d4936764f235858b08fc3d` 读取 EXP088 的历史人口、模型配置、已冻结凭证及 Test 表。EXP068 端点来自提交 `c8675ae2923c15b6965884b140b5b646690cd95e` 的 `research_reports/2026-11-03_overnight_AB/ENDPOINTS.csv`。只克隆 `26-12-15` 时，若本地缺少该 CSV 的固定 blob，命令会获取历史分支并再次校验。 [EXP088 复现说明](../REPRODUCTION.md)
+
+当前工作树的源码和配置须匹配复查凭证。发布目录或已完整的 staging 根须包含 30 个正式端点对应的 `raw/`、启动与资源账本，以及用于匹配缺少退出回执的中断尝试的 `console/` 日志。命令使用已归档的标量和凭证，无需 GPU、原始 CSV 或模型权重。 [正式导出器](export.py) · [中断导出器](interrupted.py) · [控制台归档](console/)
 
 ```bash
+EXP068_BLOB=a3d7aa3e2035f0b7ff55406e260fc59c880ba254
+if ! git cat-file -e "${EXP068_BLOB}^{blob}"; then
+  git fetch origin refs/heads/research/26-11-04-gaussian-domain-coverage || exit 1
+fi
+git cat-file -e "${EXP068_BLOB}^{blob}" || exit 1
+
 REPORT="$PWD/research_report/published_models_20261215/recheck"
 # 也可将 REPORT 设为已完成的 staging 根目录。
 "$P" -B -m research_report.published_models_20261215.recheck.export --stage "$REPORT" &&

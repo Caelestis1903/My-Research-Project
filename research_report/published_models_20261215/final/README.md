@@ -1,5 +1,7 @@
 # 最终选点 Test 性能
 
+**2026-12-17 三模型复查。** MPT-Rec 两组及 MGOE 的 KuaiRand-Pure 组推荐采用复查版。 [复查 Test 表](../recheck/final/README.md) · [推荐版本表](../recheck/final/test_recommendation.csv)
+
 - [性能主表](test_performance.csv)
 - [逐 seed 指标与凭证](test_seed_metrics.csv)
 - [逐 seed 配对差值](test_paired_seed.csv)

@@ -1,5 +1,7 @@
 # EXP088 公开推荐模型复现
 
+**2026-12-17 三模型复查。** MPT-Rec 两组及 MGOE 的 KuaiRand-Pure 组推荐采用复查版。 [复查报告与冻结 Test](recheck/README.md) · [推荐版本表](recheck/final/test_recommendation.csv)
+
 EXP088 在 MovieLens-1M 和 KuaiRand-Pure 上完成七个公开模型、五个 seed 的正式比较。70 个 EXP088 端点均来自 CUDA 训练。原来在 CPU 上训练的 34 条轨迹已从头重训并全部替换，七组双学习率搜索合计产生 41 条新 fit。35 条历史 CUDA 轨迹及通过原冻结核验的 MGOE KuaiRand 2026 端点继续沿用。EXP068 的 110 个历史选中读出按原版本沿用。 [完整研究报告](FINAL_REPORT.md) · [CUDA 设计](GPU_REPLAY_DESIGN.md) · [发布凭证](raw/resources/gpu_replay_publication.json) · [历史混合版](https://github.com/Caelestis1903/My-Research-Project/tree/ab874036811669f5aac74d7270394a726f735d23/research_report/published_models_20261215)
 
 ## 正式 Test 结果

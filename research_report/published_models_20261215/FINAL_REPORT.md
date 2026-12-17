@@ -1,5 +1,7 @@
 # EXP088 · 七个公开推荐模型在统一三域双任务协议下的比较
 
+**2026-12-17 三模型复查。** MPT-Rec 两组及 MGOE 的 KuaiRand-Pure 组推荐采用复查版。 [复查报告与冻结 Test](recheck/README.md) · [推荐版本表](recheck/final/test_recommendation.csv)
+
 七个公开推荐模型在两个数据集和五个 seed 上完成了 70 条 CUDA 正式训练轨迹。MovieLens-1M 上，七个新基线的 Macro AUC 在五个配对 seed 上均低于 EXP068 的 M3oE。KuaiRand-Pure 上，MGOE 的 Macro AUC 最高，为 0.684688 ± 0.002053，较 HyperGate 高 0.002575。点击 AUC 提高，长观看 AUC 及整体 LogLoss 变差。HiNet 取得 KuaiRand 最低的 Macro LogLoss，为 0.427409，五个 seed 均优于 HyperGate。 [选中 Test 主表](final/test_performance.csv) · [配对汇总](final/test_paired_summary.csv)
 
 ## 实验与适配

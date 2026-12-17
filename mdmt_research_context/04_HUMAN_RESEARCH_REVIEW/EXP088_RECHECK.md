@@ -1,0 +1,9 @@
+# EXP088 三模型复查审阅补记
+
+2026-12-17 复查完成六组共 30/30 条 CUDA 正式轨迹（seeds 2022–2026），另有 12 次落选拟合。按配对 Validation Macro AUC 均差 > 0 且至少 4/5 胜的规则，推荐替换 MPT-Rec 两组及 MGOE 的 KuaiRand-Pure 组。MGOE 的 MovieLens-1M 组及 MMFI 两组沿用 `20261215` 原版。各组 Test 均在状态冻结后读出。 [复查报告](../../research_report/published_models_20261215/recheck/README.md) · [Validation 决策](../../research_report/published_models_20261215/recheck/tables/validation_decision.csv) · [六组 Test 与推荐版本](../03_EXPERIMENT_RESULTS/EXP088.md#2026-12-17-三模型复查)
+
+- **STRONG**　MPT-Rec 原预算在第 10 轮截断了仍可改善的训练轨迹。同配置延长的 2022 轨迹在第 43 和 46 轮达到更高的 Validation 峰值。两组推荐配置的 Test Macro AUC 分别提高 0.100004 和 0.040574，去除选型种子 2022 后各有 4/4 改善。两组对 STEM 仍各有 5/5 落后。KuaiRand-Pure 的 Macro LogLoss 平均增加 0.002675，四个种子变差（**MEDIUM**）。 [MPT-Rec 预算、六格与配对结果](../../research_report/published_models_20261215/recheck/MPT-Rec.md)
+- **MEDIUM**　MGOE 恢复邻居聚合尺度后，KuaiRand-Pure 对原版的 Test Macro AUC 提高 0.003437（4/5，95% 区间跨零），MovieLens-1M 五个种子的 Macro AUC 均降低（**STRONG**）。六个复查组均未通过原 EXP088 的联合 Test 门槛。MGOE 的 KuaiRand-Pure 组对 HyperGate online 的 Macro AUC 高 0.006012，点击升 0.017909，长观看降 0.005885。`d2t1` 低 0.035747，跌破 −0.001 保护线，Macro LogLoss 高 0.021117。 [MGOE 尺度复查](../../research_report/published_models_20261215/recheck/MGOE.md) · [Test 参照配对](../../research_report/published_models_20261215/recheck/final/test_paired_summary.csv)
+- **WEAK**　MMFI 的 KuaiRand-Pure 复查版平均 Test AUC 与 LogLoss 均改善，Validation 为 3/5 胜，低于替换门槛。MovieLens-1M 的复查版两项 Test 均值均变差。CUDA 严格确定性模式在三批 Train 单步重放中恢复同模式副本逐字节一致（**STRONG**，限受测批次）。完整轨迹的复现及其对 AUC 的影响仍待检验。 [MMFI 复查与重放证据](../../research_report/published_models_20261215/recheck/MMFI.md)
+
+域规模解释的证据为 **WEAK**。KuaiRand-Pure 的 MGOE 复查版在两个低支持域的 AUC 变动方向相反，最大域也改善。六组缺乏反复出现的小域改善与大域退化模式。原 Test 在复查前已有读出，本轮复用同一批留出样本。配对区间衡量固定划分上的训练种子波动。要区分 MPT-Rec 的训练步数与 LR、batch 效应，可在固定人口上交叉配对 LR 和 batch，比较近似相同更新步数的 Validation 六格 AUC 与 LogLoss。 [域、任务与可证伪对照](../../research_report/published_models_20261215/recheck/README.md#域任务与证伪)
