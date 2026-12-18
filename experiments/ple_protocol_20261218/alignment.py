@@ -1,5 +1,6 @@
 """Source event reconstruction and role-limited label reads for EXP093."""
 
+from decimal import Decimal, InvalidOperation
 from pathlib import Path
 
 import numpy as np
@@ -186,9 +187,72 @@ def disambiguate_x(groups, p3_x, author_x, permutation, allowed):
                     "Repeated event key has ambiguous model input values")
 
 
+def _read_selected_play_time(path, source_rows, expected_keys):
+    """Read the auxiliary identity field from explicitly permitted source rows."""
+    rows, inverse = np.unique(source_rows, return_inverse=True)
+    require(len(rows) > 0 and np.all(rows >= 0), "Invalid auxiliary source rows")
+    permitted = np.zeros(rows[-1] + 1, dtype=bool)
+    permitted[rows] = True
+
+    def skip(line):
+        return line > 0 and (line > len(permitted) or not permitted[line - 1])
+
+    selected = pd.read_csv(path, usecols=KEYS + ["play_time_ms"], skiprows=skip,
+                           dtype={"play_time_ms": str}, keep_default_na=False)
+    require(len(selected) == len(rows), "Requested auxiliary row outside CSV")
+    require(np.array_equal(selected[KEYS].to_numpy()[inverse], expected_keys[KEYS].to_numpy()),
+            "Auxiliary source event keys disagree with selected row identities")
+    values = []
+    for token in selected["play_time_ms"]:
+        try:
+            value = Decimal(token)
+        except InvalidOperation:
+            value = None
+        values.append(value if value is not None and value.is_finite() and value >= 0 else None)
+    return np.asarray(values, dtype=object)[inverse]
+
+
+def disambiguate_play_time(groups, p3_x, author_x, permutation, allowed,
+                           sidecar, source_dir, author_path, author_keys, author_source_rows):
+    """Resolve wholly eligible repeated keys by equal, unique play_time_ms values."""
+    candidates = [(p_rows, a_rows) for p_rows, a_rows in groups
+                  if allowed[a_rows].all()
+                  and _distinct_x_mapping(p3_x, author_x, p_rows, a_rows) is None]
+    if not candidates:
+        return {}
+    p_positions = np.concatenate([p_rows for p_rows, _ in candidates])
+    a_positions = np.concatenate([a_rows for _, a_rows in candidates])
+    p_selected = sidecar.iloc[p_positions]
+    p_values = np.full(len(p_positions), None, dtype=object)
+    for file_index, name in enumerate(LOG_FILES):
+        positions = np.flatnonzero(p_selected["log_file"].to_numpy() == file_index)
+        if len(positions):
+            selected = p_selected.iloc[positions]
+            p_values[positions] = _read_selected_play_time(
+                Path(source_dir) / name, selected["log_row"].to_numpy(np.int64), selected)
+    a_values = _read_selected_play_time(author_path, author_source_rows[a_positions],
+                                        author_keys.iloc[a_positions])
+    mappings = {}
+    offset = 0
+    for p_rows, a_rows in candidates:
+        end = offset + len(p_rows)
+        left, right = p_values[offset:end], a_values[offset:end]
+        offset = end
+        if None in left or None in right:
+            continue
+        # Only a complete, distinct multiset establishes individual identities.
+        if len(set(left)) != len(p_rows) or set(left) != set(right):
+            continue
+        lookup = dict(zip(left, p_rows))
+        mapping = np.array([lookup[value] for value in right], dtype=np.int64)
+        permutation[a_rows] = mapping
+        mappings[tuple(a_rows)] = mapping
+    return mappings
+
+
 def verify_duplicate_groups(groups, p3_x, author_x, permutation, allowed_positions,
-                            p3_labels, author_labels):
-    """Validate repeated occurrences using identifiable X, or complete X/y equivalence.
+                            p3_labels, author_labels, *, play_mappings=None):
+    """Validate repeated occurrences by X, auxiliary identity, or complete X/y equivalence.
 
     Label arrays are indexed in their respective population and contain NaN outside
     each lawful Train/Validation role. Repeats wholly in Test retain occurrence
@@ -199,8 +263,14 @@ def verify_duplicate_groups(groups, p3_x, author_x, permutation, allowed_positio
     tally = {"duplicate_keys": len(groups), "duplicate_rows": 0,
              "x_disambiguated_keys": 0, "xy_equivalent_keys": 0,
              "test_only_occurrence_keys": 0}
+    if play_mappings is not None:
+        tally.update(play_time_ms_method="equal unique values in repeated event-key multiset",
+                     play_time_ms_checked_keys=0, play_time_ms_checked_rows=0,
+                     play_time_ms_disambiguated_keys=0, play_time_ms_disambiguated_rows=0)
     for p_rows, a_rows in groups:
         tally["duplicate_rows"] += len(p_rows)
+        require(np.array_equal(np.sort(permutation[a_rows]), np.sort(p_rows)),
+                "Duplicate mapping leaves its original event-key group")
         # Distinct raw input tuples can identify a repeated occurrence.
         mapping = _distinct_x_mapping(p3_x, author_x, p_rows, a_rows)
         if mapping is not None:
@@ -220,6 +290,16 @@ def verify_duplicate_groups(groups, p3_x, author_x, permutation, allowed_positio
         p_y, a_y = p3_labels[p_rows], author_labels[a_rows]
         require(np.isin(p_y, (0, 1)).all() and np.isin(a_y, (0, 1)).all(),
                 "Repeated event equivalence requires permitted labels")
+        if play_mappings is not None:
+            tally["play_time_ms_checked_keys"] += 1
+            tally["play_time_ms_checked_rows"] += len(p_rows)
+            play_mapping = play_mappings.get(tuple(a_rows))
+            if play_mapping is not None:
+                require(np.array_equal(permutation[a_rows], play_mapping),
+                        "Duplicate play_time_ms mapping changed after label selection")
+                tally["play_time_ms_disambiguated_keys"] += 1
+                tally["play_time_ms_disambiguated_rows"] += len(p_rows)
+                continue
         require(np.all(p_y == p_y[0]) and np.all(a_y == a_y[0]),
                 "Repeated event key has ambiguous labels")
         tally["xy_equivalent_keys"] += 1

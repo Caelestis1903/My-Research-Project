@@ -18,7 +18,8 @@ from ..published_models_20261215.data import (
 )
 from ..mdmt_history_information_20261103.vendor.v3.vendor.ema02.data import sha_file
 from .alignment import (
-    KEYS, KR_X, HISTORY_COMMIT, compare_sources, disambiguate_x, occurrence_permutation,
+    KEYS, KR_X, HISTORY_COMMIT, compare_sources, disambiguate_play_time, disambiguate_x,
+    occurrence_permutation,
     read_selected_labels, reconstruct_p3, require, verify_duplicate_groups,
     verify_p3_labels,
 )
@@ -494,6 +495,9 @@ def _prepare_kr(cache_dir, p3_path, author_path):
             # Identify distinct X before any E_order label reads; this is
             # important if a repeated-key group crosses a role boundary.
             disambiguate_x(duplicates, p3_x, a_x, permutation, allowed)
+            play_mappings = disambiguate_play_time(
+                duplicates, p3_x, a_x, permutation, allowed,
+                sidecar, source_dir, author_path, a_keys, a_rows)
             require(np.array_equal(p3_domain[permutation], a_x["domain_indicator"].to_numpy()),
                     "P3/author physical domains disagree after event mapping")
             candidate_rows = permutation[allowed]
@@ -509,7 +513,8 @@ def _prepare_kr(cache_dir, p3_path, author_path):
                 raise
             alignment["allowed_e_order_extra_label_verification"] = receipt
             duplicate_receipt = verify_duplicate_groups(
-                duplicates, p3_x, a_x, permutation, allowed, p3_y, a_labels)
+                duplicates, p3_x, a_x, permutation, allowed, p3_y, a_labels,
+                play_mappings=play_mappings)
             alignment["duplicate_mapping"] = duplicate_receipt
             alignment["raw_field_comparison"] = compare_sources(
                 p3_x, a_x, permutation,

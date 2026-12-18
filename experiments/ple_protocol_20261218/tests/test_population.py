@@ -175,6 +175,118 @@ def test_distinct_duplicate_x_resolves_before_allowed_label_selection():
     assert receipt["verified_matched_rows"] == 2
 
 
+@pytest.mark.parametrize("p_pair,a_pair,resolved", [
+    ([101, 202], ["202.0", "101.00"], True),
+    ([101, 202], [202, 303], False),
+    ([101, 101], [101, 101], False),
+    ([101, 202], [202, "invalid"], False),
+])
+def test_duplicate_play_time_identity_is_role_limited_and_label_independent(
+        tmp_path, monkeypatch, p_pair, a_pair, resolved):
+    rows = np.arange(20, dtype=np.int64)
+    keys = pd.DataFrame({"user_id": rows, "video_id": rows, "time_ms": rows, "tab": 0})
+    keys.iloc[16], keys.iloc[3], keys.iloc[19] = keys.iloc[0], keys.iloc[2], keys.iloc[18]
+    order = rows.copy()
+    order[[0, 16]] = order[[16, 0]]
+    a_keys = keys.iloc[order].reset_index(drop=True)
+    px = pd.DataFrame({"x": keys["user_id"]})
+    ax = px.iloc[order].reset_index(drop=True)
+    permutation, groups = occurrence_permutation(keys, a_keys)
+    np.testing.assert_array_equal(permutation, rows)
+    split = pop.split_positions(np.zeros(len(rows), dtype=np.int64))
+    allowed = np.isin(rows, pop._eligible_positions(split))
+
+    p_play = np.full(len(rows), "unused", dtype=object)
+    p_play[[0, 16]], p_play[[2, 3]], p_play[18:] = p_pair, [5, 5], "sealed"
+    a_play = p_play[order].copy()
+    a_play[[0, 16]] = a_pair
+    py = np.tile(np.array([[0, 1]], dtype=object), (len(rows), 1))
+    py[0], py[18:] = [1, 0], "sealed"
+    ay = py[order].copy()
+    ay[0] = [1, 1]  # An actual target disagreement survives play-time alignment.
+    labels = ["is_click", "long_view"]
+
+    # Original source row numbers differ from canonical and author positions.
+    sidecar = keys.copy()
+    expected_reads = {}
+    raw = keys.assign(play_time_ms=p_play, is_click=py[:, 0], long_view=py[:, 1])
+    for i, name in enumerate(alignment.LOG_FILES):
+        positions = rows[rows % len(alignment.LOG_FILES) == i][::-1]
+        raw.iloc[positions].to_csv(tmp_path / name, index=False)
+        sidecar.loc[positions, "log_file"] = i
+        sidecar.loc[positions, "log_row"] = np.arange(len(positions))
+        expected_reads[name] = np.flatnonzero(np.isin(positions, [0, 2, 3, 16])).tolist()
+    a_source_rows = rows * 2 + 1
+    author = tmp_path / "author.csv"
+    a_raw = a_keys.assign(play_time_ms=a_play, is_click=ay[:, 0], long_view=ay[:, 1])
+    a_raw.index = a_source_rows
+    a_raw.reindex(np.arange(len(rows) * 2), fill_value="excluded").to_csv(author, index=False)
+    expected_reads[author.name] = a_source_rows[[0, 2, 3, 16]].tolist()
+    p3_source = tmp_path / "p3.csv"
+    pd.DataFrame(py, columns=labels).to_csv(p3_source, index=False)
+
+    # Inspect the actual parser selection. Only wholly eligible duplicate rows
+    # and identity/auxiliary columns may reach this CSV reader.
+    actual_read_csv = pd.read_csv
+    aux_reads = {}
+
+    def checked_read_csv(path, **kwargs):
+        if "play_time_ms" in kwargs.get("usecols", []):
+            assert set(kwargs["usecols"]) == set(alignment.KEYS + ["play_time_ms"])
+            skip = kwargs["skiprows"]
+            assert not skip(0)
+            selected = [r for r in range(len(rows) * 2) if not skip(r + 1)]
+            aux_reads[path.name] = selected
+            assert selected == expected_reads[path.name]
+        return actual_read_csv(path, **kwargs)
+
+    monkeypatch.setattr(alignment.pd, "read_csv", checked_read_csv)
+    disambiguate_x(groups, px, ax, permutation, allowed)
+    mappings = alignment.disambiguate_play_time(
+        groups, px, ax, permutation, allowed, sidecar, tmp_path, author, a_keys, a_source_rows)
+    assert aux_reads == {name: selected for name, selected in expected_reads.items() if selected}
+    np.testing.assert_array_equal(permutation, order if resolved else rows)
+
+    p_y = pop._role_labels(p3_source, pop.KR, permutation, split)
+    a_y = pop._role_labels(author, pop.KR, a_source_rows, split)
+    assert np.isnan(p_y[~allowed]).all() and np.isnan(a_y[~allowed]).all()
+    # The verifier receives P3 labels in canonical row order.
+    p_y = p_y[np.argsort(permutation)]
+    if not resolved:
+        assert not mappings
+        with pytest.raises(ValueError, match="ambiguous labels"):
+            verify_duplicate_groups(groups, px, ax, permutation, allowed, p_y, a_y,
+                                    play_mappings=mappings)
+        return
+
+    receipt = verify_duplicate_groups(groups, px, ax, permutation, allowed, p_y, a_y,
+                                      play_mappings=mappings)
+    assert receipt["play_time_ms_checked_keys"] == 2
+    assert receipt["play_time_ms_checked_rows"] == 4
+    assert receipt["play_time_ms_disambiguated_keys"] == 1
+    assert receipt["play_time_ms_disambiguated_rows"] == 2
+    assert receipt["xy_equivalent_keys"] == 1
+    assert receipt["test_only_occurrence_keys"] == 1
+    assert receipt["ambiguous_test_canonical_rows"] == [18, 19]
+    assert receipt["verified_matched_rows"] == 18
+    assert receipt["permutation_hash"] == pop.audited_data.row_ids_hash(order)
+    assert permutation[split[0]["train"]][0] == 16
+    assert permutation[split[0]["validation"]][0] == 0
+    comparison = compare_sources(px, ax, permutation, excluded_canonical_rows=[18, 19])
+    assert comparison["x"]["different_rows"] == 0
+    for role, expected in (("train", [1, 0]), ("validation", [0, 0])):
+        pos = split[0][role]
+        np.testing.assert_array_equal(p_y[permutation[pos]], np.asarray(py[order[pos]], dtype=float))
+        np.testing.assert_array_equal(a_y[pos], np.asarray(ay[pos], dtype=float))
+        assert (p_y[permutation[pos]] != a_y[pos]).sum(axis=0).tolist() == expected
+
+    changed = permutation.copy()
+    changed[[0, 16]] = changed[[16, 0]]
+    with pytest.raises(ValueError, match="mapping changed after label selection"):
+        verify_duplicate_groups(groups, px, ax, changed, allowed, p_y, a_y,
+                                play_mappings=mappings)
+
+
 def test_raw_category_bijection_and_label_specific_common_support():
     px = pd.DataFrame({"x": ["a", "b", None, "a"]})
     ax = pd.DataFrame({"x": [11, 10, 12, 10]})
