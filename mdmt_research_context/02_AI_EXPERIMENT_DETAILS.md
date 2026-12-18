@@ -191,3 +191,6 @@
 
 [EXP091.md](02_AI_EXPERIMENT_DETAILS/EXP091.md) · [人类审阅补记](04_HUMAN_RESEARCH_REVIEW/EXP091.md)
 
+## EXP092
+
+[EXP092.md](02_AI_EXPERIMENT_DETAILS/EXP092.md) · [PLE-MTL 训练协议复核报告](../research_report/ple_recheck_20261218/REPORT.md)

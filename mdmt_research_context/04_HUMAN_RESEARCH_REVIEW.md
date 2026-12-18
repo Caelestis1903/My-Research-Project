@@ -1,3 +1,13 @@
+## EXP092 · PLE-MTL 训练协议复核
+
+**与 M3oE 表 2 的四项偏差均未达到 ±1.5% 目标。** 五种子按 Validation Macro AUC 选点。采用论文公开学习率时，两个数据集都选中 batch 2048 的 R1。MovieLens Test AUC / LogLoss 为 0.766549 / 0.502962（+1.96% / −10.96%），KuaiRand 为 0.664346 / 0.445545（+5.89% / −17.57%）。相比 EXP091，只有 KuaiRand 的 AUC 偏差缩小。
+
+MovieLens 五个种子均提高 AUC 并降低 LogLoss，但两项都进一步偏离论文。增大 batch 到 40960 后，10 对 Validation AUC 全部下降。按六候选统一比较，本地选 MovieLens R1 和 KuaiRand 原 C4，保留 EXP091 历史结果。
+
+KuaiRand 的 tab 0 长观看 AUC 比论文高 18.25%。两种本地行序使该域验证样本的八字段视频特征组合在训练集中的覆盖率分别为 13.88% 和 99.41%。作者使用的行序和 PLE 选点尚未确认。下一步优先核对作者分区样本键和计分脚本。本轮按预定规则结束。
+
+[研究报告](../research_report/ple_recheck_20261218/REPORT.md) · [偏差表](../research_report/ple_recheck_20261218/analysis/overall_gaps.csv)
+
 # 多域多任务推荐实验回顾
 
 MovieLens 和 KuaiRand 各有三个域、两个任务。Macro AUC 等权平均六个域任务对的 AUC，衡量整体排序。逐格 AUC 显示哪些域任务对受益或受损，LogLoss 衡量预测概率的损失，越低越好。

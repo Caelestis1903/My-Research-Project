@@ -172,3 +172,6 @@
 
 [EXP091.md](03_EXPERIMENT_RESULTS/EXP091.md) · [人类审阅补记](04_HUMAN_RESEARCH_REVIEW/EXP091.md)
 
+## EXP092 · PLE-MTL 学习率、批量和论文相对偏差
+
+[EXP092.md](03_EXPERIMENT_RESULTS/EXP092.md) · [五种子配对](../research_report/ple_recheck_20261218/analysis/paired_changes.csv)

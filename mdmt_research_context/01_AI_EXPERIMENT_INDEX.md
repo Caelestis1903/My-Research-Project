@@ -85,3 +85,7 @@ AI 先用本索引的实验编号、干预对象、匹配对照和主终点检�
 ### 续录 · EXP091
 
 [EXP091](02_AI_EXPERIMENT_DETAILS/EXP091.md) 在 MovieLens-1M 和 KuaiRand-Pure 按 EXP088 的自然人口与评价口径比较单域双任务 MMoE、PLE 和多域单任务 STAR、MultiFS–DeepFM。每候选五 seed 完整选参，130 条 CUDA 轨迹产生 40 个冻结后 Test 端点。MultiFS 的 Macro AUC 在四者中两数据集均最高，为 0.768222 / 0.676271，逐一配对另外三者各 5/5 胜（**STRONG**）。MovieLens STAR、KuaiRand MultiFS 分别取得四者中最低 Macro LogLoss。相对 MovieLens M3oE online 和 KuaiRand HyperGate online，四个新增模型的 Macro AUC 各为 0/5 胜，八组均未通过联合门槛。MultiFS 获选配置的 20 个种子×任务硬掩码全部保留三域 Train 字段。[结果](03_EXPERIMENT_RESULTS/EXP091.md) · [复现说明](../research_report/published_models_20261217/REPRODUCTION.md)
+
+### 续录 · EXP092
+
+[EXP092](02_AI_EXPERIMENT_DETAILS/EXP092.md) 复核 PLE-MTL 的学习率和批量。新增两项中，两个数据集都选中 batch 2048 的 R1。合并 EXP091 四项后，Validation 选中 MovieLens R1 和 KuaiRand 原 C4。R1 相对原配置的 Test Macro AUC 在 MovieLens 提高 0.005522（5/5，**STRONG**），在 KuaiRand 变化 −0.002140（2/5 为正，**WEAK**）。batch 40960 的 R2 在 10/10 个配对中降低 Validation 峰值 AUC。相对 M3oE 论文 Table 2，EXP091 原组合有 1/4 项落入 ±1.5%，两套新选择均为 0/4。KuaiRand 行序差异只做了成员核对，正式切分保持不变。[数表](03_EXPERIMENT_RESULTS/EXP092.md) · [报告](../research_report/ple_recheck_20261218/REPORT.md)
