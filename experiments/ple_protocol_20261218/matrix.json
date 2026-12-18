@@ -1,0 +1,31 @@
+{
+  "experiment": "EXP093",
+  "seeds": [2022, 2023, 2024, 2025, 2026],
+  "arms": {
+    "movielens": ["G", "D", "T", "E", "S"],
+    "kuairand": ["G", "D", "T", "E", "E_order", "A", "S"]
+  },
+  "models": ["PLE", "MMoE"],
+  "recipes": {
+    "movielens": {
+      "PLE": {"archive": "ple_recheck_20261218", "candidate": 1},
+      "MMoE": {"archive": "published_models_20261217", "candidate": 1}
+    },
+    "kuairand": {
+      "PLE": {"archive": "published_models_20261217", "candidate": 4},
+      "MMoE": {"archive": "published_models_20261217", "candidate": 4}
+    }
+  },
+  "source_recipe": {
+    "lr": {"movielens": 0.01, "kuairand": 0.003},
+    "batch_size": 40960,
+    "adam_weight_decay": 0.00001,
+    "embedding_std": 0.0001,
+    "scalar_dense": true
+  },
+  "test_arms": {"movielens": "E", "kuairand": "A"},
+  "max_epochs": 50,
+  "extended_epochs": 75,
+  "min_epochs": 20,
+  "patience": 10
+}
