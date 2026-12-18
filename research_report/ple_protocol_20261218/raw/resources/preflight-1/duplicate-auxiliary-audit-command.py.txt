@@ -1,0 +1,116 @@
+from collections import Counter, defaultdict
+import hashlib
+import json
+from pathlib import Path
+import numpy as np
+import pandas as pd
+root=Path('/home_new/xzf/ple_protocol_20261218_run/cache')
+identity=root/'identities/kuairand'
+alignment=json.loads((identity/'alignment.json').read_text())
+keys=['user_id','video_id','time_ms','tab']
+aux=['play_time_ms','duration_ms']
+annotations=['is_like','is_follow','is_comment','is_forward','is_hate']
+labels=['is_click','long_view']
+x=alignment['verified_fields']
+logs=['log_standard_4_08_to_4_21_pure.csv','log_standard_4_22_to_5_08_pure.csv','log_random_4_22_to_5_08_pure.csv']
+p3_events=np.load(identity/'p3_source_events.npy',allow_pickle=False,mmap_mode='r')
+a_events=np.load(identity/'author_source_events.npy',allow_pickle=False,mmap_mode='r')
+a_df=pd.DataFrame(a_events,columns=keys)
+p_df=pd.DataFrame(p3_events[:,:4],columns=keys)
+# Full source row identities are allowed. Determine each author's actual role.
+a_cache=root/'populations/kuairand/A'
+a_source_rows=np.sort(np.concatenate([np.load(a_cache/f'd{d}-{role}-source_rows.npy',allow_pickle=False) for d in range(3) for role in ('train','validation','test')]))
+a_fit_rows=np.sort(np.concatenate([np.load(a_cache/f'd{d}-{role}-source_rows.npy',allow_pickle=False) for d in range(3) for role in ('train','validation')]))
+a_eligible=np.isin(a_source_rows,a_fit_rows,assume_unique=True)
+assert len(a_source_rows)==len(a_events) and len(np.unique(a_source_rows))==len(a_events)
+a_repeats=a_df[a_df.duplicated(keep=False)]
+p_repeats=p_df[p_df.duplicated(keep=False)]
+a_groups={k: a_repeats.index.to_numpy()[g] for k,g in a_repeats.groupby(keys,sort=False).indices.items()}
+p_groups={k: p_repeats.index.to_numpy()[g] for k,g in p_repeats.groupby(keys,sort=False).indices.items()}
+assert set(a_groups)==set(p_groups) and all(len(a_groups[k])==len(p_groups[k]) for k in a_groups)
+status=Counter(); status_rows=Counter(); eligible_keys=[]
+for k,rows in a_groups.items():
+    flags=a_eligible[rows]
+    scope='all_train_validation' if flags.all() else 'test_only' if not flags.any() else 'straddles_test'
+    status[scope]+=1; status_rows[scope]+=len(rows)
+    if scope=='all_train_validation': eligible_keys.append(k)
+a_positions=np.sort(np.concatenate([a_groups[k] for k in eligible_keys])); p_positions=np.sort(np.concatenate([p_groups[k] for k in eligible_keys]))
+assert a_eligible[a_positions].all() and len(a_positions)==len(p_positions)
+# Read only explicitly allowed repeated rows using single-record original CSV indices.
+def selected_rows(path,rows,columns):
+    rows=np.asarray(rows,dtype=np.int64)
+    if not len(rows): return pd.DataFrame(columns=columns)
+    assert len(np.unique(rows))==len(rows)
+    order=np.argsort(rows)
+    mask=np.zeros(rows.max()+1,dtype=bool); mask[rows]=True
+    out=pd.read_csv(path,usecols=list(dict.fromkeys(columns)),skiprows=lambda line: line>0 and (line>len(mask) or not mask[line-1]), dtype=str,keep_default_na=False)
+    assert len(out)==len(rows)
+    out.index=rows[order]
+    return out.loc[rows]
+a_selected=selected_rows(Path('/home_new/xzf/datasets/kuairand/kuai_rand.csv'),a_source_rows[a_positions],keys+x+aux+annotations+labels)
+a_selected.index=a_positions
+p_selected=selected_rows(Path('/home_new/xzf/datasets/kuairand/processed/kuai_rand.csv'),p_positions,x+labels)
+log_frames=[]
+for i,log in enumerate(logs):
+    pos=p_positions[p3_events[p_positions,4]==i]
+    source_rows=p3_events[pos,5]
+    frame=selected_rows(Path(alignment['p3_source_dir'])/log,source_rows,keys+aux+annotations)
+    frame.index=pos
+    log_frames.append(frame)
+p_aux=pd.concat(log_frames).loc[p_positions]
+assert np.array_equal(p_aux[keys].apply(pd.to_numeric).to_numpy(np.int64),p3_events[p_positions,:4])
+assert np.array_equal(a_selected[keys].apply(pd.to_numeric).to_numpy(np.int64),a_events[a_positions])
+# Auxiliary source columns are numeric; normalize their numeric representation without touching labels.
+for col in aux+annotations:
+    p_aux[col]=pd.to_numeric(p_aux[col],errors='raise'); a_selected[col]=pd.to_numeric(a_selected[col],errors='raise')
+    assert p_aux[col].notna().all() and a_selected[col].notna().all()
+assert p_selected[labels].isin(['0','1','0.0','1.0']).all().all() and a_selected[labels].isin(['0','1','0.0','1.0']).all().all()
+report={'source_scope': {'base_repeated_keys':len(a_groups),'base_repeated_rows':len(a_repeats),'group_counts_by_author_role':dict(status),'row_counts_by_author_role':dict(status_rows),'eligible_repeated_rows_per_source':len(a_positions),'all_label_and_auxiliary_access_wholly_train_validation':True,'test_and_boundary_groups_excluded_entirely':True},'base_event_key_multisets_equal':True,'stages':{}}
+
+def by_tuple(frame, rows, fields):
+    result=defaultdict(list)
+    if fields:
+        for idx,row in zip(rows,frame.loc[rows,fields].itertuples(index=False,name=None)): result[row].append(int(idx))
+    else: result[()].extend(int(i) for i in rows)
+    return result
+
+def y_equivalence(frame,rows):
+    values=frame.loc[rows,labels].apply(pd.to_numeric)
+    return len(values.drop_duplicates())==1
+
+def stage(fields):
+    tally=Counter(); group_tally=Counter()
+    for base_key in eligible_keys:
+        p_rows,a_rows=p_groups[base_key],a_groups[base_key]
+        p_match,a_match=by_tuple(p_aux,p_rows,fields),by_tuple(a_selected,a_rows,fields)
+        if {k:len(v) for k,v in p_match.items()}!={k:len(v) for k,v in a_match.items()}:
+            group_tally['augmented_multiset_mismatch']+=1
+            tally['multiset_mismatch_rows_per_source']+=len(p_rows)
+            continue
+        group_tally['augmented_multiset_equal']+=1
+        group_has_collision=False; group_has_ambiguous=False
+        for key,p_sub in p_match.items():
+            a_sub=a_match[key]; n=len(p_sub)
+            if n==1:
+                tally['unique_occurrences']+=1
+                continue
+            group_has_collision=True
+            tally['residual_collision_subgroups']+=1; tally['residual_collision_rows']+=n
+            p_x_eq=len(p_selected.loc[p_sub,x].drop_duplicates())==1
+            a_x_eq=len(a_selected.loc[a_sub,x].drop_duplicates())==1
+            p_y_eq=y_equivalence(p_selected,p_sub); a_y_eq=y_equivalence(a_selected,a_sub)
+            if p_x_eq and a_x_eq and p_y_eq and a_y_eq:
+                tally['xy_equivalent_collision_subgroups']+=1; tally['xy_equivalent_collision_rows']+=n
+            else:
+                group_has_ambiguous=True
+                tally['ambiguous_collision_subgroups']+=1; tally['ambiguous_collision_rows']+=n
+                if not p_x_eq or not a_x_eq: tally['x_ambiguous_collision_subgroups']+=1; tally['x_ambiguous_collision_rows']+=n
+                if not p_y_eq or not a_y_eq: tally['y_ambiguous_collision_subgroups']+=1; tally['y_ambiguous_collision_rows']+=n
+        group_tally['has_residual_collision' if group_has_collision else 'uniquely_matched_base_groups']+=1
+        if group_has_ambiguous: group_tally['has_ambiguous_collision']+=1
+    return {'auxiliary_fields':fields,'base_groups':dict(group_tally),'occurrence_counts':dict(tally),'multisets_equal_for_all_eligible_groups':group_tally['augmented_multiset_equal']==len(eligible_keys),'all_eligible_occurrences_unique':tally['unique_occurrences']==len(a_positions),'all_eligible_occurrences_unique_or_xy_equivalent':tally['unique_occurrences']+tally['xy_equivalent_collision_rows']==len(a_positions)}
+for fields in [[],['play_time_ms'],['duration_ms'],aux]+[aux+[col] for col in annotations]+[aux+annotations]:
+    report['stages']['+'.join(fields) if fields else 'base']=stage(fields)
+# Hash selected row identities only, not raw events/labels/annotation values.
+report['selected_source_row_ids_sha256']={'author':hashlib.sha256(a_source_rows[a_positions].astype(np.int64).tobytes()).hexdigest(),'p3':hashlib.sha256(p_positions.astype(np.int64).tobytes()).hexdigest()}
+print(json.dumps(report,indent=2))

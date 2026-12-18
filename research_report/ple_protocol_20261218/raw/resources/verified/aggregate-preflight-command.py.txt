@@ -1,0 +1,114 @@
+import hashlib
+import json
+from pathlib import Path
+import numpy as np
+import pandas as pd
+cache=Path('/home_new/xzf/ple_protocol_20261218_run/checked_cache')
+log=cache.parent/'supervision'/'checked'
+def sha(path):
+    with path.open('rb') as f:
+        return hashlib.file_digest(f,'sha256').hexdigest()
+def fingerprint(*arrays):
+    h=hashlib.sha256()
+    for array in arrays:
+        array=np.ascontiguousarray(array)
+        h.update(str(array.dtype).encode('ascii'))
+        h.update(str(tuple(array.shape)).encode('ascii'))
+        h.update(array.tobytes())
+    return h.hexdigest()
+checks={}
+for name in ['population-audit-verification','ml-x-only-verification','historical-g-verification','alignment-and-support-verification']:
+    path=log/(name+'.json')
+    assert (log/(name+'-exit-status.txt')).read_text().strip()=='0'
+    assert json.loads(path.read_text())['pass']
+    checks[name]={'status':'PASS','sha256':sha(path),'path':str(path)}
+audit=json.loads((cache/'AUDIT.json').read_text())
+prep=json.loads((cache/'PREPARATION.json').read_text())
+alignment=audit['kr_alignment']
+main=json.loads((log/'population-audit-verification.json').read_text())
+extra=json.loads((log/'alignment-and-support-verification.json').read_text())
+assert sha(cache/'AUDIT.json')==prep['audit_sha256']==main['audit_sha256']
+assert sha(cache/'PREPARATION.json')==main['preparation_sha256']
+assert (log/'preparation-exit-status.txt').read_text().strip()=='0'
+# Independently reconstruct allowed-role historical fingerprints from the actual
+# historical arrays. The archived Test fingerprints are metadata only.
+historical={}
+for path in (cache/'historical_G').glob('*/manifest.json'):
+    historical_manifest=json.loads(path.read_text())
+    dataset=historical_manifest['dataset']
+    identity=json.loads((cache/'populations'/dataset/'G'/'manifest.json').read_text())['historical_identity']
+    historical[dataset]={}
+    for role,tag in [('train','train'),('validation','val')]:
+        arrays=[np.load(path.parent/(tag+'_'+suffix+'.npy'),mmap_mode='r',allow_pickle=False) for suffix in ['x','y','row_ids']]
+        for suffix,values in zip(['x','y','row_ids'],arrays):
+            if suffix=='row_ids':
+                assert fingerprint(values)==identity['split_row_id_hashes'][role]
+            else:
+                assert fingerprint(values)==identity['array_hashes'][tag+'_'+suffix]
+        digest=fingerprint(*arrays)
+        assert digest==identity['split_row_fingerprints'][role]
+        historical[dataset][role]=digest
+assert set(historical)=={'movielens','kuairand'}
+# Base and extra P3 reconstruction label hashes from allowed-role cache arrays.
+p3_labels=np.full((2507666,2),np.nan,np.float32)
+for arm in ('G','D','E_order'):
+    path=cache/'populations'/'kuairand'/arm
+    for d in range(3):
+        for role in ('train','validation'):
+            ids=np.load(path/f'd{d}-{role}-rows.npy',mmap_mode='r',allow_pickle=False)
+            y=np.load(path/f'd{d}-{role}-y.npy',mmap_mode='r',allow_pickle=False)
+            common=np.isfinite(p3_labels[ids,0])
+            assert np.array_equal(p3_labels[ids[common]],y[common])
+            p3_labels[ids]=y
+    if arm=='D':
+        base_rows=np.flatnonzero(np.isfinite(p3_labels[:,0]))
+        base=alignment['allowed_base_label_verification']
+        assert len(base_rows)==base['verified_rows']
+        assert fingerprint(base_rows)==base['row_hash']
+        assert fingerprint(p3_labels[base_rows])==base['label_hash']
+extra_rows=np.setdiff1d(np.flatnonzero(np.isfinite(p3_labels[:,0])),base_rows)
+extra_label=alignment['allowed_e_order_extra_label_verification']
+assert len(extra_rows)==extra_label['verified_rows']
+assert fingerprint(extra_rows)==extra_label['row_hash']
+assert fingerprint(p3_labels[extra_rows])==extra_label['label_hash']
+# ML full role order from X-only natural domain partitions. Validate support
+# arrays' group counts, exact user/item support and KR's source-side event IDs.
+ml=pd.read_csv(audit['sources']['movielens']['path'],usecols=['age','user_id','movie_id'])
+ml_domains=ml.age.map({1:0,18:0,25:1,35:2,45:2,50:2,56:2}).to_numpy()
+ml_ids=ml[['user_id','movie_id']].to_numpy()
+kr_ids=np.load(cache/'identities'/'kuairand'/'p3_source_events.npy',mmap_mode='r',allow_pickle=False)[:,:2]
+mask_count=0
+for dataset,arms in audit['populations'].items():
+    for arm,record in arms.items():
+        path=Path(record['manifest_path']).parent
+        manifest=json.loads(Path(record['manifest_path']).read_text())
+        storage=path.parent/manifest.get('base_arm',arm)
+        for d in range(3):
+            train_rows=np.load(storage/f'd{d}-train-rows.npy',mmap_mode='r',allow_pickle=False)
+            ids=ml_ids if dataset=='movielens' else kr_ids
+            if dataset=='movielens':
+                domain=np.flatnonzero(ml_domains==d)
+                n=len(ml_domains) if arm=='G' else len(domain)
+                a,b=n*8//10,n*9//10
+                for role,lo,hi in zip(('train','validation','test'),(0,a,b),(a,b,n)):
+                    expected=domain[(domain>=lo)&(domain<hi)] if arm=='G' else domain[lo:hi]
+                    rows=np.load(storage/f'd{d}-{role}-rows.npy',mmap_mode='r',allow_pickle=False)
+                    source_rows=np.load(storage/f'd{d}-{role}-source_rows.npy',mmap_mode='r',allow_pickle=False)
+                    assert np.array_equal(expected,rows) and np.array_equal(rows,source_rows)
+            role='validation'
+            rows=np.load(storage/f'd{d}-{role}-rows.npy',mmap_mode='r',allow_pickle=False)
+            coverage=manifest['physical_domains'][d]['roles'][role]['coverage']
+            assert coverage['train_unique_ids']=={'users':len(np.unique(ids[train_rows,0])),'items':len(np.unique(ids[train_rows,1]))}
+            with np.load(storage/f'd{d}-{role}-support.npz',allow_pickle=False) as masks:
+                for group,summary in coverage['groups'].items():
+                    mask=masks[group]
+                    assert mask.dtype==np.bool_ and len(mask)==len(rows)
+                    assert int(mask.sum())==summary['rows'] and float(mask.mean())==summary['rate']
+                for col,group in enumerate(('user','item')):
+                    expected=np.isin(ids[rows,col],ids[train_rows,col])
+                    assert np.array_equal(expected,masks[group+'_seen']) and np.array_equal(~expected,masks[group+'_unseen'])
+                if dataset=='kuairand':
+                    assert np.array_equal(~masks['video_fields_seen'],masks['video_fields_unseen'])
+                mask_count+=1
+report={'experiment':'EXP093','phase':'PREPARE','status':'PASS','source_commit':prep['source']['repository_commit'],'environment':'/home_new/xzf/envs/ple_protocol_20261218_checked/phase0-3-env','cache_dir':str(cache),'audit_sha256':sha(cache/'AUDIT.json'),'preparation_sha256':sha(cache/'PREPARATION.json'),'source_file_count_verified':main['source_file_count_verified'],'checks':checks,'historical_fingerprints':historical,'p3_base_and_extra_label_hashes_verified':True,'ml_source_roles_verified':True,'validation_support_masks_verified':mask_count,'all_populations_available':sum(len(arms) for arms in audit['populations'].values()),'all_pair_overlap_receipts_verified':sum(len(pairs) for pairs in audit['overlaps'].values()),'verified_role_arrays':sum(value['role_arrays_verified'] for arms in main['datasets'].values() for value in arms.values() if isinstance(value,dict) and 'role_arrays_verified' in value),'kr_duplicate_counts':extra['duplicate_counts'],'kr_permutation_sha256':extra['permutation_hash'],'kr_verified_matched_rows':extra['matched_support'],'kr_excluded_canonical_count':alignment['duplicate_mapping']['excluded_ambiguous_rows'],'kr_allowed_label_differences':extra['allowed_label_differences'],'kr_encoded_comparison':extra['encoded_comparison'],'common_validation_masks_verified':extra['common_validation_masks_verified'],'seed_trajectories_started':0,'test_endpoints_executed':0,'errors':[],'pass':True}
+print(json.dumps(report,indent=2))

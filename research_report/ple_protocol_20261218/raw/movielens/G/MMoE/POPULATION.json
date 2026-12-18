@@ -1,0 +1,695 @@
+{
+  "dataset": "movielens",
+  "arm": "G",
+  "path": "/home_new/xzf/datasets/ml-1m/ml-1m.csv",
+  "raw_sha256": "f060ecb8fb7745f1e24998837ca5a1ec3e18b610f288e73549c0203a9822b5e4",
+  "identity_kind": "canonical",
+  "canonical_rows_hash": "fb43963d63f4abb3acbbebd3e949419638ea4f560fc5ef3ea754c70bdc7c4b97",
+  "source_rows_hash": "fb43963d63f4abb3acbbebd3e949419638ea4f560fc5ef3ea754c70bdc7c4b97",
+  "source_dtypes": {
+    "user_id": "int64",
+    "movie_id": "int64",
+    "gender": "object",
+    "age": "int64",
+    "occupation": "int64",
+    "zip": "object",
+    "cate_id": "object",
+    "domain_indicator": "int64"
+  },
+  "source_parser": {
+    "mode": "source_default",
+    "parsed_dtypes": {
+      "user_id": "int64",
+      "movie_id": "int64",
+      "gender": "object",
+      "age": "int64",
+      "occupation": "int64",
+      "zip": "object",
+      "genres": "object"
+    },
+    "dtype_warnings": []
+  },
+  "fit_scope": "global_train",
+  "physical_domains": [
+    {
+      "physical_domain": 0,
+      "features": {
+        "dataset": "movielens",
+        "columns": [
+          "user_id",
+          "movie_id",
+          "gender",
+          "age",
+          "occupation",
+          "zip",
+          "cate_id",
+          "domain_indicator"
+        ],
+        "dense_columns": [
+          "age"
+        ],
+        "sparse_columns": [
+          "user_id",
+          "movie_id",
+          "gender",
+          "occupation",
+          "zip",
+          "cate_id",
+          "domain_indicator"
+        ],
+        "vocab_sizes": {
+          "user_id": 5401,
+          "movie_id": 3663,
+          "gender": 3,
+          "occupation": 22,
+          "zip": 3201,
+          "cate_id": 19,
+          "domain_indicator": 3
+        },
+        "embedding_dim": 16,
+        "domain_column": "domain_indicator",
+        "encoder_hash": "05ab58ef6b9baf0589a3a476789006d8cc1b5c10eba53f1934c0c42d755f9e6b",
+        "scaler_hash": "b73c4a08a40b2059f892c72edc6f659baf2acdd430b6ca1a50068bcd0dde1c1e",
+        "oov_index": 0
+      },
+      "fit": {
+        "encoder_hash": "05ab58ef6b9baf0589a3a476789006d8cc1b5c10eba53f1934c0c42d755f9e6b",
+        "scaler_hash": "b73c4a08a40b2059f892c72edc6f659baf2acdd430b6ca1a50068bcd0dde1c1e",
+        "fit_rows": 800167,
+        "fit_row_id_hash": "a58f8ea1c284adad7bde05e3811c4055ba85db95613523048f613a220f93bcfe",
+        "oov_slots": {
+          "user_id": 0,
+          "movie_id": 0,
+          "gender": 0,
+          "occupation": 0,
+          "zip": 0,
+          "cate_id": 0,
+          "domain_indicator": null
+        }
+      },
+      "full_unique_ids": {
+        "users": 1325,
+        "items": 3429
+      },
+      "roles": {
+        "train": {
+          "rows": 155949,
+          "row_ids_hash": "54814b01a8a99ba781999326fba1b500f341ef79354081592aff0edd33724ca8",
+          "source_rows_hash": "54814b01a8a99ba781999326fba1b500f341ef79354081592aff0edd33724ca8",
+          "x_hash": "7bdfa8a39ffc4443616e8f9f0b60229197e4d309b217cd15ccc3613499a5d1d4",
+          "preencoded_x_hash": "3dc277a381713e06f14523ea9a806fb5ade832f11e3cc5638b5369ca47c5a4ad",
+          "y_hash": "79c28b6f1018c529f9935226c3be99eeb85b7ea8fbde75e9e4b326537022641c",
+          "positive_rate": [
+            0.5610423684120178,
+            0.23478829860687256
+          ]
+        },
+        "validation": {
+          "rows": 27111,
+          "row_ids_hash": "9859108fd2bf861a51ab07aec9375d10ac508521d03e1e4dfb701d3a65ba046c",
+          "source_rows_hash": "9859108fd2bf861a51ab07aec9375d10ac508521d03e1e4dfb701d3a65ba046c",
+          "x_hash": "038566e5a5ddf59371b5b9f4c932c70e5e1a6c00b5df0132aa7fd1406dcb9215",
+          "preencoded_x_hash": "51ff64bec4164d0cd41c4d4181370619a88897904d2af71747e4558be9a989f8",
+          "y_hash": "30e04997126ee9d2f896fb82a02805e1b679182f3a2496caf1f29afdb486762c",
+          "positive_rate": [
+            0.5397809147834778,
+            0.21323448419570923
+          ],
+          "support_sha256": "53b0d86a7a95ceff68fda085b061e0f069279a3a11244dd9cb5485ad70a29031",
+          "coverage_sha256": "fbe2d6c4acb300dd07f28268ef380b727922f0fbf7f92ba4e16f00172fc16d6e",
+          "coverage": {
+            "rows": 27111,
+            "fields": {
+              "user_id": {
+                "train_unique_encoded_categories": 1158,
+                "vocabulary_categories_unseen_in_domain_train": 4242,
+                "unseen_rows": 20862,
+                "unseen_rate": 0.7695031537014496,
+                "oov_rows": 20862,
+                "oov_rate": 0.7695031537014496,
+                "unseen_but_encoded_rows": 0,
+                "unseen_but_encoded_rate": 0.0
+              },
+              "movie_id": {
+                "train_unique_encoded_categories": 3336,
+                "vocabulary_categories_unseen_in_domain_train": 326,
+                "unseen_rows": 48,
+                "unseen_rate": 0.0017704990594223746,
+                "oov_rows": 6,
+                "oov_rate": 0.00022131238242779683,
+                "unseen_but_encoded_rows": 42,
+                "unseen_but_encoded_rate": 0.001549186676994578
+              },
+              "gender": {
+                "train_unique_encoded_categories": 2,
+                "vocabulary_categories_unseen_in_domain_train": 0,
+                "unseen_rows": 0,
+                "unseen_rate": 0.0,
+                "oov_rows": 0,
+                "oov_rate": 0.0,
+                "unseen_but_encoded_rows": 0,
+                "unseen_but_encoded_rate": 0.0
+              },
+              "occupation": {
+                "train_unique_encoded_categories": 21,
+                "vocabulary_categories_unseen_in_domain_train": 0,
+                "unseen_rows": 0,
+                "unseen_rate": 0.0,
+                "oov_rows": 0,
+                "oov_rate": 0.0,
+                "unseen_but_encoded_rows": 0,
+                "unseen_but_encoded_rate": 0.0
+              },
+              "zip": {
+                "train_unique_encoded_categories": 899,
+                "vocabulary_categories_unseen_in_domain_train": 2301,
+                "unseen_rows": 14304,
+                "unseen_rate": 0.5276087197078676,
+                "oov_rows": 8959,
+                "oov_rate": 0.330456272361772,
+                "unseen_but_encoded_rows": 5345,
+                "unseen_but_encoded_rate": 0.1971524473460957
+              },
+              "cate_id": {
+                "train_unique_encoded_categories": 18,
+                "vocabulary_categories_unseen_in_domain_train": 0,
+                "unseen_rows": 0,
+                "unseen_rate": 0.0,
+                "oov_rows": 0,
+                "oov_rate": 0.0,
+                "unseen_but_encoded_rows": 0,
+                "unseen_but_encoded_rate": 0.0
+              },
+              "domain_indicator": {
+                "train_unique_encoded_categories": 1,
+                "vocabulary_categories_unseen_in_domain_train": 2,
+                "unseen_rows": 0,
+                "unseen_rate": 0.0,
+                "oov_rows": 0,
+                "oov_rate": 0.0,
+                "unseen_but_encoded_rows": 0,
+                "unseen_but_encoded_rate": 0.0
+              },
+              "any_sparse_field": {
+                "unseen_rows": 20885,
+                "unseen_rate": 0.7703515178340895,
+                "oov_rows": 20863,
+                "oov_rate": 0.7695400390985209,
+                "unseen_but_encoded_rows": 5384,
+                "unseen_but_encoded_rate": 0.19859097783187635
+              }
+            },
+            "groups": {
+              "user_seen": {
+                "rows": 6249,
+                "rate": 0.2304968462985504
+              },
+              "user_unseen": {
+                "rows": 20862,
+                "rate": 0.7695031537014496
+              },
+              "item_seen": {
+                "rows": 27063,
+                "rate": 0.9982295009405776
+              },
+              "item_unseen": {
+                "rows": 48,
+                "rate": 0.0017704990594223746
+              }
+            },
+            "train_unique_ids": {
+              "users": 1158,
+              "items": 3336
+            }
+          },
+          "common": {
+            "D": {
+              "sha256": "8972af47cccef2637545d78210748795e7a27134d26fba954ece07dc3e2b1476",
+              "common_events": 14463,
+              "label_disagreement": [
+                0,
+                0
+              ]
+            }
+          }
+        },
+        "test": {
+          "rows": 27687,
+          "row_ids_hash": "05a938188c5f2f2f35dbdc1c6c79cac8904d4565510d5e53e2d1ded638f4bda5",
+          "source_rows_hash": "05a938188c5f2f2f35dbdc1c6c79cac8904d4565510d5e53e2d1ded638f4bda5"
+        }
+      }
+    },
+    {
+      "physical_domain": 1,
+      "features": {
+        "dataset": "movielens",
+        "columns": [
+          "user_id",
+          "movie_id",
+          "gender",
+          "age",
+          "occupation",
+          "zip",
+          "cate_id",
+          "domain_indicator"
+        ],
+        "dense_columns": [
+          "age"
+        ],
+        "sparse_columns": [
+          "user_id",
+          "movie_id",
+          "gender",
+          "occupation",
+          "zip",
+          "cate_id",
+          "domain_indicator"
+        ],
+        "vocab_sizes": {
+          "user_id": 5401,
+          "movie_id": 3663,
+          "gender": 3,
+          "occupation": 22,
+          "zip": 3201,
+          "cate_id": 19,
+          "domain_indicator": 3
+        },
+        "embedding_dim": 16,
+        "domain_column": "domain_indicator",
+        "encoder_hash": "05ab58ef6b9baf0589a3a476789006d8cc1b5c10eba53f1934c0c42d755f9e6b",
+        "scaler_hash": "b73c4a08a40b2059f892c72edc6f659baf2acdd430b6ca1a50068bcd0dde1c1e",
+        "oov_index": 0
+      },
+      "fit": {
+        "encoder_hash": "05ab58ef6b9baf0589a3a476789006d8cc1b5c10eba53f1934c0c42d755f9e6b",
+        "scaler_hash": "b73c4a08a40b2059f892c72edc6f659baf2acdd430b6ca1a50068bcd0dde1c1e",
+        "fit_rows": 800167,
+        "fit_row_id_hash": "a58f8ea1c284adad7bde05e3811c4055ba85db95613523048f613a220f93bcfe",
+        "oov_slots": {
+          "user_id": 0,
+          "movie_id": 0,
+          "gender": 0,
+          "occupation": 0,
+          "zip": 0,
+          "cate_id": 0,
+          "domain_indicator": null
+        }
+      },
+      "full_unique_ids": {
+        "users": 2096,
+        "items": 3508
+      },
+      "roles": {
+        "train": {
+          "rows": 318599,
+          "row_ids_hash": "0da7d186109ea9acc0de7f0fc1f8df4d2e1d4dfe7acfe178e41b4008a47dbd13",
+          "source_rows_hash": "0da7d186109ea9acc0de7f0fc1f8df4d2e1d4dfe7acfe178e41b4008a47dbd13",
+          "x_hash": "611cf7318063741c7fde8ccf1e9a1428057d8bc4c8b83f2441f670080d0d777d",
+          "preencoded_x_hash": "e5d902315c60831f855d4bbb7450493fa60c2fa5540d2433830aa1635937bc12",
+          "y_hash": "f00df3bd2263b4a1ea7cff4dcf27587107f31e9ca9365346260bda5dbadb4fbf",
+          "positive_rate": [
+            0.563262939453125,
+            0.2202078402042389
+          ]
+        },
+        "validation": {
+          "rows": 35523,
+          "row_ids_hash": "7155e2b2bd6b080a7f2b43a4882fc65c07b06a9d76647c9527e31c81c35774d9",
+          "source_rows_hash": "7155e2b2bd6b080a7f2b43a4882fc65c07b06a9d76647c9527e31c81c35774d9",
+          "x_hash": "8eee674c614aa050676eb5b936aa5534c3280c34bc0e3b38c083857795d77317",
+          "preencoded_x_hash": "f52353c8435d309c9ef2c20031eee16010d7c9a97d72643790f3ec6ef56b8f8a",
+          "y_hash": "658692a425e955f6a161f9b0489aa5a47b0a815ef832458ce3102fd48b46676c",
+          "positive_rate": [
+            0.5919263362884521,
+            0.24043577909469604
+          ],
+          "support_sha256": "294c1316939064892465cf8f7464ff3415f7f1b7afe220508bc4cd8b74f7f4ab",
+          "coverage_sha256": "a971197de6f0feb7a3c231d3006544f1609d3edce86ba4580583957fded3533f",
+          "coverage": {
+            "rows": 35523,
+            "fields": {
+              "user_id": {
+                "train_unique_encoded_categories": 1896,
+                "vocabulary_categories_unseen_in_domain_train": 3504,
+                "unseen_rows": 27065,
+                "unseen_rate": 0.761900740365397,
+                "oov_rows": 27065,
+                "oov_rate": 0.761900740365397,
+                "unseen_but_encoded_rows": 0,
+                "unseen_but_encoded_rate": 0.0
+              },
+              "movie_id": {
+                "train_unique_encoded_categories": 3448,
+                "vocabulary_categories_unseen_in_domain_train": 214,
+                "unseen_rows": 23,
+                "unseen_rate": 0.0006474678377389298,
+                "oov_rows": 5,
+                "oov_rate": 0.00014075387776933253,
+                "unseen_but_encoded_rows": 18,
+                "unseen_but_encoded_rate": 0.0005067139599695972
+              },
+              "gender": {
+                "train_unique_encoded_categories": 2,
+                "vocabulary_categories_unseen_in_domain_train": 0,
+                "unseen_rows": 0,
+                "unseen_rate": 0.0,
+                "oov_rows": 0,
+                "oov_rate": 0.0,
+                "unseen_but_encoded_rows": 0,
+                "unseen_but_encoded_rate": 0.0
+              },
+              "occupation": {
+                "train_unique_encoded_categories": 20,
+                "vocabulary_categories_unseen_in_domain_train": 1,
+                "unseen_rows": 0,
+                "unseen_rate": 0.0,
+                "oov_rows": 0,
+                "oov_rate": 0.0,
+                "unseen_but_encoded_rows": 0,
+                "unseen_but_encoded_rate": 0.0
+              },
+              "zip": {
+                "train_unique_encoded_categories": 1343,
+                "vocabulary_categories_unseen_in_domain_train": 1857,
+                "unseen_rows": 16152,
+                "unseen_rate": 0.45469132674605184,
+                "oov_rows": 9293,
+                "oov_rate": 0.26160515722208144,
+                "unseen_but_encoded_rows": 6859,
+                "unseen_but_encoded_rate": 0.1930861695239704
+              },
+              "cate_id": {
+                "train_unique_encoded_categories": 18,
+                "vocabulary_categories_unseen_in_domain_train": 0,
+                "unseen_rows": 0,
+                "unseen_rate": 0.0,
+                "oov_rows": 0,
+                "oov_rate": 0.0,
+                "unseen_but_encoded_rows": 0,
+                "unseen_but_encoded_rate": 0.0
+              },
+              "domain_indicator": {
+                "train_unique_encoded_categories": 1,
+                "vocabulary_categories_unseen_in_domain_train": 2,
+                "unseen_rows": 0,
+                "unseen_rate": 0.0,
+                "oov_rows": 0,
+                "oov_rate": 0.0,
+                "unseen_but_encoded_rows": 0,
+                "unseen_but_encoded_rate": 0.0
+              },
+              "any_sparse_field": {
+                "unseen_rows": 27073,
+                "unseen_rate": 0.762125946569828,
+                "oov_rows": 27066,
+                "oov_rate": 0.761928891140951,
+                "unseen_but_encoded_rows": 6874,
+                "unseen_but_encoded_rate": 0.1935084311572784
+              }
+            },
+            "groups": {
+              "user_seen": {
+                "rows": 8458,
+                "rate": 0.23809925963460293
+              },
+              "user_unseen": {
+                "rows": 27065,
+                "rate": 0.761900740365397
+              },
+              "item_seen": {
+                "rows": 35500,
+                "rate": 0.999352532162261
+              },
+              "item_unseen": {
+                "rows": 23,
+                "rate": 0.0006474678377389298
+              }
+            },
+            "train_unique_ids": {
+              "users": 1896,
+              "items": 3448
+            }
+          },
+          "common": {
+            "D": {
+              "sha256": "61f96f465270275404bde063c553e14239a945c6bedab10304c7b523c1359086",
+              "common_events": 35523,
+              "label_disagreement": [
+                0,
+                0
+              ]
+            }
+          }
+        },
+        "test": {
+          "rows": 41434,
+          "row_ids_hash": "8b98fc2214d1c4144f9e927959d623cf016f80530e4583074c78f5e3f6203202",
+          "source_rows_hash": "8b98fc2214d1c4144f9e927959d623cf016f80530e4583074c78f5e3f6203202"
+        }
+      }
+    },
+    {
+      "physical_domain": 2,
+      "features": {
+        "dataset": "movielens",
+        "columns": [
+          "user_id",
+          "movie_id",
+          "gender",
+          "age",
+          "occupation",
+          "zip",
+          "cate_id",
+          "domain_indicator"
+        ],
+        "dense_columns": [
+          "age"
+        ],
+        "sparse_columns": [
+          "user_id",
+          "movie_id",
+          "gender",
+          "occupation",
+          "zip",
+          "cate_id",
+          "domain_indicator"
+        ],
+        "vocab_sizes": {
+          "user_id": 5401,
+          "movie_id": 3663,
+          "gender": 3,
+          "occupation": 22,
+          "zip": 3201,
+          "cate_id": 19,
+          "domain_indicator": 3
+        },
+        "embedding_dim": 16,
+        "domain_column": "domain_indicator",
+        "encoder_hash": "05ab58ef6b9baf0589a3a476789006d8cc1b5c10eba53f1934c0c42d755f9e6b",
+        "scaler_hash": "b73c4a08a40b2059f892c72edc6f659baf2acdd430b6ca1a50068bcd0dde1c1e",
+        "oov_index": 0
+      },
+      "fit": {
+        "encoder_hash": "05ab58ef6b9baf0589a3a476789006d8cc1b5c10eba53f1934c0c42d755f9e6b",
+        "scaler_hash": "b73c4a08a40b2059f892c72edc6f659baf2acdd430b6ca1a50068bcd0dde1c1e",
+        "fit_rows": 800167,
+        "fit_row_id_hash": "a58f8ea1c284adad7bde05e3811c4055ba85db95613523048f613a220f93bcfe",
+        "oov_slots": {
+          "user_id": 0,
+          "movie_id": 0,
+          "gender": 0,
+          "occupation": 0,
+          "zip": 0,
+          "cate_id": 0,
+          "domain_indicator": null
+        }
+      },
+      "full_unique_ids": {
+        "users": 2619,
+        "items": 3595
+      },
+      "roles": {
+        "train": {
+          "rows": 325619,
+          "row_ids_hash": "3109d5bf42e36443ed7746908223d52bc2b3609e4106646b062e3b783c20eb8f",
+          "source_rows_hash": "3109d5bf42e36443ed7746908223d52bc2b3609e4106646b062e3b783c20eb8f",
+          "x_hash": "6b8868e2fee8c98f2d6fa48216c79ce5d40ea4f12756b7a5e68aa11e70ab1ff0",
+          "preencoded_x_hash": "02fb2151c2c0423cdaa13d4b6cb392df8d3386c7492f49113e82533e2ac06598",
+          "y_hash": "8fb534bade0138fdba59831394ee5fcd2251005ddec1396587467d54838179e8",
+          "positive_rate": [
+            0.6021485328674316,
+            0.23956525325775146
+          ]
+        },
+        "validation": {
+          "rows": 37387,
+          "row_ids_hash": "a565c1a2764ac65f3abe0e0439d0dbc575b478ce2442c91ee67498fe293cca94",
+          "source_rows_hash": "a565c1a2764ac65f3abe0e0439d0dbc575b478ce2442c91ee67498fe293cca94",
+          "x_hash": "557f0284d874eabb9c18929be73c8dc2189a871f6cfd5c050fdb6d9775fd15e1",
+          "preencoded_x_hash": "e1b8438fafc8f1a275925fe796bd04318aa86604c486a2f2029c606b039ee54a",
+          "y_hash": "45f679138a40d798a18f7407dacbe8a5e9fcbf04918326f0590d986166d35748",
+          "positive_rate": [
+            0.5923984050750732,
+            0.23775644600391388
+          ],
+          "support_sha256": "a29c520277e8cf72a072ce9cff7de076bd338308e7f2bd2fedf68214ae38f2a4",
+          "coverage_sha256": "9532d8adbf3841211e1a218c74d296e265bc602d2bd6a41d9e30538647ed8380",
+          "coverage": {
+            "rows": 37387,
+            "fields": {
+              "user_id": {
+                "train_unique_encoded_categories": 2346,
+                "vocabulary_categories_unseen_in_domain_train": 3054,
+                "unseen_rows": 28249,
+                "unseen_rate": 0.7555834915879851,
+                "oov_rows": 28249,
+                "oov_rate": 0.7555834915879851,
+                "unseen_but_encoded_rows": 0,
+                "unseen_but_encoded_rate": 0.0
+              },
+              "movie_id": {
+                "train_unique_encoded_categories": 3524,
+                "vocabulary_categories_unseen_in_domain_train": 138,
+                "unseen_rows": 32,
+                "unseen_rate": 0.0008559124829486185,
+                "oov_rows": 6,
+                "oov_rate": 0.00016048359055286597,
+                "unseen_but_encoded_rows": 26,
+                "unseen_but_encoded_rate": 0.0006954288923957526
+              },
+              "gender": {
+                "train_unique_encoded_categories": 2,
+                "vocabulary_categories_unseen_in_domain_train": 0,
+                "unseen_rows": 0,
+                "unseen_rate": 0.0,
+                "oov_rows": 0,
+                "oov_rate": 0.0,
+                "unseen_but_encoded_rows": 0,
+                "unseen_but_encoded_rate": 0.0
+              },
+              "occupation": {
+                "train_unique_encoded_categories": 21,
+                "vocabulary_categories_unseen_in_domain_train": 0,
+                "unseen_rows": 0,
+                "unseen_rate": 0.0,
+                "oov_rows": 0,
+                "oov_rate": 0.0,
+                "unseen_but_encoded_rows": 0,
+                "unseen_but_encoded_rate": 0.0
+              },
+              "zip": {
+                "train_unique_encoded_categories": 1803,
+                "vocabulary_categories_unseen_in_domain_train": 1397,
+                "unseen_rows": 19864,
+                "unseen_rate": 0.5313076737903549,
+                "oov_rows": 14988,
+                "oov_rate": 0.4008880092010592,
+                "unseen_but_encoded_rows": 4876,
+                "unseen_but_encoded_rate": 0.13041966458929574
+              },
+              "cate_id": {
+                "train_unique_encoded_categories": 18,
+                "vocabulary_categories_unseen_in_domain_train": 0,
+                "unseen_rows": 0,
+                "unseen_rate": 0.0,
+                "oov_rows": 0,
+                "oov_rate": 0.0,
+                "unseen_but_encoded_rows": 0,
+                "unseen_but_encoded_rate": 0.0
+              },
+              "domain_indicator": {
+                "train_unique_encoded_categories": 1,
+                "vocabulary_categories_unseen_in_domain_train": 2,
+                "unseen_rows": 0,
+                "unseen_rate": 0.0,
+                "oov_rows": 0,
+                "oov_rate": 0.0,
+                "unseen_but_encoded_rows": 0,
+                "unseen_but_encoded_rate": 0.0
+              },
+              "any_sparse_field": {
+                "unseen_rows": 28270,
+                "unseen_rate": 0.7561451841549202,
+                "oov_rows": 28251,
+                "oov_rate": 0.7556369861181694,
+                "unseen_but_encoded_rows": 4901,
+                "unseen_but_encoded_rate": 0.13108834621659934
+              }
+            },
+            "groups": {
+              "user_seen": {
+                "rows": 9138,
+                "rate": 0.24441650841201487
+              },
+              "user_unseen": {
+                "rows": 28249,
+                "rate": 0.7555834915879851
+              },
+              "item_seen": {
+                "rows": 37355,
+                "rate": 0.9991440875170514
+              },
+              "item_unseen": {
+                "rows": 32,
+                "rate": 0.0008559124829486185
+              }
+            },
+            "train_unique_ids": {
+              "users": 2346,
+              "items": 3524
+            }
+          },
+          "common": {
+            "D": {
+              "sha256": "f08755e6988b6b57b959019f9f4077ab1942c133ace9cbdcd22035298869d368",
+              "common_events": 28896,
+              "label_disagreement": [
+                0,
+                0
+              ]
+            }
+          }
+        },
+        "test": {
+          "rows": 30900,
+          "row_ids_hash": "6e94621c13d7977551fe6f7d9b68f9980f4b650d1c74d8c504b39977eb75c9a0",
+          "source_rows_hash": "6e94621c13d7977551fe6f7d9b68f9980f4b650d1c74d8c504b39977eb75c9a0"
+        }
+      }
+    }
+  ],
+  "historical_identity": {
+    "raw_sha256": "f060ecb8fb7745f1e24998837ca5a1ec3e18b610f288e73549c0203a9822b5e4",
+    "array_hashes": {
+      "test_x": "2fef4db06b4f2ea2fc24c1ff0a1d9ee0b69efafe150bbbd66d62832e1bf0b438",
+      "test_y": "9f6031971626fb097b1cdd9841330a669e5448e1f1fabd3bc5deec9ef299d3cd",
+      "train_x": "d2919282eba0e16475546a0ca7cb03c4dd859f530ca78bbf5a31a590b1c36cb1",
+      "train_y": "ad22072413d8a2f39325291b7154ab808195f574090a2156879331d71ab22094",
+      "val_x": "c677ffb04ca7a0fc03d4152e500c87216c4da37b87b153ad6488528c38b02779",
+      "val_y": "b310bae9a55dcf37fe77afd9aeb55fa445f767120439cd9901d9b06011ce2cd1"
+    },
+    "split_row_fingerprints": {
+      "train": "3524e8f34c5ad86cae8ea298e95454e5d64c75f378ee9e03259e46f0ec93f154",
+      "validation": "c2910f696310bbffaed6b3e921a5c54f26be9135f9052abdffb208195b60b2e6",
+      "test": "c29ac98bc6cba18d459fe2c91e2b9252091908e05d9e11f369c31d3a220144e7"
+    },
+    "split_row_id_hashes": {
+      "train": "a58f8ea1c284adad7bde05e3811c4055ba85db95613523048f613a220f93bcfe",
+      "validation": "3cf4c7b1d5dab7ef3ef8d6783faecde7f580337bcdbe4e9c3af37fe1813bbea4",
+      "test": "b9ff6de1e3a6f0f601d6843f1be66d40ee292681e3a91688c87ad3b818382ddf"
+    },
+    "encoder_hash": "05ab58ef6b9baf0589a3a476789006d8cc1b5c10eba53f1934c0c42d755f9e6b",
+    "scaler_hash": "b73c4a08a40b2059f892c72edc6f659baf2acdd430b6ca1a50068bcd0dde1c1e",
+    "train_domain_counts": [
+      155949,
+      318599,
+      325619
+    ],
+    "split_rows": {
+      "train": 800167,
+      "validation": 100021,
+      "test": 100021
+    }
+  }
+}

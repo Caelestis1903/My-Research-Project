@@ -175,3 +175,7 @@
 ## EXP092 · PLE-MTL 学习率、批量和论文相对偏差
 
 [EXP092.md](03_EXPERIMENT_RESULTS/EXP092.md) · [五种子配对](../research_report/ple_recheck_20261218/analysis/paired_changes.csv)
+
+## EXP093 · PLE-MTL 作者数据、验证集交集与逐域早停
+
+[EXP093.md](03_EXPERIMENT_RESULTS/EXP093.md) · [五种子配对](../research_report/ple_protocol_20261218/analysis/contrast_summary.csv) · [逐域早停配对](../research_report/ple_protocol_20261218/domain_stop/analysis/paired_summary.csv) · [人类审阅补记](04_HUMAN_RESEARCH_REVIEW/EXP093.md)

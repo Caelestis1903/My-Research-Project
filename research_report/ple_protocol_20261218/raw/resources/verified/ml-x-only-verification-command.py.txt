@@ -1,0 +1,50 @@
+import hashlib
+import json
+from pathlib import Path
+import warnings
+import numpy as np
+import pandas as pd
+from sklearn.preprocessing import LabelEncoder, MinMaxScaler
+source = Path('/tmp/baselines_20261217.BWf403k6/common/run_movielens.py')
+path = Path('/home_new/xzf/datasets/ml-1m/ml-1m.csv')
+cache = Path('/home_new/xzf/ple_protocol_20261218_run/checked_cache/populations/movielens/E')
+manifest = json.loads((cache / 'manifest.json').read_text())
+# Reproduce official source parsing, using all non-label columns from source header.
+with warnings.catch_warnings(record=True) as parse_warnings:
+    warnings.simplefilter('always')
+    data = pd.read_csv(path, usecols=lambda col: col != 'rating')
+    selected = pd.read_csv(path, usecols=['user_id','movie_id','gender','age','occupation','zip','genres'])
+columns = ['user_id','movie_id','gender','age','occupation','zip','cate_id','domain_indicator']
+sparse = ['user_id','movie_id','gender','occupation','zip','cate_id','domain_indicator']
+raw_fields_equal = {col: bool(data[col].equals(selected[col])) for col in selected.columns}
+parsed_dtypes = {col: str(data[col].dtype) for col in selected.columns}
+data['cate_id'] = data['genres'].apply(lambda value: value.split('|')[0])
+data['domain_indicator'] = data['age'].map({1:0,18:0,25:1,35:2,45:2,50:2,56:2})
+report = {'source_reference': str(source), 'source_sha256': hashlib.sha256(source.read_bytes()).hexdigest(), 'input_parser_fields_equal': raw_fields_equal, 'parsed_dtypes': parsed_dtypes, 'dtypes_match_cache': parsed_dtypes == manifest['source_parser']['parsed_dtypes'], 'parser_warnings': [str(w.message) for w in parse_warnings], 'domains': []}
+for domain in range(3):
+    frame = data[data.domain_indicator == domain][columns].copy()
+    observed = manifest['physical_domains'][domain]
+    rows = frame.index.to_numpy(np.int64)
+    frame['age'] = frame['age'].apply(int)
+    scaler = MinMaxScaler()
+    frame[['age']] = scaler.fit_transform(frame[['age']])
+    scaler_payload = {name: float(getattr(scaler, name)[0]) for name in ('data_min_', 'data_max_', 'data_range_', 'scale_', 'min_')}
+    # The published entry applies +1 on first pass, followed by a second LabelEncoder.
+    for col in sparse:
+        frame[col] = LabelEncoder().fit_transform(frame[col]) + 1
+    for col in sparse:
+        frame[col] = LabelEncoder().fit_transform(frame[col])
+    vocab = {col: int(frame[col].nunique()) for col in sparse}
+    features = frame[columns].to_numpy(np.float32)
+    n = len(rows)
+    bounds = [0, int(n * .8), int(n * .9), n]
+    record = {'domain': domain, 'fit_rows': n, 'vocab_sizes': vocab, 'vocab_match': vocab == observed['features']['vocab_sizes'], 'scaler': scaler_payload, 'scaler_match': scaler_payload == observed['fit']['scaler'], 'domain_encoding_values': np.unique(features[:, -1]).tolist(), 'roles': {}}
+    for role, lo, hi in zip(('train','validation','test'),bounds,bounds[1:]):
+        cached_rows = np.load(cache / f'd{domain}-{role}-rows.npy', allow_pickle=False)
+        cached_x = np.load(cache / f'd{domain}-{role}-x.npy', allow_pickle=False)
+        ref_x = features[lo:hi]
+        record['roles'][role] = {'rows': hi-lo, 'row_order_equal': bool(np.array_equal(rows[lo:hi],cached_rows)), 'encoded_fields_equal': {name: bool(np.array_equal(ref_x[:, j],cached_x[:, j])) for j,name in enumerate(columns)}, 'max_absolute_difference': float(np.abs(ref_x - cached_x).max())}
+    report['domains'].append(record)
+report['pass'] = all(raw_fields_equal.values()) and report['dtypes_match_cache'] and all(d['vocab_match'] and d['scaler_match'] and all(r['row_order_equal'] and all(r['encoded_fields_equal'].values()) for r in d['roles'].values()) for d in report['domains'])
+print(json.dumps(report, indent=2))
+assert report['pass']

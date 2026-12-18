@@ -89,3 +89,7 @@ AI 先用本索引的实验编号、干预对象、匹配对照和主终点检�
 ### 续录 · EXP092
 
 [EXP092](02_AI_EXPERIMENT_DETAILS/EXP092.md) 复核 PLE-MTL 的学习率和批量。新增两项中，两个数据集都选中 batch 2048 的 R1。合并 EXP091 四项后，Validation 选中 MovieLens R1 和 KuaiRand 原 C4。R1 相对原配置的 Test Macro AUC 在 MovieLens 提高 0.005522（5/5，**STRONG**），在 KuaiRand 变化 −0.002140（2/5 为正，**WEAK**）。batch 40960 的 R2 在 10/10 个配对中降低 Validation 峰值 AUC。相对 M3oE 论文 Table 2，EXP091 原组合有 1/4 项落入 ±1.5%，两套新选择均为 0/4。KuaiRand 行序差异只做了成员核对，正式切分保持不变。[数表](03_EXPERIMENT_RESULTS/EXP092.md) · [报告](../research_report/ple_recheck_20261218/REPORT.md)
+
+### 续录 · EXP093
+
+[EXP093](02_AI_EXPERIMENT_DETAILS/EXP093.md) 已确认 KuaiRand CSV 由 M3oE 作者提供，缺少 PLE 训练脚本。按作者行序重排 P3 后，PLE 在各自验证集和共同验证事件上的 Macro AUC 分别提高 0.018757、0.009488（均 5/5，**STRONG**）。直接用作者 CSV 的诊断 Test 为 0.670623 / 0.436270，d0t1 AUC 比论文高 0.115382。MovieLens 诊断 Test 为 0.767705 / 0.504656。两数据集四项均超出表 2 的 ±1.5%。同预测计分和逐域早停均未重现论文中的模型间损失差。主表沿用 EXP092 统一选择。[数表](03_EXPERIMENT_RESULTS/EXP093.md) · [报告](../research_report/ple_protocol_20261218/REPORT.md)

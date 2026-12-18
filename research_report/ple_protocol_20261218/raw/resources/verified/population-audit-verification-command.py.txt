@@ -1,0 +1,147 @@
+import collections
+import hashlib
+import json
+from pathlib import Path
+import numpy as np
+import pandas as pd
+root = Path('/home/xzf/Code/othermodels/baselines_20261217')
+cache = Path('/home_new/xzf/ple_protocol_20261218_run/checked_cache')
+roles = ('train','validation','test')
+expected = {'movielens': [[168597,21075,21075],[316444,39556,39556],[315124,39391,39391]], 'kuairand': [[142469,17809,17809],[1789131,223641,223642],[74532,9316,9317]]}
+counts_full = {'movielens': 1000209, 'kuairand':2507666}
+protocol = root/'experiments/mdmt_history_information_20261103/vendor/v3/vendor/ema02/vendor/gradient_aug_20261031_v2/vendor_ga31/resolved_protocol.json'
+sha = lambda path: hashlib.file_digest(path.open('rb'),'sha256').hexdigest()
+def array_hash(value):
+    arr = np.ascontiguousarray(value)
+    h = hashlib.sha256()
+    h.update(str(arr.dtype).encode('ascii'))
+    h.update(str(tuple(arr.shape)).encode('ascii'))
+    h.update(arr.tobytes())
+    return h.hexdigest()
+def seal_digest(value):
+    return hashlib.sha256(json.dumps(value,sort_keys=True,separators=(',',':')).encode()).hexdigest()
+audit = json.loads((cache/'AUDIT.json').read_text())
+prep = json.loads((cache/'PREPARATION.json').read_text())
+original = json.loads(protocol.read_text())['datasets']
+assert sha(cache/'AUDIT.json') == prep['audit_sha256']
+assert prep['source']['repository_commit'] == '79bd289f9b27504a4a6aa59caf99ecfe99846f33'
+assert prep['source']['sha256'] == seal_digest({k: v for k,v in prep['source'].items() if k != 'sha256'})
+assert all(sha(root/name)==expected_hash for name,expected_hash in prep['source']['files'].items())
+report = {'audit_sha256': prep['audit_sha256'], 'preparation_sha256': sha(cache/'PREPARATION.json'), 'source_file_count_verified': len(prep['source']['files']), 'source_hashes_verified': {}, 'datasets': {}, 'kr_alignment': audit['kr_alignment']}
+for name, rec in audit['sources'].items():
+    p=Path(rec['path'])
+    assert sha(p)==rec['sha256']
+    stat=p.stat()
+    receipt=prep['inputs'][{'movielens':'ml_data','kuairand':'p3_data','author':'author_data'}[name]]
+    assert str(p)==receipt['path'] and [stat.st_dev,stat.st_ino,stat.st_size,stat.st_mtime_ns,stat.st_ctime_ns]==receipt['stat']
+    report['source_hashes_verified'][name]=rec
+for dataset,arms in audit['populations'].items():
+    report['datasets'][dataset]={}
+    row_arrays={}
+    manifests={}
+    for arm, rec in arms.items():
+        if not rec['available']:
+            report['datasets'][dataset][arm]=rec
+            continue
+        path=Path(rec['manifest_path'])
+        assert sha(path)==rec['manifest_sha256']
+        manifest=json.loads(path.read_text()); manifests[arm]=manifest
+        storage=path.parent.parent/manifest.get('base_arm',arm)
+        result={'manifest_sha256':rec['manifest_sha256'], 'fit_scope':manifest['fit_scope'], 'source_parser':manifest['source_parser'], 'encoder_source_parser':manifest.get('encoder_source_parser'), 'identity_kind':manifest['identity_kind'], 'role_rows': [], 'fit': [], 'validation_support': [], 'positive_counts': [], 'role_arrays_verified': 0, 'domain_encoding_verified': True}
+        row_arrays[arm]=[]
+        for domain in manifest['physical_domains']:
+            d=domain['physical_domain']; row_arrays[arm].append({})
+            domain_counts=[]; positive_counts={}
+            for role in roles:
+                prefix=f'd{d}-{role}'
+                role_rec=domain['roles'][role]
+                domain_counts.append(role_rec['rows'])
+                for suffix,key in (('rows','row_ids_hash'),('source_rows','source_rows_hash'),('x','x_hash'),('y','y_hash')):
+                    if suffix=='y' and role=='test':
+                        assert key not in role_rec and not (storage/f'{prefix}-{suffix}.npy').exists()
+                        continue
+                    if key not in role_rec:
+                        continue
+                    values=np.load(storage/f'{prefix}-{suffix}.npy', mmap_mode='r', allow_pickle=False)
+                    assert len(values)==role_rec['rows'] and array_hash(values)==role_rec[key], (dataset,arm,d,role,suffix)
+                    if suffix=='rows':
+                        row_arrays[arm][d][role]=values
+                    if suffix=='x':
+                        assert (values[:,-1]==(d if arm in ('G','D') else 0)).all()
+                    if suffix=='y':
+                        assert np.isin(values,(0,1)).all()
+                        positive_counts[role]=values.sum(axis=0,dtype=np.int64).tolist()
+                    result['role_arrays_verified']+=1
+                for suffix,key in (('support.npz','support_sha256'),('coverage.json','coverage_sha256')):
+                    if key in role_rec:
+                        assert sha(storage/f'{prefix}-{suffix}')==role_rec[key]
+                for neighbor, common in role_rec.get('common',{}).items():
+                    assert sha(path.parent/f'{prefix}-common-{neighbor}.npz')==common['sha256']
+            result['role_rows'].append(domain_counts)
+            result['positive_counts'].append(positive_counts)
+            result['fit'].append({'fit_rows':domain['fit']['fit_rows'],'fit_row_id_hash':domain['fit']['fit_row_id_hash'],'encoder_hash':domain['fit']['encoder_hash'],'scaler_hash':domain['fit']['scaler_hash'],'vocab_sizes':domain['features']['vocab_sizes']})
+            result['validation_support'].append(domain['roles']['validation']['coverage'])
+        joined=np.concatenate([r[role] for r in row_arrays[arm] for role in roles])
+        assert len(joined)==counts_full[dataset] and len(np.unique(joined))==len(joined)
+        if manifest['identity_kind']=='canonical':
+            assert np.array_equal(np.sort(joined),np.arange(len(joined)))
+        result['partition_unique_and_complete']=True
+        if arm!='G':
+            assert result['role_rows']==expected[dataset]
+        if arm=='G':
+            identity=manifest['historical_identity']
+            assert identity=={key:original[dataset][key] for key in identity}
+            for role in roles:
+                global_rows=np.sort(np.concatenate([r[role] for r in row_arrays[arm]]))
+                assert array_hash(global_rows)==identity['split_row_id_hashes'][role]
+            result['historical_identity_matches_EXP068']=True
+        all_train=np.sort(np.concatenate([r['train'] for r in row_arrays[arm]]))
+        for d,r in enumerate(row_arrays[arm]):
+            fit=all_train if arm in ('G','D') else r['train'] if arm=='T' else np.concatenate([r[role] for role in roles])
+            assert len(fit)==result['fit'][d]['fit_rows'] and array_hash(fit)==result['fit'][d]['fit_row_id_hash']
+        result['fit_row_scope_verified']=True
+        report['datasets'][dataset][arm]=result
+    for left,right in [('D','T'),('T','E')]:
+        for d in range(3):
+            for role in roles:
+                l=manifests[left]['physical_domains'][d]['roles'][role]; r=manifests[right]['physical_domains'][d]['roles'][role]
+                assert l['row_ids_hash']==r['row_ids_hash']
+                if role!='test': assert l['y_hash']==r['y_hash'] and l['preencoded_x_hash']==r['preencoded_x_hash']
+    for pair, rec in audit['overlaps'][dataset].items():
+        if not rec['available']: continue
+        a,b=pair.split('-'); assert a in row_arrays and b in row_arrays
+        for d in range(3):
+            l,r=row_arrays[a][d],row_arrays[b][d]
+            matrix=[[int(np.intersect1d(l[role_a],r[role_b],assume_unique=True).size) for role_b in roles] for role_a in roles]
+            assert matrix==rec['domains'][str(d)]['role_overlap']
+    report['datasets'][dataset]['G_D_role_overlap']=audit['overlaps'][dataset]['G-D']
+    report['datasets'][dataset]['all_available_role_overlap_receipts_verified']=True
+# Event identity arrays are X-only, no labels.
+identity_dir=cache/'identities/kuairand'
+alignment=audit['kr_alignment']
+assert json.loads((identity_dir/'alignment.json').read_text())==alignment
+p3_path=identity_dir/'p3_source_events.npy'; author_path=identity_dir/'author_source_events.npy'
+assert sha(p3_path)==alignment['p3_source_events_sha256'] and sha(author_path)==alignment['author_source_events_sha256']
+p3=np.load(p3_path,mmap_mode='r',allow_pickle=False)[:,:4]
+author=np.load(author_path,mmap_mode='r',allow_pickle=False)
+p3_order=np.lexsort(tuple(p3[:,j] for j in (3,2,1,0)))
+a_order=np.lexsort(tuple(author[:,j] for j in (3,2,1,0)))
+assert np.array_equal(p3[p3_order],author[a_order])
+key_df=pd.DataFrame(author,columns=['user','video','time','tab'])
+duplicates=key_df[key_df.duplicated(keep=False)]
+counts=duplicates.value_counts(sort=False)
+assert len(duplicates)==alignment['author_duplicate_key_rows']
+report['duplicate_key_support']={'multiset_equal':True,'duplicate_keys':int(len(counts)), 'duplicate_rows':len(duplicates), 'multiplicity_counts':{str(k):int(v) for k,v in counts.value_counts().sort_index().items()}, 'duplicate_keys_per_tab':{str(k):int(v) for k,v in counts.groupby(level='tab').size().items()}}
+role_vector=np.empty(len(author),dtype=np.int8)
+for tab in (0,1,4):
+    ids=np.flatnonzero(author[:,3]==tab); n=len(ids)
+    bounds=(0,n*8//10,n*9//10,n)
+    for i,(lo,hi) in enumerate(zip(bounds,bounds[1:])): role_vector[ids[lo:hi]]=i
+duplicate_groups=duplicates.groupby(['user','video','time','tab'],sort=False).indices
+patterns=collections.Counter()
+for g in duplicate_groups.values():
+    pattern='+'.join(roles[k] for k in sorted(set(role_vector[duplicates.index.to_numpy()[g]])))
+    patterns[pattern]+=1
+report['duplicate_key_support']['author_role_patterns']=dict(patterns)
+report['pass']=True
+print(json.dumps(report,indent=2))

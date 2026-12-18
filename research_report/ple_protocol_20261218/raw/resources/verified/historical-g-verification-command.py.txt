@@ -1,0 +1,30 @@
+import json
+from pathlib import Path
+import numpy as np
+cache=Path('/home_new/xzf/ple_protocol_20261218_run/checked_cache')
+manifests=list((cache/'historical_G').glob('*/manifest.json'))
+report={}
+for path in manifests:
+    original=json.loads(path.read_text())
+    # Resolve by historical identity without reading any Test target arrays.
+    for dataset in ('movielens','kuairand'):
+        g=cache/'populations'/dataset/'G'
+        manifest=json.loads((g/'manifest.json').read_text())
+        historic=manifest['historical_identity']
+        if path.parent.name != historic.get('cache_key','') and original.get('identity',{}).get('dataset')!=dataset and original.get('dataset')!=dataset:
+            continue
+        record={}
+        for role,historic_role in [('train','train'),('validation','val')]:
+            x=np.load(path.parent/f'{historic_role}_x.npy',mmap_mode='r',allow_pickle=False)
+            y=np.load(path.parent/f'{historic_role}_y.npy',mmap_mode='r',allow_pickle=False)
+            ids=np.load(path.parent/f'{historic_role}_row_ids.npy',mmap_mode='r',allow_pickle=False)
+            for d in range(3):
+                keep=x[:,-1]==d
+                for suffix,value in [('x',x),('y',y),('rows',ids)]:
+                    got=np.load(g/f'd{d}-{role}-{suffix}.npy',mmap_mode='r',allow_pickle=False)
+                    assert np.array_equal(value[keep],got),(dataset,d,role,suffix)
+            record[role]=len(ids)
+        report[dataset]=record
+assert set(report)=={'movielens','kuairand'}
+report['pass']=True
+print(json.dumps(report,indent=2))

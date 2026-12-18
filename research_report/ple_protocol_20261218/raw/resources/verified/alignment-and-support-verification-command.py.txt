@@ -1,0 +1,250 @@
+from collections import Counter
+from decimal import Decimal
+import hashlib
+import json
+from pathlib import Path
+import numpy as np
+import pandas as pd
+
+cache=Path('/home_new/xzf/ple_protocol_20261218_run/checked_cache')
+audit=json.loads((cache/'AUDIT.json').read_text())
+roles=('train','validation','test')
+keys=['user_id','video_id','time_ms','tab']
+alignment=audit['kr_alignment']
+assert alignment['p3_alignment_available'] and alignment['author_mapping_available']
+assert all(record['available'] for arms in audit['populations'].values() for record in arms.values())
+assert all(record['available'] for overlaps in audit['overlaps'].values() for record in overlaps.values())
+def array_hash(arr):
+    arr=np.ascontiguousarray(arr)
+    h=hashlib.sha256()
+    h.update(str(arr.dtype).encode('ascii'))
+    h.update(str(tuple(arr.shape)).encode('ascii'))
+    h.update(arr.tobytes())
+    return h.hexdigest()
+def hash_file(path):
+    with path.open('rb') as f:
+        return hashlib.file_digest(f,'sha256').hexdigest()
+def json_hash(data):
+    return hashlib.sha256(json.dumps(data, sort_keys=True, separators=(',',':')).encode()).hexdigest()
+def manifest(dataset,arm):
+    return json.loads((cache/'populations'/dataset/arm/'manifest.json').read_text())
+def read(dataset,arm,d,role,suffix):
+    base=manifest(dataset,arm).get('base_arm',arm)
+    return np.load(cache/'populations'/dataset/base/f'd{d}-{role}-{suffix}.npy',mmap_mode='r',allow_pickle=False)
+def selected_csv(path,rows,columns,**kwargs):
+    rows=np.asarray(rows,dtype=np.int64)
+    if not len(rows): return pd.DataFrame(columns=columns)
+    assert len(np.unique(rows))==len(rows)
+    mask=np.zeros(rows.max()+1,dtype=bool)
+    mask[rows]=True
+    selected=pd.read_csv(path,usecols=columns,skiprows=lambda line:line>0 and (line>len(mask) or not mask[line-1]),**kwargs)
+    assert len(selected)==len(rows)
+    selected.index=np.sort(rows)
+    return selected.loc[rows]
+
+report={'all_populations_available':True,'all_overlaps_available':True}
+identity=cache/'identities/kuairand'
+p_events=np.load(identity/'p3_source_events.npy', mmap_mode='r',allow_pickle=False)
+a_events=np.load(identity/'author_source_events.npy', mmap_mode='r',allow_pickle=False)
+permutation=np.load(identity/'author_to_p3.npy',mmap_mode='r',allow_pickle=False)
+assert Path(alignment['permutation_file'])==identity/'author_to_p3.npy'
+dup=alignment['duplicate_mapping']
+assert array_hash(permutation)==dup['permutation_hash']
+n=len(permutation)
+assert n==len(a_events)==len(p_events)==2507666
+assert np.array_equal(np.sort(permutation),np.arange(n))
+assert np.array_equal(p_events[permutation,:4],a_events)
+
+source_dir=Path(alignment['p3_source_dir'])
+assert all(hash_file(source_dir/name)==digest for name,digest in alignment['source_hashes'].items())
+assert alignment['verified_raw_input_rows']==n and alignment['join_rows']==[n,n,n]
+p3_path=Path(audit['sources']['kuairand']['path'])
+author_path=Path(audit['sources']['author']['path'])
+fields=alignment['verified_fields']
+assert len(fields)==34 and 'tab' in fields
+p_frame=pd.read_csv(p3_path,usecols=fields)
+a_all=pd.read_csv(author_path,usecols=fields+keys[:3])
+a_filtered=a_all[a_all.tab.isin((0,1,4))]
+author_source_rows=a_filtered.index.to_numpy(np.int64)
+assert np.array_equal(a_filtered[keys].to_numpy(np.int64),a_events)
+p_frame['domain_indicator']=p_frame.tab.map({0:0,1:1,4:2})
+a_frame=a_filtered.assign(domain_indicator=a_filtered.tab.map({0:0,1:1,4:2})).reset_index(drop=True)
+del a_all,a_filtered
+assert np.array_equal(p_frame.tab.to_numpy(),p_events[:,3])
+columns=manifest('kuairand','A')['physical_domains'][0]['features']['columns']
+assert len(columns)==34 and columns[-1]=='domain_indicator'
+p_frame=p_frame[columns]
+a_frame=a_frame[columns]
+base_p3=[]
+extra_p3=[]
+a_eligible=np.zeros(n,dtype=bool)
+encoded_comparison={}
+label_differences={}
+for d,tab in enumerate((0,1,4)):
+    p_positions=np.flatnonzero(p_events[:,3]==tab)
+    a_positions=np.flatnonzero(a_events[:,3]==tab)
+    n_local=len(p_positions)
+    bounds=(0,n_local*8//10,n_local*9//10,n_local)
+    global_bounds=(0,n*8//10,n*9//10,n)
+    for role,lo,hi,glo,ghi in zip(roles,bounds,bounds[1:],global_bounds,global_bounds[1:]):
+        author_positions=a_positions[lo:hi]
+        p_expected=p_positions[lo:hi]
+        g_expected=p_positions[(p_positions>=glo)&(p_positions<ghi)]
+        for arm,expected_rows,expected_source in (
+            ('G',g_expected,g_expected),('D',p_expected,p_expected),('T',p_expected,p_expected),('E',p_expected,p_expected),
+            ('E_order',permutation[author_positions],permutation[author_positions]),
+            ('A',permutation[author_positions],author_source_rows[author_positions]),
+            ('S',permutation[author_positions],author_source_rows[author_positions])):
+            assert np.array_equal(read('kuairand',arm,d,role,'rows'),expected_rows),(arm,d,role)
+            assert np.array_equal(read('kuairand',arm,d,role,'source_rows'),expected_source),(arm,d,role)
+        if role=='test': continue
+        a_eligible[author_positions]=True
+        base_p3.extend([p_expected,g_expected])
+        extra_p3.append(permutation[author_positions])
+        left=manifest('kuairand','E_order')['physical_domains'][d]
+        right=manifest('kuairand','A')['physical_domains'][d]
+        result=encoded_comparison.setdefault(str(d),{'schema_equal':left['features']==right['features'],'roles':{}})
+        def preencoded_hash(frame):
+            return json_hash({c:{'dtype':str(frame[c].dtype),'hash':array_hash(pd.util.hash_pandas_object(frame[c],index=False).to_numpy())} for c in frame.columns})
+        assert preencoded_hash(p_frame.iloc[permutation[author_positions]])==left['roles'][role]['preencoded_x_hash']
+        assert preencoded_hash(a_frame.iloc[author_positions])==right['roles'][role]['preencoded_x_hash']
+        comparison={suffix+'_hash':bool(np.array_equal(read('kuairand','E_order',d,role,suffix),read('kuairand','A',d,role,suffix))) for suffix in ('x','y')}
+        comparison['row_ids_hash']=bool(np.array_equal(read('kuairand','E_order',d,role,'rows'),read('kuairand','A',d,role,'rows')))
+        comparison['preencoded_x_hash']=left['roles'][role]['preencoded_x_hash']==right['roles'][role]['preencoded_x_hash']
+        result['roles'][role]=comparison
+        label_differences.setdefault(str(d),{})[role]=(read('kuairand','E_order',d,role,'y')!=read('kuairand','A',d,role,'y')).sum(axis=0).astype(int).tolist()
+assert encoded_comparison==alignment['encoded_comparison']
+assert label_differences==alignment['allowed_label_differences']
+assert all(r['row_ids_hash'] for d in encoded_comparison.values() for r in d['roles'].values())
+base_p3=np.unique(np.concatenate(base_p3))
+a_order_p3=np.sort(np.concatenate(extra_p3))
+extra_p3=np.setdiff1d(a_order_p3,base_p3)
+assert len(base_p3)==alignment['allowed_base_label_verification']['verified_rows']
+assert array_hash(base_p3)==alignment['allowed_base_label_verification']['row_hash']
+assert len(extra_p3)==alignment['allowed_e_order_extra_label_verification']['verified_rows']
+assert array_hash(extra_p3)==alignment['allowed_e_order_extra_label_verification']['row_hash']
+# Independently reread source labels only for E_order and A Train/Validation.
+a_positions=np.flatnonzero(a_eligible)
+label_columns=['is_click','long_view']
+p_y=selected_csv(p3_path,permutation[a_positions],label_columns)[label_columns].to_numpy(np.float32)
+a_y=selected_csv(author_path,author_source_rows[a_positions],label_columns)[label_columns].to_numpy(np.float32)
+assert np.isin(p_y,(0,1)).all() and np.isin(a_y,(0,1)).all()
+p_y_aligned=np.full((n,2),np.nan,np.float32)
+a_y_aligned=p_y_aligned.copy()
+p_y_aligned[a_positions]=p_y
+a_y_aligned[a_positions]=a_y
+for d,tab in enumerate((0,1,4)):
+    pos=np.flatnonzero(a_events[:,3]==tab)
+    m=len(pos)
+    for role,lo,hi in [('train',0,m*8//10),('validation',m*8//10,m*9//10)]:
+        assert np.array_equal(p_y_aligned[pos[lo:hi]],read('kuairand','E_order',d,role,'y'))
+        assert np.array_equal(a_y_aligned[pos[lo:hi]],read('kuairand','A',d,role,'y'))
+
+a_df=pd.DataFrame(a_events,columns=keys)
+repeats=a_df[a_df.duplicated(keep=False)]
+groups=[repeats.index.to_numpy()[g] for g in repeats.groupby(keys,sort=False).indices.values()]
+counts=Counter()
+excluded=[]
+eligible_groups=[]
+for a_group in groups:
+    p_group=permutation[a_group]
+    assert np.array_equal(p_events[p_group,:4],a_events[a_group])
+    if a_eligible[a_group].all():
+        eligible_groups.append(a_group)
+        counts['eligible_keys']+=1
+        counts['eligible_rows']+=len(a_group)
+    else:
+        assert not a_eligible[a_group].any()
+        counts['test_keys']+=1
+        counts['test_rows']+=len(a_group)
+        excluded.extend(p_group.tolist())
+assert counts==Counter(eligible_keys=180,eligible_rows=391,test_keys=23,test_rows=52)
+assert sorted(excluded)==dup['ambiguous_test_canonical_rows']
+assert dup['duplicate_keys']==len(groups)==203 and dup['duplicate_rows']==len(repeats)==443
+assert dup['excluded_ambiguous_rows']==52 and dup['verified_matched_rows']==n-52==2507614
+assert dup['test_only_occurrence_keys']==23 and dup['x_disambiguated_keys']==0
+selected_author=np.concatenate(eligible_groups)
+selected_p3=permutation[selected_author]
+a_aux=selected_csv(author_path,author_source_rows[selected_author],keys+['play_time_ms'],dtype={'play_time_ms':str},keep_default_na=False)
+assert np.array_equal(a_aux[keys].to_numpy(np.int64),a_events[selected_author])
+a_values=[Decimal(v) for v in a_aux.play_time_ms]
+logs=['log_standard_4_08_to_4_21_pure.csv','log_standard_4_22_to_5_08_pure.csv','log_random_4_22_to_5_08_pure.csv']
+p_values=np.empty(len(selected_p3),dtype=object)
+for i,name in enumerate(logs):
+    positions=np.flatnonzero(p_events[selected_p3,4]==i)
+    if not len(positions):continue
+    canon=selected_p3[positions]
+    raw=selected_csv(source_dir/name,p_events[canon,5],keys+['play_time_ms'],dtype={'play_time_ms':str},keep_default_na=False)
+    assert np.array_equal(raw[keys].to_numpy(np.int64),p_events[canon,:4])
+    p_values[positions]=[Decimal(v) for v in raw.play_time_ms]
+assert all(v.is_finite() and v>=0 for v in list(p_values)+a_values)
+offset=0
+for a_group in eligible_groups:
+    size=len(a_group)
+    l=p_values[offset:offset+size]
+    r=a_values[offset:offset+size]
+    offset+=size
+    assert Counter(l)==Counter(r)
+    if len(set(l))==size:
+        assert list(l)==r
+        counts['play_disambiguated_keys']+=1
+        counts['play_disambiguated_rows']+=size
+    else:
+        p_group=permutation[a_group]
+        assert len(p_frame.iloc[p_group].drop_duplicates())==len(a_frame.iloc[a_group].drop_duplicates())==1
+        assert np.all(p_y_aligned[a_group]==p_y_aligned[a_group[0]])
+        assert np.all(a_y_aligned[a_group]==a_y_aligned[a_group[0]])
+        counts['xy_equivalent_keys']+=1
+        counts['xy_equivalent_rows']+=size
+assert counts['play_disambiguated_keys']==dup['play_time_ms_disambiguated_keys']==1
+assert counts['play_disambiguated_rows']==dup['play_time_ms_disambiguated_rows']==2
+assert counts['eligible_keys']==dup['play_time_ms_checked_keys']==180
+assert counts['eligible_rows']==dup['play_time_ms_checked_rows']==391
+assert counts['xy_equivalent_keys']==dup['xy_equivalent_keys']==179
+assert counts['xy_equivalent_rows']==389
+
+valid=~np.isin(permutation,excluded)
+a_keep=np.flatnonzero(valid)
+p_keep=permutation[a_keep]
+raw_comparison={}
+for col in columns:
+    left=p_frame[col].iloc[p_keep].reset_index(drop=True)
+    right=a_frame[col].iloc[a_keep].reset_index(drop=True)
+    equal=(left.eq(right).fillna(False)| (left.isna()&right.isna()))
+    # Unique typed category pairs, with an explicit missing-category code.
+    l_codes=pd.factorize(left,use_na_sentinel=False)[0]
+    r_codes=pd.factorize(right,use_na_sentinel=False)[0]
+    width=int(r_codes.max())+1
+    pair_codes=np.unique(l_codes.astype(np.int64)*width+r_codes)
+    pairs=np.column_stack((pair_codes//width,pair_codes%width))
+    one_to_many=int((np.unique(pairs[:,0],return_counts=True)[1]>1).sum())
+    many_to_one=int((np.unique(pairs[:,1],return_counts=True)[1]>1).sum())
+    raw_comparison[col]={'verified_matched_rows':len(a_keep),'excluded_ambiguous_rows':len(excluded),'different_rows':int((~equal).sum()),'missing_difference_rows':int((left.isna()!=right.isna()).sum()),'one_to_many':one_to_many,'many_to_one':many_to_one,'category_bijection':one_to_many==many_to_one==0}
+    assert raw_comparison[col]==alignment['raw_field_comparison'][col],col
+report.update(kr_role_source_orders_verified=True,permutation_hash=dup['permutation_hash'],raw_comparison=raw_comparison,allowed_labels_verified_from_source=True,allowed_label_differences=label_differences,encoded_comparison=encoded_comparison,duplicate_counts=dict(counts),excluded_canonical_ids_verified=True,matched_support=dup['verified_matched_rows'],reconstruction_receipt_scope_verified=True,raw_source_digests_verified=True)
+# Verify the saved same-label masks against both arms' own Validation arrays.
+common_count=0
+for dataset,arms in audit['overlaps'].items():
+    for pair,record in arms.items():
+        left_arm,right_arm=pair.split('-')
+        for d in range(3):
+            domain=record['domains'][str(d)]
+            if 'common_validation' not in domain:continue
+            left_rows=read(dataset,left_arm,d,'validation','rows')
+            right_rows=read(dataset,right_arm,d,'validation','rows')
+            _,li,ri=np.intersect1d(left_rows,right_rows,assume_unique=True,return_indices=True)
+            same=read(dataset,left_arm,d,'validation','y')[li]==read(dataset,right_arm,d,'validation','y')[ri]
+            stat=domain['common_validation']
+            assert stat['common_events']==len(li) and stat['label_disagreement']==(~same).sum(axis=0).astype(int).tolist()
+            for arm,neighbor,rows,idx in [(left_arm,right_arm,left_rows,li),(right_arm,left_arm,right_rows,ri)]:
+                path=cache/'populations'/dataset/arm/f'd{d}-validation-common-{neighbor}.npz'
+                with np.load(path,allow_pickle=False) as masks:
+                    events=np.zeros(len(rows),dtype=bool)
+                    events[idx]=True
+                    same_labels=np.zeros((len(rows),2),dtype=bool)
+                    same_labels[idx]=same
+                    assert np.array_equal(events,masks['events']) and np.array_equal(same_labels,masks['same_labels'])
+                common_count+=1
+report['common_validation_masks_verified']=common_count
+report['pass']=True
+print(json.dumps(report,indent=2))
