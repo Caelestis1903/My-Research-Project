@@ -13,6 +13,16 @@ import numpy as np
 import torch
 
 from . import build_tables as tables, diagnostics, models, provenance as p
+from .worker import BIN_EDGES
+
+
+def synthetic_dose():
+    return [dict(d=d, n=n, raw_grad_norm_mean=.5, zero_count=0, zero_frac=0.,
+                 clamped_count=0, clamped_frac=0., radius_mean=.1, relative_radius_mean=1.,
+                 mean_abs_adv_difference=.1,
+                 relative_radius_bins=[dict(lower=lo, upper=hi, count=n if i == 8 else 0)
+                                       for i, (lo, hi) in enumerate(zip(BIN_EDGES, (*BIN_EDGES[1:], None)))])
+            for d, n in (("all", 4), (0, 2), (1, 1), (2, 1))]
 
 
 def geometry_check():
@@ -138,8 +148,7 @@ def aggregation_smoke(measured):
             train = dict(optimizer_steps=epoch*2, exposure_rows=4, row_order_hash=str(epoch),
                          train_seconds=1., backward_calls=2, forward_calls=2, updates=2)
             if epoch==4:
-                train["dose"]=[dict(d=d,n=n,relative_radius_bins=[dict(lower=0.,upper=None,count=n)])
-                               for d,n in (("all",4),(0,2),(1,1),(2,1))]
+                train["dose"] = synthetic_dose()
             epoch_path=path/f"epoch_{epoch:03}.json"
             p.write_json(epoch_path,dict(epoch=epoch, train=train,evaluations=estimates,
                                          diagnostics=measured,resources={"rss_bytes":1000},
@@ -170,6 +179,50 @@ def aggregation_smoke(measured):
         assert not (out/"test_selected.csv").exists()
 
 
+def completion_check():
+    frozen = dict(session="constructed", freeze_hash="constructed")
+    tests = {}
+    for dataset in p.DATASETS:
+        for name in ("new_test", "historical_r10", "same_state_alias"):
+            tests[dataset, name] = dict(dataset=dataset, source=name, inference_passes=int(name == "new_test"))
+    counts = dict(logical=3, new_inference=1, historical_reuse=1, same_state_alias=1, failed=0, new_claims=1)
+    with TemporaryDirectory() as temp, patch.object(p, "REPORT", Path(temp)):
+        for dataset in p.DATASETS:
+            p.write_json(p.REPORT / f"test_cache_{dataset}_claim.json",
+                         dict(status="TEST_CACHE_OPEN_CLAIMED", dataset=dataset, **frozen))
+        path = p.REPORT / "TEST_COMPLETION.json"
+        completion = dict(**frozen, datasets={d: dict(counts) for d in p.DATASETS},
+                          saved_weights=0, remaining_states=[])
+        p.write_json(path, completion)
+        assert tables.validate_test_completion(frozen, tests) == len(p.DATASETS)
+        completion["datasets"][p.ML]["new_claims"] = 2
+        p.write_json(path, completion)
+        try:
+            tables.validate_test_completion(frozen, tests)
+        except ValueError:
+            pass
+        else:
+            raise AssertionError("Incorrect completion count accepted")
+        completion["datasets"][p.ML]["new_claims"] = 1
+        p.write_json(path, completion)
+        marker = p.REPORT / f"test_cache_{p.ML}_claim.json"
+        p.write_json(marker, dict(status="TEST_CACHE_OPEN_CLAIMED", dataset=p.ML,
+                                  session="different", freeze_hash=frozen["freeze_hash"]))
+        try:
+            tables.validate_test_completion(frozen, tests)
+        except ValueError:
+            pass
+        else:
+            raise AssertionError("Incorrect cache claim accepted")
+        marker.unlink()
+        try:
+            tables.validate_test_completion(frozen, tests)
+        except ValueError:
+            pass
+        else:
+            raise AssertionError("Missing cache claim accepted")
+
+
 def main():
     assert not p.stop_marker(), "Stop requested"
     torch.manual_seed(123)
@@ -177,6 +230,7 @@ def main():
     measured = geometry_check()
     number_checks()
     aggregation_smoke(measured)
+    completion_check()
     print("Synthetic panel, decomposition, dose, coverage, five-seed statistics, HPO and serialization checks PASS")
 
 

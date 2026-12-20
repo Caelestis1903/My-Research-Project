@@ -1,5 +1,6 @@
 """CPU-only RAM selection, resource and mocked Test authorization checks."""
 from concurrent.futures import ThreadPoolExecutor
+from copy import deepcopy
 from pathlib import Path
 from tempfile import TemporaryDirectory
 from types import SimpleNamespace
@@ -150,13 +151,124 @@ def check_freeze():
             load.assert_called_once()
 
 
+def check_trajectory():
+    from . import build_tables, diagnostics, models
+    from .check_tables import geometry_check, synthetic_dose
+
+    measured = geometry_check()
+    key = ("KR_R5", "A8_BASE", 2022)
+    config = dict(dataset="constructed", mechanism="A8", diagnostics=True,
+                  steps_per_epoch=2, train_rows=4)
+    metrics = dict.fromkeys(build_tables.METRICS, .5)
+    for cell in build_tables.CELLS:
+        metrics.update({cell+"_n": 2, cell+"_positives": 1, cell+"_negative": 1})
+    sources = {"synthetic": "source"}
+    with TemporaryDirectory() as directory:
+        path = Path(directory) / "attempt1"
+        path.mkdir()
+        manifest = dict(config=config, key=list(key), session="constructed", source_hash=p.digest(sources),
+                        data_hash="constructed", config_hash=p.digest(config), init_hash="constructed",
+                        pid=123, gpu_uuid="constructed", test_access_count=0, saved_weights=0)
+        p.write_json(path / "run_manifest.json", manifest)
+        rows = []
+        for epoch in range(1, 5):
+            diag = deepcopy(measured)
+            diag["probe_key"] = f"va_hat_20261220|constructed|2022|{epoch}|diagnostic_probe"
+            estimates = {name: dict(metrics, model_hash=f"model-{epoch}") for name in p.READOUTS}
+            rows.append(dict(epoch=epoch, test_access_count=0, evaluation_kernel="constructed",
+                             train=dict(optimizer_steps=epoch*2, exposure_rows=4, row_order_hash=str(epoch),
+                                        dose=synthetic_dose() if epoch == 4 else []),
+                             evaluations=estimates, diagnostics=diag))
+        receipt = {k: v for k, v in manifest.items() if k != "config"} | dict(
+            manifest_sha256=p.sha_file(path / "run_manifest.json"),
+            row_order_digest=p.digest([str(e) for e in range(1, 5)]),
+            selected={name: dict(readout=name, selected_epoch=1, selected_model_hash="model-1",
+                                 component_hashes=["model-1"], component_roles=[name], metrics=metrics)
+                      for name in p.READOUTS})
+
+        def verify(candidate_rows, candidate_receipt=receipt, panels=None):
+            for row in candidate_rows:
+                p.write_json(path / f"epoch_{row['epoch']:03d}.json", row)
+            result = dict(candidate_receipt, epoch_sha256={str(e): p.sha_file(path / f"epoch_{e:03d}.json")
+                                                          for e in range(1, 5)})
+            p.write_json(path / "validation_frozen.json", result)
+            return selection.verify_trajectory(key, path, result, {}, "constructed", sources, panels)
+
+        with (patch.object(selection, "verify_deposit", return_value=True),
+              patch.object(p, "config", return_value=config),
+              patch.object(p, "run_root", return_value=path.parent),
+              patch.object(p, "load_inputs", return_value=object()),
+              patch.object(diagnostics, "panel", return_value=(None, measured["panel"])),
+              patch.object(p, "EPOCHS", range(1, 5)),
+              patch.object(models, "eval_kernel", return_value="constructed")):
+            assert verify(rows)
+            # The shared registry is populated by the first trajectory and reused at freeze.
+            panels = {}
+            assert verify(rows, panels=panels)
+            assert panels == {"constructed": measured["panel"]}
+            broken = deepcopy(rows)
+            broken[1]["diagnostics"]["quality"].pop()
+            rejects(lambda: verify(broken))
+            broken = deepcopy(rows)
+            broken[1]["diagnostics"]["quality"][0]["metrics"]["native_zero"]["undefined"] += 1
+            rejects(lambda: verify(broken))
+            broken = deepcopy(rows)
+            broken[1]["diagnostics"]["quality"][0]["metrics"].pop("actual_radius")
+            rejects(lambda: verify(broken))
+            broken = deepcopy(rows)
+            broken[3]["train"]["dose"][0]["relative_radius_bins"][0]["count"] += 1
+            rejects(lambda: verify(broken))
+            broken = deepcopy(rows)
+            broken[3]["evaluations"][p.ONLINE]["d0t0_positives"] += 1
+            rejects(lambda: verify(broken))
+            broken = deepcopy(rows)
+            broken[3]["evaluations"][p.TEACHER]["model_hash"] = "different"
+            rejects(lambda: verify(broken))
+            broken = deepcopy(rows)
+            broken[3]["evaluations"][p.TEACHER]["macro_logloss"] = .4
+            rejects(lambda: verify(broken))
+            broken_receipt = deepcopy(receipt)
+            broken_receipt["selected"][p.TEACHER]["selected_epoch"] = 2
+            rejects(lambda: verify(rows, broken_receipt))
+            broken = deepcopy(rows)
+            for row in broken:
+                row["diagnostics"]["panel"]["validation_row_id_hash"] = "different"
+            rejects(lambda: verify(broken, panels=panels))
+
+
+def check_warmup():
+    with TemporaryDirectory() as directory:
+        paths = {}
+        values = dict(model_hash="clean", macro_auc=.5)
+        independent = dict(model_hash="teacher-clean", macro_auc=.6)
+        for arm in ("A0_BASE", "A8_BASE", "A5_BASE"):
+            key = ("KR_R5", arm, 2022)
+            path = Path(directory) / arm
+            path.mkdir()
+            paths[key] = path
+            for epoch in (1, 2, 3):
+                p.write_json(path / f"epoch_{epoch:03d}.json",
+                             dict(evaluations={p.ONLINE: values, p.FAST: values,
+                                               p.TEACHER: values if arm == "A8_BASE" else independent}))
+        with patch.object(p, "roster", return_value=tuple(paths)):
+            selection.verify_clean_warmup(paths)
+            path = paths["KR_R5", "A5_BASE", 2022] / "epoch_002.json"
+            row = p.read_json(path)
+            row["evaluations"][p.TEACHER]["model_hash"] = "different"
+            p.write_json(path, row)
+            rejects(lambda: selection.verify_clean_warmup(paths))
+
+
 def main():
     torch.set_num_threads(1)
     check_pipe()
     check_admission()
+    check_trajectory()
+    check_warmup()
     check_freeze()
     print("PASS: CPU RAM selection, strict tie, current admission, post-OOM physical fit, "
-          "complete roster/HPO freeze, stop/authorization and exclusive mock cache access")
+          "trajectory diagnostics/dose/six-cell coverage, warmup and A8 alias, complete roster/HPO freeze, "
+          "stop/authorization and exclusive mock cache access")
 
 
 if __name__ == "__main__":

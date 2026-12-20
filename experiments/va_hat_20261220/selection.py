@@ -149,12 +149,17 @@ def verify_deposit(key, receipt, entries):
     return True
 
 
-def verify_trajectory(key, path, receipt, entries, session, sources):
+def verify_trajectory(key, path, receipt, entries, session, sources, panels=None):
     """Check every immutable epoch and reconstruct each earliest-best selection."""
-    from . import models
+    from . import build_tables, diagnostics, models
 
     verify_deposit(key, receipt, entries)
     config = p.config(key)
+    if panels is None:
+        panels = {}
+    dataset = config["dataset"]
+    if config["diagnostics"] and dataset not in panels:
+        _, panels[dataset] = diagnostics.panel(dataset, p.load_inputs(dataset))
     p.require(path.parent == p.run_root(key) and path.resolve() == path
               and p.read_json(path / "validation_frozen.json") == receipt
               and receipt["session"] == session and receipt["source_hash"] == p.digest(sources)
@@ -183,14 +188,18 @@ def verify_trajectory(key, path, receipt, entries, session, sources):
                   f"Epoch completeness differs: {filename}")
         orders.append(train["row_order_hash"])
         if config["diagnostics"]:
-            p.require(all(row["diagnostics"].get(field)
-                          for field in ("components", "quality", "task_direction", "pairwise")),
-                      f"Required diagnostics missing: {filename}")
+            diag = row["diagnostics"]
+            p.require(diag["probe_key"] == f"va_hat_20261220|{dataset}|{key[2]}|{epoch}|diagnostic_probe",
+                      f"Diagnostic probe identity differs: {filename}")
+            build_tables.validate_diagnostics(diag, panels, dataset)
+        if epoch > 3 and config["mechanism"] != "A0":
+            build_tables.validate_dose(train["dose"], config)
+        if config["mechanism"] == "A8":
+            p.require(row["evaluations"][p.FAST] == row["evaluations"][p.TEACHER],
+                      f"A8 Validation alias differs: {filename}")
         for name, estimate in row["evaluations"].items():
             metrics = {field: value for field, value in estimate.items() if field != "model_hash"}
-            p.require(set(metrics) == set(entries[name].endpoint["metrics"])
-                      and all(math.isfinite(value) for value in metrics.values()),
-                      f"Invalid Validation metrics in {filename}/{name}")
+            build_tables.validate_metrics(metrics)
             if name not in winners or metrics["macro_auc"] > winners[name]["metrics"]["macro_auc"]:
                 winners[name] = dict(readout=name, selected_epoch=epoch,
                                      selected_model_hash=estimate["model_hash"],
@@ -198,6 +207,11 @@ def verify_trajectory(key, path, receipt, entries, session, sources):
                                      component_roles=[name], metrics=metrics)
     p.require(p.digest(orders) == receipt["row_order_digest"] and winners == receipt["selected"],
               f"Selection is inconsistent with full Validation history: {key}")
+    if config["mechanism"] == "A8":
+        fast, teacher = winners[p.FAST], winners[p.TEACHER]
+        p.require(all(fast[field] == teacher[field] for field in
+                      ("selected_epoch", "selected_model_hash", "component_hashes", "metrics")),
+                  f"A8 selected Fast/Teacher identity differs: {key}")
     return True
 
 
@@ -256,9 +270,10 @@ def verify_clean_warmup(paths):
     """Check same-profile, same-seed clean warmup state identity across arms."""
     reference = {}
     for key in p.roster():
+        roles = ("online", "ema_fast") if key[1] == "A8_BASE" else p.READOUTS
         for epoch in (1, 2, 3):
             row = p.read_json(paths[key] / f"epoch_{epoch:03d}.json")
-            for role in ("online", "ema_fast"):
+            for role in roles:
                 shared = key[0], key[2], epoch, role
                 values = row["evaluations"][role]
                 expected = reference.setdefault(shared, values)
@@ -271,10 +286,11 @@ def freeze(sources, session, paths, receipts, states, stopped):
     p.require(set(receipts) == set(states) == set(paths) == set(roster) and len(roster) == 195,
               "Global freeze requires all 195 registered trajectories")
     trajectories = []
+    panels = {}
     for key in roster:
         p.require(not stopped(), "Stop requested during Validation freeze")
         receipt = receipts[key]
-        verify_trajectory(key, paths[key], receipt, states[key], session, sources)
+        verify_trajectory(key, paths[key], receipt, states[key], session, sources, panels)
         disposition = check_parity(key, receipt)
         trajectories.append(dict(
             key=list(key), path=str(paths[key]), selected=receipt["selected"],

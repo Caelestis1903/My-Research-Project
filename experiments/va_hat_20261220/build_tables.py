@@ -9,6 +9,8 @@ from collections import defaultdict
 from itertools import product
 from pathlib import Path
 from statistics import mean, stdev
+from hashlib import sha256
+from struct import pack
 
 from . import provenance as p
 from .diagnostics import COMPONENTS, DIRECTIONS, DOSES
@@ -42,8 +44,11 @@ TRAIN_FIELDS = (
 def validate_metrics(values):
     p.require(set(values) == set((*METRICS, *COUNTS))
               and all(math.isfinite(v) for v in values.values())
+              and all(values[k] >= 0 and int(values[k]) == values[k] for k in COUNTS)
               and all(values[f"{cell}_positives"] + values[f"{cell}_negative"] == values[f"{cell}_n"]
-                      for cell in CELLS), "Malformed six-cell metrics")
+                      for cell in CELLS)
+              and all(values[f"d{d}t0_n"] == values[f"d{d}t1_n"] for d in range(3)),
+              "Malformed six-cell metrics")
 
 
 def metrics_of(endpoint):
@@ -252,19 +257,72 @@ def write_table(output, filename, rows, manifest):
         manifest.extend(table.finish())
 
 
+def validate_dose(dose, config):
+    """Validate the complete native training dose population and its bins."""
+    from .worker import BIN_EDGES
+
+    domains = {v["d"]: v for v in dose}
+    p.require(set(domains) == {"all", 0, 1, 2} and len(dose) == 4
+              and sum(domains[d]["n"] for d in range(3)) == config["train_rows"]
+              and domains["all"]["n"] == config["train_rows"], "Missing full training dose population")
+    edges = list(zip(BIN_EDGES, (*BIN_EDGES[1:], None)))
+    for v in dose:
+        n = v["n"]
+        bins = v["relative_radius_bins"]
+        p.require(type(n) is int and n > 0
+                  and [(b["lower"], b["upper"]) for b in bins] == edges
+                  and all(type(b["count"]) is int and b["count"] >= 0 for b in bins)
+                  and sum(b["count"] for b in bins) == n
+                  and all(math.isfinite(v[k]) and v[k] >= 0 for k in
+                          ("radius_mean", "relative_radius_mean", "mean_abs_adv_difference")),
+                  "Malformed training dose record")
+        fields = ("raw_grad_norm_mean", "zero_count", "zero_frac", "clamped_count", "clamped_frac")
+        if config["mechanism"] == "A1":
+            p.require(all(v[k] is None for k in fields), "Random dose gradient fields must be undefined")
+        else:
+            p.require(math.isfinite(v["raw_grad_norm_mean"]) and v["raw_grad_norm_mean"] >= 0
+                      and all(type(v[f"{kind}_count"]) is int and 0 <= v[f"{kind}_count"] <= n
+                              and v[f"{kind}_frac"] == v[f"{kind}_count"] / n
+                              for kind in ("zero", "clamped")), "Malformed dose gradient counts")
+    p.require(all(domains["all"]["relative_radius_bins"][i]["count"] ==
+                  sum(domains[d]["relative_radius_bins"][i]["count"] for d in range(3))
+                  for i in range(len(edges))), "Training dose bins differ from domain totals")
+    if config["mechanism"] != "A1":
+        p.require(all(domains["all"][field] == sum(domains[d][field] for d in range(3))
+                      for field in ("zero_count", "clamped_count")), "Training dose counts differ from domain totals")
+
+
 def validate_diagnostics(diag, panels, dataset):
     panel = diag["panel"]
     p.require(panel["dataset"] == dataset and panel["n"] == len(panel["row_ids"]) == sum(panel["domain_counts"])
-              and len(set(panel["row_ids"])) == panel["n"], "Diagnostic panel identity differs")
+              and len(set(panel["row_ids"])) == panel["n"]
+              and len(panel["domain_counts"]) == 3 and all(0 <= v <= 128 for v in panel["domain_counts"])
+              and panel["row_id_hash"] == sha256(pack(f"<{panel['n']}q", *panel["row_ids"])).hexdigest(),
+              "Diagnostic panel identity differs")
     if dataset in panels:
         p.require(panel == panels[dataset], "Diagnostic panel changed across arm/seed/epoch")
     else:
         panels[dataset] = panel
     support = {row["d"]: row for row in diag["equal_radius_support"]}
-    p.require(set(support) == set(range(3)), "Missing common-support domain")
+    p.require(set(support) == set(range(3)) and len(diag["equal_radius_support"]) == 3,
+              "Missing common-support domain")
     for d, row in support.items():
         p.require(row["n"] == panel["domain_counts"][d] and 0 <= row["common_n"] <= row["n"]
-                  and set(row["excluded"]) == set(DIRECTIONS), "Invalid common radius support")
+                  and set(row["excluded"]) == set(DIRECTIONS)
+                  and all(type(n) is int and 0 <= n <= row["n"] - row["common_n"]
+                          for n in row["excluded"].values())
+                  and sum(row["excluded"].values()) >= row["n"] - row["common_n"],
+                  "Invalid common radius support")
+    decompositions = {f"HA_local_hist_{s}" for s in ("joint", 0, 1)} | {
+        f"{c}_joint_tasks" for c in COMPONENTS}
+    p.require(set(diag["decomposition"]) == decompositions, "Diagnostic decomposition coverage differs")
+    for residual in diag["decomposition"].values():
+        p.require(residual["n"] == panel["n"]
+                  and all(type(residual[k]) is int and 0 <= residual[k] <= panel["n"] for k in
+                          ("nonzero_count", "expected_nonzero_count", "residual_nonzero_count"))
+                  and all(math.isfinite(residual[k]) for k in ("max_abs", "absolute_l2"))
+                  and (residual["relative_l2"] is None
+                       or math.isfinite(residual["relative_l2"])), "Malformed diagnostic decomposition")
     checks = {
         "components": (("d", "t", "scope"), {(d,t,s) for d,t in product(range(3), range(2)) for s in ("joint",t)}),
         "quality": (("d", "t", "direction", "dose_kind"), set(product(range(3),range(2),DIRECTIONS,DOSES))),
@@ -273,6 +331,18 @@ def validate_diagnostics(diag, panels, dataset):
                      {(d,a,b,dose) for d in range(3) for i,a in enumerate(DIRECTIONS)
                       for b in DIRECTIONS[i+1:] for dose in DOSES}),
     }
+    component_fields = {"norm_local", "norm_hist", "norm_HA", "R_hist",
+                        "cos_local_hist", "cos_HA_local", "cos_HA_hist", "decomposition_residual_norm"}
+    joint_fields = {"clean_abs_p_q", "clean_square_p_q", "clean_KL_q_p", "probe_abs_pr_p",
+                    "probe_KL_p_pr", "clean_label_BCE", "teacher_label_BCE"}
+    task_fields = {f"task_cos_{a}_{b}" for i, a in enumerate(DIRECTIONS) for b in DIRECTIONS[i+1:]}
+    metric_fields = {
+        "quality": {"clean_abs_p_q", "clean_KL_q_p", "abs_adv_p", "KL_p_adv", "abs_adv_q", "KL_q_adv",
+                    "delta_abs_q", "delta_KL_q", "delta_label_BCE", "actual_radius", "nominal_radius",
+                    "relative_radius", "native_direction_norm", "native_clamped", "native_zero"},
+        "task_direction": {"cos_t0_t1", "norm0", "norm1", "norm0_over_norm1", "task_sum_residual_norm"},
+        "pairwise": {"cos", "norm_first", "norm_second", "norm_ratio"},
+    }
     for kind, (fields, expected) in checks.items():
         rows = diag[kind]
         observed = {tuple(row[key] for key in fields) for row in rows}
@@ -280,9 +350,17 @@ def validate_diagnostics(diag, panels, dataset):
         for row in rows:
             group = support[row["d"]]
             expected_n = group["common_n"] if row.get("dose_kind") == "equal_radius" else group["n"]
-            p.require(row["n"] == expected_n and all(m["n"] + m["undefined"] == expected_n
-                      and 0 <= m["zeros"] <= m["n"] for m in row["metrics"].values()),
-                      f"Diagnostic sample count differs: {kind}")
+            expected_fields = (component_fields | (joint_fields if row["scope"] == "joint" else task_fields)
+                               if kind == "components" else metric_fields[kind])
+            p.require(row["n"] == expected_n and set(row["metrics"]) == expected_fields,
+                      f"Diagnostic metric coverage differs: {kind}")
+            for m in row["metrics"].values():
+                p.require(all(type(m[k]) is int and m[k] >= 0 for k in ("n", "undefined", "zeros"))
+                          and m["n"] + m["undefined"] == expected_n and m["zeros"] <= m["n"]
+                          and all(m[k] is None if not m["n"] else math.isfinite(m[k])
+                                  for k in ("mean", "p05", "p50", "p95"))
+                          and (m["sd"] is None if m["n"] < 2 else math.isfinite(m["sd"])),
+                          f"Diagnostic sample count or summary differs: {kind}")
     return support
 
 
@@ -358,6 +436,30 @@ def test_rows(path, key, frozen, common, receipt, selected, kernels):
     p.require(sum(row["inference_passes"] for row in rows.values()) == record["test_access_count"],
               f"Test inference count differs: {key}")
     return record, rows
+
+
+def validate_test_completion(frozen, tests):
+    """Reconcile actual cache claims and dispatch completion with authenticated endpoints."""
+    markers = sorted(p.REPORT.glob("test_cache_*_claim.json"))
+    expected = {p.REPORT / f"test_cache_{dataset}_claim.json" for dataset in p.DATASETS}
+    p.require(set(markers) == expected, "Test cache claim coverage differs")
+    completion = p.read_json(p.REPORT / "TEST_COMPLETION.json")
+    p.require(completion["session"] == frozen["session"]
+              and completion["freeze_hash"] == frozen["freeze_hash"]
+              and completion["saved_weights"] == 0 and completion["remaining_states"] == []
+              and set(completion["datasets"]) == set(p.DATASETS), "Test completion identity differs")
+    for dataset in p.DATASETS:
+        marker = p.read_json(p.REPORT / f"test_cache_{dataset}_claim.json")
+        p.require(marker == dict(status="TEST_CACHE_OPEN_CLAIMED", dataset=dataset,
+                                 session=frozen["session"], freeze_hash=frozen["freeze_hash"]),
+                  f"Test cache claim differs: {dataset}")
+        rows = [row for row in tests.values() if row["dataset"] == dataset]
+        new = sum(row["inference_passes"] for row in rows)
+        counts = dict(logical=len(rows), new_inference=new, new_claims=new, failed=0,
+                      historical_reuse=sum(row["source"] == "historical_r10" for row in rows),
+                      same_state_alias=sum(row["source"] == "same_state_alias" for row in rows))
+        p.require(completion["datasets"][dataset] == counts, f"Test completion counts differ: {dataset}")
+    return len(markers)
 
 
 def domain_attributes(selected, tests, *, final):
@@ -543,11 +645,7 @@ def build(*, validation_only=False):
 
             if epoch > 3 and config["mechanism"] != "A0":
                 dose = train["dose"]
-                p.require({str(v["d"]) for v in dose} == {"all","0","1","2"} and len(dose) == 4
-                          and sum(v["n"] for v in dose if v["d"] != "all") == config["train_rows"]
-                          and next(v["n"] for v in dose if v["d"] == "all") == config["train_rows"]
-                          and all(sum(b["count"] for b in v["relative_radius_bins"]) == v["n"] for v in dose),
-                          f"Missing full training dose population: {key} E{epoch}")
+                validate_dose(dose, config)
                 stream("train_dose.csv.gz", [dict(**epmeta, **stage, **flat(v)) for v in dose])
 
             if config["diagnostics"]:
@@ -602,6 +700,9 @@ def build(*, validation_only=False):
         p.require(len(roster_rows) == 195 and epoch_count == 9750 and len(selected) == len(tests) == 585
                   and diagnostic_epochs == 23*5*50 and streams["validation_epochs.csv"].n == 29250,
                   "Registered experiment/table coverage differs")
+        cache_claims = validate_test_completion(frozen, tests)
+    else:
+        cache_claims = 0
     for table in streams.values():
         manifest.extend(table.finish())
 
@@ -657,7 +758,7 @@ def build(*, validation_only=False):
                         test_complete=len(tests)//3, incomplete=len(roster_rows)-len(selected)//3,
                         failed_attempts=sum(row["failed_attempts"] for row in cost_rows),
                         test_logical_rows=len(tests), test_access_count=sum(row["inference_passes"] for row in tests.values()),
-                        historical_replay_matched=replay_count, test_cache_claims=0 if validation_only else 2,
+                        historical_replay_matched=replay_count, test_cache_claims=cache_claims,
                         successful_trajectories=sum(row["status"] == "complete" for row in roster_rows),
                         by_source=sources, validation_epochs=epoch_count, diagnostic_epochs=diagnostic_epochs,
                         readouts={name: dict(validation=sum(key[-1]==name for key in selected),
