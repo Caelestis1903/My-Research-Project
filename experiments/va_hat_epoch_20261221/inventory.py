@@ -1,5 +1,7 @@
 """Read-only validation endpoint inventory for the approved P budget extension."""
 import argparse
+import ast
+import io
 from collections import Counter, defaultdict
 import csv
 from functools import cache
@@ -159,6 +161,23 @@ class Inventory:
         expected = {("baseline", "primary"):13, ("baseline", "screen"):3, ("domain", "domain"):8}
         if counts != expected or sum(j["reuse"] for j in self.jobs) != 1:
             self.errors.append(dict(scope="trigger counts", error=f"Actual {dict(counts)}; expected {expected}, one reuse"))
+        expected_baselines = {
+            ("MPT-Rec","kuairand",seed,.001,"primary") for seed in (2022,2023,2025,2026)
+        } | {("MPT-Rec","movielens",seed,.001,"primary") for seed in SEEDS} | {
+            ("SDSP","kuairand",seed,.001,"primary") for seed in (2022,2024,2025)
+        } | {("AREAD","kuairand",2026,.0005,"primary"),
+             ("HiNet","kuairand",2022,.0001,"screen"),
+             ("MPT-Rec","kuairand",2022,.0001,"screen"),
+             ("MPT-Rec","movielens",2022,.0001,"screen")}
+        expected_domains = {
+            ("kuairand","S","PLE",seed,2,False) for seed in (2022,2023,2025,2026)
+        } | {("kuairand","S","MMoE",seed,2,seed==2023) for seed in (2022,2023,2024,2026)}
+        actual_baselines = {(j["model"],j["dataset"],j["seed"],j["lr"],j["role"])
+                            for j in self.jobs if j["kind"]=="baseline"}
+        actual_domains = {(j["dataset"],j["arm"],j["model"],j["seed"],j["physical_domain"],j["reuse"])
+                          for j in self.jobs if j["kind"]=="domain"}
+        if actual_baselines!=expected_baselines or actual_domains!=expected_domains:
+            self.errors.append(dict(scope="trigger identities",error="Approved baseline/domain roster differs"))
         if require_current and self.pending:
             self.errors.append(dict(scope="current", error=f"{len(self.pending)} missing current completions"))
         result = dict(schema_version=1, policy="P", require_current=require_current,
@@ -550,8 +569,9 @@ def fixed_round(inv, scope):
         if c["status"] in ("completed","frozen") and c.get("path"):
             receipt_paths[c["dataset"],c["arm"],int(c["seed"])] = c
     completed_endpoints=[r for r in rows(endpoints) if r["split"]=="validation" and r.get("availability")=="complete"]
-    selected = {(r["dataset"],r["arm"],int(r["seed"]),r["readout"]):r
-                for r in completed_endpoints if r["stage"]=="selected"}
+    selected_rows = [r for r in completed_endpoints if r["stage"]=="selected"]
+    selected = {(r["dataset"],r["arm"],int(r["seed"]),r["readout"]):r for r in selected_rows}
+    require(len(selected)==len(selected_rows) and set(groups) == set(selected), f"{scope} selected/curve key coverage differs")
     for k, curve in sorted(groups.items()):
         dataset,arm,seed,readout = k
         endpoint = selected.get(k)
@@ -578,6 +598,14 @@ def fixed_round(inv, scope):
         require(L == 50,"Unexpected fixed-budget completion")
         curve.sort(key=lambda x:int(x["epoch"]))
         consecutive(curve,L)
+        original = [r for r in rows(path/"validation_epochs.csv") if r["readout"] == readout]
+        original.sort(key=lambda x:int(x["epoch"]))
+        consecutive(original,L)
+        for aggregate, native in zip(curve, original, strict=True):
+            require(all(aggregate.get(field) == native[field] for field in
+                        ("dataset","seed","readout","epoch","model_hash","trajectory_id","source_hash","data_hash","config_hash"))
+                    and numeric_metrics(native) == numeric_metrics(aggregate),
+                    f"Aggregate/source Validation curve differs {scope}/{k}/{native['epoch']}")
         peak = best_epoch(curve)
         best = int(peak["epoch"])
         reference = receipt["selected"][readout]
@@ -586,7 +614,7 @@ def fixed_round(inv, scope):
         # The exact copied curves share a receipt and immutable source CSV. Across
         # versions a different receipt always yields a distinct identity.
         key = safe_key("fixed",sha(receipt_path),readout)
-        role = "screen" if scope=="R9" else "reference" if c["status"]=="frozen" else "primary"
+        role = "reference" if c["status"]=="frozen" else "screen" if scope=="R9" else "primary"
         inv.add(source=scope,scope="fixed-budget round",role=role,dataset=dataset,model=endpoint.get("model") or "M3OE",
             config=arm,seed=seed,readout=readout,policy="V",cap=50,last=L,best=best,stop_reason="fixed_budget",
             coverage="full curve",evidence=receipt_path,validation=numeric_metrics(peak),key=key,
@@ -602,6 +630,18 @@ def fixed_round(inv, scope):
             continue
         e=int(ep["epoch"])
         require(e==int(ep["stage"][1:]),"Original fixed endpoint differs from its registered epoch")
+        if historical["coverage"]=="full curve":
+            point = groups[k][e-1]
+            require(int(point["epoch"])==e and point["model_hash"]==ep["model_hash"],
+                    "Fixed endpoint differs from original full curve")
+            same_metrics(point,ep,fields={f"d{d}t{t}_{m}" for d in range(3) for t in range(2) for m in ("auc","logloss")})
+        else:
+            fixed_key=safe_key(historical["key"],ep["stage"])
+            matches=[r for r in inv.rows if r["source"]=="EXP068-fixed" and r["key"]==fixed_key]
+            require(len(matches)==1 and matches[0]["state_hash"]==ep["model_hash"],
+                    "Sparse fixed endpoint differs from authenticated source")
+            same_metrics(matches[0]["validation"],ep,fields={f"d{d}t{t}_{m}" for d in range(3) for t in range(2)
+                                                             for m in ("auc","logloss")})
         inv.add(source=scope+"-fixed",scope="registered fixed endpoint",role="fixed",dataset=k[0],
             model=historical["model"],config=k[1],seed=k[2],readout=k[3],policy="F",cap=historical["original_cap"],
             last=historical["last_epoch"],best=e,stop_reason=historical["stop_reason"],coverage=historical["coverage"],
@@ -624,45 +664,164 @@ def s5_records(path):
     return groups
 
 
+FIVE = P / "research_reports/2026-11-03_mdmt_five_seed_completion"
+OVERNIGHT = P / "research_reports/2026-11-03_overnight_AB"
+
+
+def same_metrics(reference, observed, *, fields=None):
+    left, right = numeric_metrics(reference), numeric_metrics(observed)
+    fields = set(left) if fields is None else fields
+    require(fields <= set(left) and fields <= set(right)
+            and all(left[k] == right[k] or
+                    (k.endswith(("_auc","_logloss")) and math.isclose(left[k],right[k],rel_tol=0,abs_tol=1e-15))
+                    for k in fields), "Validation scalar identity differs")
+
+
+def check_cell_rows(group, metrics):
+    for row in group:
+        cell = row["cell"]
+        if re.fullmatch(r"d[0-2]t[0-1]",cell):
+            for field, alias in (("auc","auc"),("logloss","logloss"),("support","count"),("positive","positive")):
+                require(math.isclose(float(row[field]),float(metrics[f"{cell}_{alias}"]),rel_tol=0,abs_tol=1e-15),
+                        f"Sparse reference cell identity differs {cell}/{field}")
+
+
+def authenticate_exp080(inv, reference):
+    path = Path(reference["source_ref"])
+    require(path.name=="result.json" and path.parent.name==reference["trajectory_id"]
+            and path.is_relative_to(S5.parents[1]), "Unregistered EXP080 completion path")
+    result = read(path)
+    completion_path = path.with_name("COMPLETE_VERIFIED.json")
+    completed = read(completion_path)
+    job = result["job"]
+    kind = reference["readout"]
+    require(result["epochs"]==50 and result["cost_class"]=="NEW_SCIENTIFIC_TRAIN"
+            and result["test_evaluations"]==0
+            and completed["result_hash"]==digest(result)
+            and completed["owner_generation"]==result["owner_generation"]
+            and (job["dataset"],job["arm"],job["seed"],job["key"],job["source_hash"],digest(job["config"]),result["data_hash"])
+            ==(reference["dataset"],reference["arm"],int(reference["seed"]),reference["trajectory_id"],
+               reference["source_hash"],reference["config_hash"],reference["data_hash"]),
+            "EXP080 original completion identity differs")
+    inv.evidence(path)
+    inv.evidence(completion_path)
+    curve = []
+    for ep in path.parent.glob(result["owner_generation"][:10]+"-attempt*/epoch_*.json"):
+        event = read(ep)
+        ram_path = ep.with_name(f"RAM_{event['epoch']:02}.json")
+        ram = read(ram_path)
+        require(event["ram_state_hash"]==ram["state_hash"] and ram["owner_generation"]==result["owner_generation"],
+                "EXP080 committed epoch identity differs")
+        inv.evidence(ep)
+        inv.evidence(ram_path)
+        curve.append(dict(epoch=event["epoch"],**event["validation"][kind]))
+    curve.sort(key=lambda x:x["epoch"])
+    consecutive(curve,50)
+    peak = best_epoch(curve)
+    selected, final = (next(r for r in result["rows"] if r["readout"]==kind and r["checkpoint_rule"]==rule
+                            and r["split"]=="validation") for rule in ("selected","E50"))
+    require(selected["epoch"]==peak["epoch"]==result["selected_epochs"][kind]
+            and selected["model_hash"]==result["selected_hashes"][kind]==reference["model_hash"]
+            and final["epoch"]==50 and selected["trajectory_id"]==final["trajectory_id"]==job["key"],
+            "EXP080 selected/final endpoint identity differs")
+    same_metrics(peak,selected)
+    same_metrics(curve[-1],final)
+    return dict(key=safe_key("fixed",job["key"],kind),last_epoch=result["epochs"],
+                selected_epoch=peak["epoch"],state_hash=selected["model_hash"],validation=numeric_metrics(selected),
+                config_hash=digest(job["config"]),source_hash=job["source_hash"],data_hash=result["data_hash"],
+                completion_sha256=sha(completion_path),evidence=str(completion_path))
+
+
 def sparse_ref(inv, scope, key, endpoint):
     path = Path(endpoint["source_table"])
-    groups = s5_records(path)
     dataset,arm,seed,readout = key
     original_arm = endpoint.get("historical_source_arm") or arm
-    group = groups.get((dataset,original_arm,seed,readout,"selected"))
-    if not group:
-        group = next((v for k,v in groups.items() if k[0]==dataset and k[2:]==(seed,readout,"selected")
-                      and v[0]["model_hash"]==endpoint["model_hash"]),None)
+    group = s5_records(path).get((dataset,original_arm,seed,readout,"selected"))
     require(group,"No authenticated sparse source endpoint")
     reference = group[0]
-    final_group = groups.get((dataset,reference["arm"],seed,readout,"E50"))
-    if not final_group:
-        final_group = s5_records(HISTORY).get((dataset,reference["arm"],seed,readout,"E50"))
-    final_evidence=HISTORY
-    if not final_group:
-        # Published comparison endpoints are sparse in S5. The original EXP068
-        # frozen E50 row supplies the explicit completion boundary.
-        final_evidence=P/"research_reports/2026-11-03_overnight_AB/ENDPOINTS.csv"
-        inv.evidence(final_evidence,"eb260009b1172f3fb4ed25a12cc1836c06a1ffb24bf583cea1e7e08de4943fce")
-        baseline_arm={"M3OE_FIXED1_ADAPTED":"A0","A00":"A0"}.get(reference["arm"],reference["arm"])
-        final_group=[r for r in rows(final_evidence) if r["split"]=="validation" and r["dataset"]==dataset
-                     and int(r["seed"])==seed and r["arm"]==baseline_arm and r["estimator"]==readout
-                     and r["checkpoint"]=="E50"]
-    require(final_group and all(int(r["epoch"])==50 for r in final_group), "Sparse original E50 completion evidence missing")
+    fields = ("dataset","seed","readout","epoch","trajectory_id","model_hash","config_hash","source_hash",
+              "data_hash","source_ref","source_file_sha256")
+    require(all(all(r[k]==reference[k] for k in fields) for r in group), "Conflicting sparse source identities")
+    require(all(endpoint.get(k) in (None,"",reference[k]) for k in fields),
+            "Sparse copied source identity differs")
     require(int(reference["epoch"])==int(endpoint["epoch"]) and reference["model_hash"]==endpoint["model_hash"],
             "Sparse selected endpoint differs")
+    if original_arm in ("A21","A22"):
+        authenticated = authenticate_exp080(inv,reference)
+    else:
+        candidates = [r for r in inv.rows if r["source"]=="EXP068" and
+                      (r["dataset"],r["seed"],r["readout"],r["trajectory_id"])
+                      ==(dataset,seed,readout,reference["trajectory_id"])]
+        require(len(candidates)==1,"Sparse source lacks unique certified original trajectory")
+        authenticated = candidates[0]
+        source_ref = reference["source_ref"].split(":",1)[-1]
+        if source_ref==str((FIVE/"endpoints.csv").relative_to(P)):
+            source_path = FIVE/"endpoints.csv"
+            inv.evidence(source_path,reference["source_file_sha256"])
+            selected = [r for r in rows(source_path) if r["split"]=="validation" and r["checkpoint"]=="selected"
+                        and (r["dataset"],int(r["seed"]),r["key"],r["model_kind"])
+                        ==(dataset,seed,reference["trajectory_id"],readout)]
+            require(len(selected)==1,"Five-seed selected identity missing or duplicated")
+            original = selected[0]
+            require(original["configuration"]==authenticated["config_hash"]
+                    and original["model_hash"]==authenticated["state_hash"]
+                    and original["source_result_sha256"]==authenticated["source_file_sha256"]
+                    and int(original["epoch"])==authenticated["selected_epoch"],"Five-seed original linkage differs")
+            if path==HISTORY:
+                config = ast.literal_eval(reference["config"])
+                cfg_path = P/config["legacy_config_ref"]
+                original_config = read(cfg_path)
+                inv.evidence(cfg_path)
+                require(digest(config)==reference["config_hash"]
+                        and original_config["config_hash"]==authenticated["config_hash"]
+                        and original_config["run_hash"]==reference["trajectory_id"]
+                        and config["epochs"]==original_config["epochs"]==50,
+                        "History adapter configuration linkage differs")
+            else:
+                require(reference["config_hash"]==authenticated["config_hash"]
+                        and reference["source_hash"]==reference["source_file_sha256"],"S5 legacy linkage differs")
+        else:
+            require(source_ref==str((OVERNIGHT/"ENDPOINTS.csv").relative_to(P))
+                    and reference["source_hash"]==authenticated["source_hash"]
+                    and reference["config_hash"]==authenticated["config_hash"], "Sparse published linkage differs")
+            inv.evidence(OVERNIGHT/"ENDPOINTS.csv",reference["source_file_sha256"])
+        # The original three-way archive and the S5 adapter share the
+        # population fingerprint authenticated by the EXP068 reader.
+        data_hash = authenticated["data_hash"]
+        if path==HISTORY:
+            aliases = [v[0] for k,v in s5_records(S5).items() if k[0]==dataset and k[2:]==(seed,readout,"selected")
+                       and v[0]["trajectory_id"]==reference["trajectory_id"] and v[0]["model_hash"]==reference["model_hash"]]
+            require(len(aliases)==1 and aliases[0]["data_hash"]==data_hash,"History population alias differs")
+        else:
+            require(reference["data_hash"]==data_hash,"S5 population identity differs")
+
+    require(authenticated["selected_epoch"]==int(reference["epoch"])
+            and authenticated["state_hash"]==reference["model_hash"] and authenticated["last_epoch"]==50,
+            "Sparse original selected/completion identity differs")
+    check_cell_rows(group,authenticated["validation"])
     inv.add(source=scope,scope="fixed-budget reference",role="reference",dataset=dataset,model=endpoint.get("model") or arm,
-        config=arm,seed=seed,readout=readout,policy="V",cap=50,last=50,best=int(endpoint["epoch"]),
-        stop_reason="fixed_budget",coverage="frozen selected and explicit E50 receipt",evidence=path,
-        validation=numeric_metrics(endpoint),key=safe_key("sparse",reference["trajectory_id"],reference["model_hash"],readout),
-        source_hash=reference["source_hash"],data_hash=reference["data_hash"],config_hash=reference["config_hash"],
+        config=arm,seed=seed,readout=readout,policy="V",cap=50,last=authenticated["last_epoch"],best=int(endpoint["epoch"]),
+        stop_reason="fixed_budget",coverage="certified original complete trajectory and selected-state alias",evidence=path,
+        validation=authenticated["validation"],key=authenticated["key"],
+        source_hash=authenticated["source_hash"],data_hash=authenticated["data_hash"],config_hash=authenticated["config_hash"],
         trajectory_id=reference["trajectory_id"],state_hash=reference["model_hash"],source_ref=reference["source_ref"],
         source_file_sha256=reference["source_file_sha256"],selected_receipt=reference.get("receipt",reference.get("group_hash")),
-        final_receipt=final_group[0].get("receipt",final_group[0].get("group_hash",final_group[0].get("source_sha256"))),
-        final_evidence=str(final_evidence))
+        original_alias_config_hash=reference["config_hash"],original_alias_source_hash=reference["source_hash"],
+        completion_sha256=authenticated["completion_sha256"],final_evidence=authenticated["evidence"],
+        population_source=authenticated.get("population_source"),
+        population_source_sha256=authenticated.get("population_source_sha256"))
 
 
-def fixed_frozen(inv, source, path, expected_key, expected_readouts):
+def verify_components(curves, readout, epoch, selected):
+    roles = ["ema_fast", "ema_slow"] if readout == "mh_logit" else [readout]
+    components = [curves[role][epoch-1]["model_hash"] for role in roles]
+    combined = components[0] if len(components) == 1 else digest(components)
+    require(selected["component_roles"] == roles and selected["component_hashes"] == components
+            and selected["selected_model_hash"] == combined == curves[readout][epoch-1]["model_hash"],
+            f"Invalid ordered component identity {readout}/E{epoch}")
+
+
+def fixed_frozen(inv, source, path, expected_key, expected_readouts, aggregate=None):
     receipt_path = path/"validation_frozen.json"
     receipt = read(receipt_path)
     inv.evidence(receipt_path)
@@ -693,8 +852,20 @@ def fixed_frozen(inv, source, path, expected_key, expected_readouts):
             curves[readout].append(dict(epoch=epoch, **values))
     require(digest(orders)==receipt["row_order_digest"], "Frozen row order digest differs")
     for readout,curve in curves.items():
+        for row in curve:
+            epoch = row["epoch"]
+            if readout == "mh_logit":
+                require(row["model_hash"] == digest([curves[role][epoch-1]["model_hash"]
+                                                      for role in ("ema_fast","ema_slow")]),
+                        "Invalid same-epoch MH-logit model hash")
+            if aggregate is not None:
+                ref = aggregate[readout,epoch]
+                require(ref["model_hash"] == row["model_hash"] and ref["trajectory_id"] == receipt["trajectory_id"]
+                        and all(numeric_metrics(ref).get(k)==v for k,v in numeric_metrics(row).items()),
+                        f"R10 source/aggregate epoch mismatch {expected_key}/{readout}/{epoch}")
         peak=best_epoch(curve)
         sel=receipt["selected"][readout]
+        verify_components(curves,readout,peak["epoch"],sel)
         require(sel["selected_epoch"]==peak["epoch"] and sel["selected_model_hash"]==peak["model_hash"]
                 and sel["metrics"]=={k:v for k,v in peak.items() if k not in ("epoch","model_hash")},
                 f"Frozen independent readout differs: {expected_key}/{readout}")
@@ -714,19 +885,32 @@ def r10(inv):
     inv.evidence(root/"tables/trajectory_costs.csv")
     inv.evidence(root/"tables/validation_epochs.csv")
     inv.evidence(root/"tables/validation_selected.csv")
-    require(len(costs)==35,"R10 trajectory roster mismatch")
-    selected={(r["dataset"],r["arm"],int(r["seed"]),r["readout"]):r
-              for r in rows(root/"tables/validation_selected.csv") if r["split"]=="validation"}
-    require(len(selected)==175,"R10 selected Validation table coverage differs")
+    roster = {(c["dataset"],c["arm"],int(c["seed"])) for c in costs}
+    readouts = ("online","ema_fast","ema_slow","ema_teacher","mh_logit")
+    require(len(costs)==len(roster)==35 and all({key[2] for key in roster if key[:2]==group}==set(SEEDS)
+            for group in {k[:2] for k in roster}), "R10 trajectory roster mismatch")
+    aggregate = defaultdict(dict)
+    for r in rows(root/"tables/validation_epochs.csv"):
+        if r["split"] == "validation":
+            k = (r["dataset"],r["arm"],int(r["seed"]))
+            ep = r["readout"],int(r["epoch"])
+            require(ep not in aggregate[k], "Duplicate R10 Validation epoch key")
+            aggregate[k][ep] = r
+    require(set(aggregate)==roster and all(set(v)=={(rd,e) for rd in readouts for e in range(1,51)}
+            for v in aggregate.values()), "R10 complete epoch/readout roster mismatch")
+    selected_rows=[r for r in rows(root/"tables/validation_selected.csv") if r["split"]=="validation"]
+    selected={(r["dataset"],r["arm"],int(r["seed"]),r["readout"]):r for r in selected_rows}
+    require(len(selected)==len(selected_rows) and set(selected)=={k+(rd,) for k in roster for rd in readouts},"R10 selected Validation table coverage differs")
     for c in costs:
         k=(c["dataset"],c["arm"],int(c["seed"]))
         count=len(inv.rows)
         inv.attempt(f"R10/{k}",fixed_frozen,"R10",Path(c["root"]),k,
-                    ("online","ema_fast","ema_slow","ema_teacher","mh_logit"))
+                    readouts,aggregate[k])
         for row in inv.rows[count:]:
             ref=selected[k+(row["readout"],)]
             require(int(ref["selected_epoch"])==row["selected_epoch"] and ref["selected_model_hash"]==row["state_hash"]
-                    and float(ref["macro_auc"])==row["validation"]["macro_auc"],
+                    and all(numeric_metrics(ref).get(k)==v for k,v in numeric_metrics(row["validation"]).items())
+                    and json.loads(ref["component_hashes"])==row["component_hashes"],
                     "R10 selected table differs from frozen trajectory")
 
 
@@ -760,10 +944,9 @@ def s5_direct(inv):
             continue
         first=group[0]
         endpoint=dict(first,source_table=str(S5))
-        endpoint.update({f"{r['cell']}_auc":r["auc"] for r in group if r["cell"] in
-                         {f"d{d}t{t}" for d in range(3) for t in range(2)}})
-        endpoint.update({f"{r['cell']}_logloss":r["logloss"] for r in group if r["cell"] in
-                         {f"d{d}t{t}" for d in range(3) for t in range(2)}})
+        endpoint.update({f"{r['cell']}_{field}":r[source_field] for r in group if r["cell"] in
+                         {f"d{d}t{t}" for d in range(3) for t in range(2)}
+                         for field,source_field in (("auc","auc"),("logloss","logloss"),("count","support"),("positive","positive"))})
         inv.attempt(f"S5/{k}",sparse_ref,"EXP080" if arm in ("A21","A22") else "EXP068-reference",
                     k[:4],endpoint)
 
@@ -788,19 +971,50 @@ def legacy_sota(inv):
         consecutive(curve,L)
         selected=best_epoch(curve,"macro_logloss",tolerance=tolerance,minimize=True)
         require(selected["epoch"]==run["selected_epoch"],"Legacy loss selection differs")
+        validation = dict(run["selected_validation"])
+        require(validation == {k:v for k,v in selected.items() if k!="epoch"}, "Legacy selected metrics differ")
+        for cell in validation["cells"]:
+            name = f"d{cell['domain']}t{cell['task']}"
+            for field in ("auc","logloss","n","positive","negative"):
+                validation[f"{name}_{field}"] = cell[field]
         inv.add(source="legacy-SOTA",scope="legacy independent protocol",role="reference",dataset=dataset,model=model,
             config=stage,seed=seed,readout="selected",policy="P",cap=cap,last=L,best=selected["epoch"],
             stop_reason="max_budget" if L==cap else "patience",coverage="complete native phase curve",
-            evidence=path,validation=run["selected_validation"],selection=f"strict macro LogLoss with tolerance={tolerance}",
+            evidence=path,validation=validation,selection=f"strict macro LogLoss with tolerance={tolerance}",
             config_hash=digest(config),source_hash=digest(run["source_commits"]),
             original_config=config,global_steps=run["global_steps"])
 
 
+EXP068_READOUTS = (("A0","online"),("A0","fixed_ema"),("GAUSSIAN_A1","fixed_ema"),
+                   ("HYPERGATE","online"),("AUTOIFS","online"),
+                   *((arm,kind) for arm in ("P01","C_MIX","C_MIX_P01_SERIAL_V1")
+                     for kind in ("online","fixed_ema")))
+
+
+def historical_curve_key(row):
+    arm = row["arm"]
+    kind = row["estimator"] or row["model_kind"]
+    if arm == "Gaussian":
+        require(row["estimator"]=="" and kind=="fixed_ema", "Unexpected Gaussian historical alias")
+        arm = "GAUSSIAN_A1"
+    return row["dataset"],arm,int(row["seed"]),kind
+
+
+def compare_curves(aggregate, original):
+    aggregate.sort(key=lambda x:int(x["epoch"]))
+    original.sort(key=lambda x:int(x["epoch"]))
+    consecutive(aggregate,50)
+    consecutive(original,50)
+    for a,b in zip(aggregate,original,strict=True):
+        same_metrics(b,a)
+    return original
+
+
 def historical_exp068(inv):
-    """Use the raw archive's validated original completion objects and selected curves."""
+    """Authenticate the registered curves against the original pinned scalar sources."""
     import tarfile
     archive_root=P.with_name("phase0-3_overnight_ab")/"research_reports/2026-11-03_overnight_AB"
-    table=P/"research_reports/2026-11-03_overnight_AB/ENDPOINTS.csv"
+    table=OVERNIGHT/"ENDPOINTS.csv"
     inv.evidence(table,"eb260009b1172f3fb4ed25a12cc1836c06a1ffb24bf583cea1e7e08de4943fce")
     archive_path=archive_root/"raw_training_scalars.tar.gz"
     archive_manifest=read(archive_root/"RAW_ARTIFACTS_MANIFEST.json")
@@ -808,65 +1022,203 @@ def historical_exp068(inv):
     inv.evidence(archive_root/"RAW_ARTIFACTS_MANIFEST.json")
     pins={e["path"]:e["sha256"] for e in archive_manifest["files"]}
     curve_path=archive_root/"VALIDATION_CURVES.csv.zst"
-    inv.evidence(curve_path,pins.get(str(curve_path.relative_to(P.with_name("phase0-3_overnight_ab")))))
+    inv.evidence(curve_path)
     with subprocess.Popen(["zstd","-dc",str(curve_path)],stdout=subprocess.PIPE,text=True) as proc:
         curves=defaultdict(list)
         for row in csv.DictReader(proc.stdout):
             if row["stage"] in ("train","reuse",""):
-                curves[row["dataset"],row["arm"],int(row["seed"]),row["estimator"] or row["model_kind"]].append(row)
+                curves[historical_curve_key(row)].append(row)
         require(proc.wait()==0,"Cannot decompress original Validation curve")
+    original_curves=defaultdict(list)
+    five_curve=FIVE/"validation_epochs.csv"
+    inv.evidence(five_curve,pins[str(five_curve.relative_to(P))])
+    for row in rows(five_curve):
+        original_curves[row["key"],row["model_kind"]].append(row)
+    legacy_cost_path=FIVE/"costs.csv"
+    inv.evidence(legacy_cost_path)
+    legacy_costs=defaultdict(list)
+    for row in rows(legacy_cost_path):
+        if row["cost_role"]=="historical_control_reference":
+            legacy_costs[row["run_hash"]].append(row)
     endpoints={}
+    expected={(d,a,s,k) for d in DATASETS for a,k in EXP068_READOUTS for s in SEEDS}
     for row in rows(table):
         if row["split"]=="validation":
-            endpoints[row["dataset"],row["arm"],int(row["seed"]),row["estimator"],row["checkpoint"]]=row
+            key=(row["dataset"],row["arm"],int(row["seed"]),row["estimator"],row["checkpoint"])
+            if key[:4] in expected:
+                require(key not in endpoints,"Duplicate EXP068 endpoint key")
+                endpoints[key]=row
+    require(set(endpoints)=={key+(checkpoint,) for key in expected for checkpoint in ("selected","E10","E50")},
+            "EXP068 registered endpoint roster differs")
+    # Read the small authorized epoch/selection/receipt members once in tar order.
+    # Exclude archived endpoint and Test files.
+    frozen_config_path = "artifacts/mdmt_overnight_ab_20261103/attempt1/CONFIGURATION_FROZEN.json"
+    requested = {frozen_config_path}
+    frozen_roots = set()
+    for key in expected:
+        ep = endpoints[key+("selected",)]
+        relative = Path(ep["source_path"] or ep["source_result"])
+        if relative.is_absolute():
+            relative = relative.relative_to(P)
+        requested.add(str(relative))
+        if relative.name=="selection_frozen.json":
+            frozen_roots.add(str(relative.parent))
+            requested.add(str(relative.with_name("DONE.json")))
+    members={}
     with tarfile.open(archive_path) as archive:
-        def member(name, pin=None):
-            blob=archive.extractfile(name).read()
-            require(hashlib.sha256(blob).hexdigest()==(pin or pins[name]),f"Original scalar archive mismatch: {name}")
-            return blob
-        for k,row in sorted(endpoints.items()):
-            dataset,arm,seed,estimator,checkpoint=k
-            if checkpoint!="selected" or arm not in ("A0","HYPERGATE","AUTOIFS","C_MIX","C_MIX_P01_SERIAL_V1","GAUSSIAN_A1","P01"):
-                continue
-            def add():
-                final=endpoints[k[:4]+("E50",)]
-                require(int(final["epoch"])==50,"Missing original complete E50 endpoint")
-                relative=Path(row["source_path"] or row["source_result"])
-                if relative.is_absolute():
-                    relative=relative.relative_to(P)
-                source_pin=row["source_sha256"] or row["source_result_sha256"]
-                blob=member(str(relative),source_pin)
-                if relative.name=="selection_frozen.json":
-                    frozen=json.loads(blob)
-                    require(frozen["endpoints"][estimator]["selected"]["epoch"]==int(row["epoch"])
-                            and frozen["endpoints"][estimator]["E50"]["epoch"]==50,"Archived frozen endpoint differs")
-                    require(len(frozen["validation_files"])>=50,"Archived complete curve receipt missing")
-                    done=json.loads(member(str(relative.with_name("DONE.json"))))
-                    require(done["files"]["selection_frozen.json"]==source_pin,"Archived DONE receipt mismatch")
-                elif relative.suffix==".json":
+        for entry in archive:
+            name=entry.name
+            if name in requested or (str(Path(name).parent.parent) in frozen_roots
+                                     and re.search(r"/launch_[^/]+/epoch_\d+\.json$",name)):
+                if name in pins:
+                    blob=archive.extractfile(entry).read()
+                    require(hashlib.sha256(blob).hexdigest()==pins[name],f"Original scalar archive mismatch: {name}")
+                    members[name]=blob
+
+    def member(name, pin=None):
+        blob=members[name]
+        require(pin is None or hashlib.sha256(blob).hexdigest()==pin,f"Original scalar source mismatch: {name}")
+        return blob
+
+    frozen_config = json.loads(member(frozen_config_path))
+    populations = {}
+    for dataset in DATASETS:
+        population_path = S5.parents[1]/f"{dataset}_data_identity.json"
+        inv.evidence(population_path)
+        population = read(population_path)
+        original_population = frozen_config["data"][dataset]
+        require(population["raw_sha256"]==RAW_SHA[dataset] and population["dataset"]==dataset
+                and all(population[field]==original_population[field] for field in
+                    ("raw_sha256","array_hashes","split_row_fingerprints","split_row_id_hashes",
+                     "encoder_hash","scaler_hash","split_rows","preprocessing_fit")),
+                "EXP068 original population fingerprints differ")
+        populations[dataset] = digest(population)
+
+    for k in sorted(expected):
+        dataset,arm,seed,estimator=k
+        row=endpoints[k+("selected",)]
+        final=endpoints[k+("E50",)]
+        def add():
+            relative=Path(row["source_path"] or row["source_result"])
+            if relative.is_absolute():
+                relative=relative.relative_to(P)
+            source_pin=row["source_sha256"] or row["source_result_sha256"]
+            blob=member(str(relative),source_pin)
+            for checkpoint in ("selected","E10","E50"):
+                ep=endpoints[k+(checkpoint,)]
+                require(all(ep[field]==row[field] for field in ("trajectory_id","source_hash","config_hash","source_sha256","source_path"))
+                        and (checkpoint=="selected" or int(ep["epoch"])==int(checkpoint[1:])),
+                        "EXP068 endpoint provenance/epoch differs")
+            if relative.name=="selection_frozen.json":
+                frozen=json.loads(blob)
+                job, = [j for j in frozen_config["matrices"]["jobs"] if
+                        (j["dataset"],j["arm"],j["seed"])==(dataset,arm,seed)]
+                require(frozen["trajectory_id"]==row["trajectory_id"]
+                        and frozen["configuration_frozen_sha256"]==pins[frozen_config_path]
+                        and job["final_epochs"]==50,"Archived frozen trajectory differs")
+                done_path=str(relative.with_name("DONE.json"))
+                done=json.loads(member(done_path))
+                require(done["completed"] and done["trajectory_id"]==row["trajectory_id"]
+                        and done["files"]["selection_frozen.json"]==source_pin,"Archived DONE receipt mismatch")
+                original=[]
+                final_commits=[]
+                for ep,pin in frozen["validation_files"].items():
+                    event=json.loads(member(str(relative.parent/ep),pin))
+                    if event["stage"]!=row["stage"]:
+                        continue
+                    metrics=event["validation"]
+                    if "macro_auc" not in metrics:
+                        metrics=metrics[estimator]
+                    original.append(dict(epoch=event["epoch"],**metrics))
+                    if event["epoch"]==50:
+                        final_commits.append(event)
+                curve=compare_curves(curves[k],original)
+                for checkpoint in ("selected","E10","E50"):
+                    point=frozen["endpoints"][estimator][checkpoint]
+                    ep=endpoints[k+(checkpoint,)]
+                    require(point["epoch"]==int(ep["epoch"]) and point["model_hash"]==ep["model_hash"],
+                            "Archived frozen endpoint differs")
+                    same_metrics(point["validation"],ep)
+                require(len(final_commits)==1 and final_commits[0]["completed_final"]==50
+                        and final_commits[0]["complete"] is True, "Archived final stage incomplete")
+                completion_sha=pins[done_path]
+            else:
+                original=original_curves[row["trajectory_id"],estimator]
+                curve=compare_curves(curves[k],original)
+                require(all(historical_curve_key(dict(e,estimator=""))==k and e["key"]==row["trajectory_id"]
+                            for e in original),"Five-seed curve trajectory alias differs")
+                if relative.suffix==".json":
                     receipt=json.loads(blob)
-                    require(receipt["epochs"]==50,"Archived result incomplete")
+                    job=receipt["job"]
+                    require(receipt["epochs"]==50 and job["dataset"]==dataset and int(job["seed"])==seed
+                            and job["key"]==row["trajectory_id"],"Archived result incomplete or wrong trajectory")
+                    for checkpoint in ("selected","E10","E50"):
+                        ep=endpoints[k+(checkpoint,)]
+                        metrics=receipt["selected_validation" if checkpoint=="selected" else checkpoint+"_validation"][estimator]
+                        hashes=receipt["selected_hashes" if checkpoint=="selected" else checkpoint+"_hashes"]
+                        require(hashes[estimator]==ep["model_hash"],"Archived result endpoint hash differs")
+                        same_metrics(metrics,ep)
+                    require(receipt["selected_epochs"][estimator]==int(row["epoch"]),"Archived result selected epoch differs")
+                    completion_sha=source_pin
                 else:
-                    # Shared legacy A0 CSV carries explicit endpoint evidence and its
-                    # separately archived full legal curve. The E50 endpoint proves completion.
                     require(relative.name=="validation_metrics.csv","Unknown original scalar source")
-                curve=curves[k[:4]]
-                curve.sort(key=lambda x:int(x["epoch"]))
-                consecutive(curve,50)
-                normalized=[dict(epoch=int(e["epoch"]),macro_auc=math.fsum(float(e[f"d{d}t{t}_auc"])
-                                 for d in range(3) for t in range(2))/6) for e in curve]
-                best=best_epoch(normalized)["epoch"]
-                require(best==int(row["epoch"]),"Archived full-precision selected endpoint mismatch")
-                inv.add(source="EXP068",scope="fixed-budget registered comparison",role="primary",
+                    costs=legacy_costs[row["trajectory_id"]]
+                    require(len(costs)==1,"Legacy control lacks unique original cost completion")
+                    cost=costs[0]
+                    cfg_path=P/cost["output_dir"]/"resolved_config.json"
+                    cfg=read(cfg_path)
+                    inv.evidence(cfg_path)
+                    require(int(cost["epochs"])==cfg["epochs"]==50 and int(cost["global_step"])>0
+                            and (cost["dataset"],int(cost["seed"]),cost["config_hash"],cost["run_hash"])
+                            ==(dataset,seed,row["config_hash"],row["trajectory_id"])
+                            and cfg["run_hash"]==row["trajectory_id"] and cfg["config_hash"]==row["config_hash"],
+                            "Legacy control completion/config identity differs")
+                    kind="online" if estimator=="online" else "H2" if dataset=="movielens" else "ema995"
+                    raw_arm="A1_EMA" if arm=="GAUSSIAN_A1" else "A0" if estimator=="online" else "A0_EMA"
+                    original_endpoints=[r for r in csv.DictReader(io.StringIO(blob.decode())) if
+                        (r["dataset"],int(r["seed"]),r["run_hash"],r["model_kind"],r["arm"])
+                        ==(dataset,seed,row["trajectory_id"],kind,raw_arm)]
+                    require(len(original_endpoints)==3,"Legacy control endpoint roster differs")
+                    for point in original_endpoints:
+                        ep=endpoints[k+(point["checkpoint"],)]
+                        require(point["config_hash"]==row["config_hash"] and int(point["epoch"])==int(ep["epoch"])
+                                and point["model_hash"]==ep["model_hash"],"Legacy control endpoint identity differs")
+                        same_metrics(point,ep)
+                    completion_sha=sha(legacy_cost_path)
+            normalized=[dict(epoch=int(e["epoch"]),macro_auc=math.fsum(float(e[f"d{d}t{t}_auc"])
+                             for d in range(3) for t in range(2))/6) for e in curve]
+            best=best_epoch(normalized)["epoch"]
+            require(best==int(row["epoch"]),"Archived full-precision selected endpoint mismatch")
+            fields={f"d{d}t{t}_{metric}" for d in range(3) for t in range(2) for metric in ("auc","logloss","count","positive")}
+            for checkpoint in ("selected","E10","E50"):
+                ep=endpoints[k+(checkpoint,)]
+                same_metrics(ep,curve[int(ep["epoch"])-1],fields=fields)
+            inv.add(source="EXP068",scope="fixed-budget registered comparison",role="primary",
+                dataset=dataset,model=row["method"] or arm,config=arm,seed=seed,readout=estimator,
+                policy="V",cap=50,last=50,best=best,stop_reason="fixed_budget",coverage="full archived curve and completed source",
+                evidence=f"{archive_path}:{relative}",validation=numeric_metrics(row),source_hash=row["source_hash"],
+                config_hash=row["config_hash"],trajectory_id=row["trajectory_id"],state_hash=row["model_hash"],
+                data_hash=populations[dataset],population_source=f"{archive_path}:{frozen_config_path}",
+                population_source_sha256=pins[frozen_config_path],
+                key=safe_key("fixed",row["trajectory_id"],estimator),completion_sha256=completion_sha,
+                source_file_sha256=source_pin,curve_sha256=sha(curve_path))
+            for checkpoint in ("E10","E50"):
+                ep=endpoints[k+(checkpoint,)]
+                inv.add(source="EXP068-fixed",scope="registered fixed endpoint",role="fixed",
                     dataset=dataset,model=row["method"] or arm,config=arm,seed=seed,readout=estimator,
-                    policy="V",cap=50,last=50,best=best,stop_reason="fixed_budget",coverage="full archived curve and E50",
-                    evidence=f"{archive_path}:{relative}",validation=numeric_metrics(row),source_hash=row["source_hash"],
-                    config_hash=row["config_hash"],trajectory_id=row["trajectory_id"],state_hash=row["model_hash"],
-                    source_file_sha256=source_pin,curve_sha256=sha(curve_path))
-            try:
-                add()
-            except (ValueError,OSError,KeyError,TypeError,IndexError) as exc:
-                inv.errors.append(dict(scope=f"EXP068/{k}",error=str(exc)))
+                    policy="F",cap=50,last=50,best=int(ep["epoch"]),stop_reason="fixed_budget",
+                    coverage="full archived curve and completed source",evidence=f"{archive_path}:{relative}",
+                    validation=numeric_metrics(ep),source_hash=row["source_hash"],config_hash=row["config_hash"],
+                    trajectory_id=row["trajectory_id"],state_hash=ep["model_hash"],
+                    data_hash=populations[dataset],population_source=f"{archive_path}:{frozen_config_path}",
+                    population_source_sha256=pins[frozen_config_path],
+                    key=safe_key("fixed",row["trajectory_id"],estimator,checkpoint),
+                    completion_sha256=completion_sha,source_file_sha256=source_pin,curve_sha256=sha(curve_path),
+                    selection=f"fixed {checkpoint}")
+        try:
+            add()
+        except (ValueError,OSError,KeyError,TypeError,IndexError,StopIteration) as exc:
+            inv.errors.append(dict(scope=f"EXP068/{k}",error=str(exc)))
 
 
 def build(output: Path, *, require_current: bool):
@@ -889,15 +1241,25 @@ def build(output: Path, *, require_current: bool):
                 inv.attempt(f"EXP093/{dataset}/{arm}/{model}",protocol_group,dataset,arm,model)
                 if arm in (("E","S") if dataset=="movielens" else ("A","S")):
                     inv.attempt(f"EXP093-domain/{dataset}/{arm}/{model}",domain_group,dataset,arm,model)
+    inv.attempt("EXP068",historical_exp068)
     for scope in ("R5","R7","R9"):
         inv.attempt(scope,fixed_round,scope)
     inv.attempt("R10",r10)
-    inv.attempt("EXP068",historical_exp068)
     inv.attempt("S5",s5_direct)
     inv.attempt("legacy-SOTA",legacy_sota)
     inv.attempt("VA-HAT",current)
-    expected={"EXP088":84,"EXP091":130,"EXP092":20,"EXP093":120,"EXP093-domain":120,
-              "R5":60,"R7":155,"R10":175}
+    expected={"EXP088":84,"EXP091":130,"EXP092":20,"EXP092-reference":40,"EXP093":120,"EXP093-domain":120,
+              "R5":60,"R7":155,"R9":146,"R10":175,"EXP068":110,"EXP068-fixed":220,
+              "EXP068-reference":40,"EXP080":20,"legacy-SOTA":20}
+    r9_counts=Counter(r["role"] for r in inv.rows if r["source"]=="R9")
+    r9_screen = [r for r in inv.rows if r["source"]=="R9" and r["role"]=="screen"]
+    r9_groups = {(r["dataset"],r["config"],r["seed"]) for r in r9_screen}
+    if r9_counts != {"screen":140,"reference":6} or len(r9_groups)!=28 or any(
+            k[2]!=2022 or {r["readout"] for r in r9_screen if (r["dataset"],r["config"],r["seed"])==k}
+            != {"online","ema_fast","ema_slow","ema_teacher","mh_logit"} for k in r9_groups):
+        inv.errors.append(dict(scope="R9",error=f"Role coverage differs: {r9_counts}"))
+    if sum(r["source"]=="VA-HAT" for r in inv.rows)+3*len(inv.pending)!=195*3:
+        inv.errors.append(dict(scope="VA-HAT",error="Complete/pending current readout coverage differs"))
     actual=Counter(r["source"] for r in inv.rows)
     for source,count in expected.items():
         if actual[source]!=count:

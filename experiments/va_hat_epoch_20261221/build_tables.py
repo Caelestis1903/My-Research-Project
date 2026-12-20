@@ -6,6 +6,7 @@ import hashlib
 import importlib.util
 import json
 import math
+import re
 from pathlib import Path
 from statistics import mean, stdev
 from tempfile import TemporaryDirectory
@@ -585,15 +586,38 @@ def historical_test_rows(manifest):
     return [(r, scalar_rows[r["historical_csv_line"]-2]) for r in historic if r["role"] == "test"]
 
 
+def test_result_files(directory, indexed, claim):
+    """Authenticate the exact endpoint roster and retained technical failures."""
+    names = {p.name: p for p in directory.glob("*.json")}
+    expected = {f"{key}.json" for key in indexed}
+    require(expected <= set(names), "Incomplete Test scalar receipts")
+    records = {key: read(names[f"{key}.json"]) for key in indexed}
+    for name, path in names.items():
+        if name in expected:
+            continue
+        if name.endswith(".claim.json"):
+            key = name.removesuffix(".claim.json")
+            require(key in records and records[key]["source"] == "new_test",
+                    f"Unresolved or extraneous Test endpoint claim {name}")
+            continue
+        match = re.fullmatch(r"(.+)\.failure_([1-9][0-9]*)\.json", name)
+        require(match is not None and match[1] in records, f"Extraneous Test receipt {name}")
+        failure = read(path)
+        key = match[1]
+        require(failure["key"] == key and failure["freeze_sha256"] == claim["freeze_sha256"]
+                and failure["session"] == claim["session"] and failure["error"]
+                and (failure["inference_claimed"] is False
+                     or (failure["result_published"] is True and records[key]["source"] == "new_test")),
+                f"Unresolved Test failure {name}")
+    return records
+
+
 def selected_test(root, manifest, accepted, claim):
     original = [r for r in manifest["rows"] if r["source"] == "EXP088" and r["role"] == "primary"]
     require(len(original) == 70, "Incomplete EXP088 historical primary roster")
     indexed = unique_index(original, lambda row: row["key"])
     directory = root / "test_results"
-    require({p.stem for p in directory.glob("*.json") if not p.name.endswith((".claim.json", ".failure.json"))}
-            == set(indexed), "Incomplete or extraneous Test scalar receipts")
-    require(not list(directory.glob("*.failure.json")), "Failed Test scalar receipt")
-    records = {key: read(directory / f"{key}.json") for key in indexed}
+    records = test_result_files(directory, indexed, claim)
     selected, pairs, counts = [], [], Counter()
     for key, row in indexed.items():
         record_path = directory / f"{key}.json"

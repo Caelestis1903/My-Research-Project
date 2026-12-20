@@ -68,6 +68,34 @@ class InventoryChecks(unittest.TestCase):
             with self.assertRaises(ValueError):
                 inv.validation_prefix(path,freeze_hash="missing")
 
+    def test_gaussian_alias_and_full_curve_comparison(self):
+        raw=dict(dataset="movielens",arm="Gaussian",seed="2022",estimator="",model_kind="fixed_ema")
+        self.assertEqual(inv.historical_curve_key(raw),("movielens","GAUSSIAN_A1",2022,"fixed_ema"))
+        with self.assertRaises(ValueError):
+            inv.historical_curve_key(raw | dict(estimator="online"))
+        original=[dict(epoch=e,macro_auc=.6,macro_logloss=.4) for e in range(1,51)]
+        aggregate=[dict(row) for row in original]
+        aggregate[10]["macro_logloss"] += 1e-16
+        self.assertEqual(inv.compare_curves(aggregate,original),original)
+        aggregate[10]["macro_logloss"] += .01
+        with self.assertRaises(ValueError):
+            inv.compare_curves(aggregate,original)
+
+    def test_r10_ordered_same_epoch_components(self):
+        curves={"ema_fast":[dict(model_hash="f1"),dict(model_hash="f2")],
+                "ema_slow":[dict(model_hash="s1"),dict(model_hash="s2")],
+                "mh_logit":[dict(model_hash=inv.digest(["f1","s1"])),dict(model_hash=inv.digest(["f2","s2"]))]}
+        selected=dict(component_roles=["ema_fast","ema_slow"],component_hashes=["f2","s2"],
+                      selected_model_hash=inv.digest(["f2","s2"]))
+        inv.verify_components(curves,"mh_logit",2,selected)
+        for changed in (dict(component_roles=["ema_slow","ema_fast"]),
+                        dict(component_hashes=["s2","f2"]),dict(component_hashes=["f1","s2"]),
+                        dict(selected_model_hash=inv.digest(["s2","f2"]))):
+            with self.assertRaises(ValueError):
+                inv.verify_components(curves,"mh_logit",2,selected | changed)
+        inv.verify_components(curves,"ema_fast",2,dict(component_roles=["ema_fast"],
+                             component_hashes=["f2"],selected_model_hash="f2"))
+
     def test_syntax(self):
         for file in ("inventory.py","domain_worker.py","check_inventory.py"):
             ast.parse((Path(__file__).parent/file).read_text())

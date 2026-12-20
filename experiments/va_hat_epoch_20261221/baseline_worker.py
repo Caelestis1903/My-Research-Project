@@ -609,7 +609,7 @@ def restore_scoring_members(receipt, payload, population, train, device):
     return members
 
 
-def evaluate_test(job, receipt, payload, arrays, device):
+def evaluate_test(job, receipt, payload, arrays, device, claim_inference):
     """Score caller-authorized Test arrays with the exact sealed primary state.
 
     The supervisor owns authorization and supplying arrays. This function has
@@ -630,6 +630,7 @@ def evaluate_test(job, receipt, payload, arrays, device):
     members = restore_scoring_members(receipt, payload, population, train, device)
     del population, train
     test = Packed(features, arrays)
+    claim_inference()
     scores, evaluation = r.evaluate(members, test, payload["config"]["batch_size"], device, coverage=True)
     require(model_hashes(members) == receipt["state_sha256"], "Inference mutated the sealed state")
     return dict(key=job["key"], model=payload["model"], dataset=payload["dataset"],

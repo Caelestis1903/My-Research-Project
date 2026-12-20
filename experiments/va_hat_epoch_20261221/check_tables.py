@@ -150,6 +150,34 @@ def test_sealed_gate(root):
         raise AssertionError("Tampered readback accepted")
 
 
+def test_numbered_failures(root):
+    claim=dict(freeze_sha256="freeze",session="session")
+    indexed={"one":{}}
+    write(root/"one.json",dict(source="new_test"))
+    write(root/"one.claim.json",{})
+    failure=dict(key="one",error="synthetic pre-inference failure",**claim,
+                 inference_claimed=False,result_published=False)
+    write(root/"one.failure_1.json",failure)
+    write(root/"one.failure_2.json",failure)
+    assert set(t.test_result_files(root,indexed,claim))=={"one"}
+    write(root/"one.failure_2.json",failure | dict(inference_claimed=True))
+    try:
+        t.test_result_files(root,indexed,claim)
+    except ValueError:
+        pass
+    else:
+        raise AssertionError("Unresolved claimed endpoint accepted")
+    write(root/"one.failure_2.json",failure | dict(inference_claimed=True,result_published=True))
+    assert set(t.test_result_files(root,indexed,claim))=={"one"}
+    (root/"one.json").unlink()
+    try:
+        t.test_result_files(root,indexed,claim)
+    except ValueError:
+        pass
+    else:
+        raise AssertionError("Missing successful endpoint accepted")
+
+
 def test_registered_pairing():
     rows=[]
     for dataset in t.inventory.DATASETS:
@@ -187,5 +215,7 @@ if __name__=="__main__":
         test_attempt_loop(Path(directory))
     with TemporaryDirectory() as directory:
         test_sealed_gate(Path(directory))
+    with TemporaryDirectory() as directory:
+        test_numbered_failures(Path(directory))
     test_registered_pairing()
     print("PASS: scalar normalization, paired statistics, complete five-seed roster, +50 retry path, synthetic authorization gate")

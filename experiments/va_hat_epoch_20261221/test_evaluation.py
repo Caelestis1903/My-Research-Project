@@ -249,12 +249,14 @@ def evaluate_all(manifest, frozen, jobs, states, claim, stopped, choose_device, 
                               "Once-only inference was already claimed; independent disposition required")
                     arrays = load_arrays(payload, claim, stopped)
                     device = choose_device(jobs[key], stopped)
-                    require_claim(claim, stopped)
-                    s.write(results_dir / f"{key}.claim.json", dict(key=key, freeze_sha256=claim["freeze_sha256"],
-                            selected_epoch=receipt["selected_epoch"], state_sha256=receipt["state_sha256"],
-                            scoring_identity=identity, status="TEST_ENDPOINT_CLAIMED", inference_count=1),
-                            exclusive=True)
-                    result = baseline_worker.evaluate_test(jobs[key], receipt, payload, arrays, device)
+                    def claim_inference():
+                        require_claim(claim, stopped)
+                        s.write(results_dir / f"{key}.claim.json", dict(key=key, freeze_sha256=claim["freeze_sha256"],
+                                selected_epoch=receipt["selected_epoch"], state_sha256=receipt["state_sha256"],
+                                scoring_identity=identity, status="TEST_ENDPOINT_CLAIMED", inference_count=1),
+                                exclusive=True)
+
+                    result = baseline_worker.evaluate_test(jobs[key], receipt, payload, arrays, device, claim_inference)
                     del arrays
                     s.require(result["inference_count"] == 1 and result["epoch"] == receipt["selected_epoch"]
                               and result["state_sha256"] == receipt["state_sha256"],
@@ -276,7 +278,9 @@ def evaluate_all(manifest, frozen, jobs, states, claim, stopped, choose_device, 
             while (failure_path := results_dir / f"{key}.failure_{attempt}.json").exists():
                 attempt += 1
             s.write(failure_path, dict(key=key, error=errors[key],
-                    freeze_sha256=claim["freeze_sha256"]), exclusive=True)
+                    freeze_sha256=claim["freeze_sha256"], session=claim["session"],
+                    inference_claimed=(results_dir / f"{key}.claim.json").exists(),
+                    result_published=(results_dir / f"{key}.json").exists()), exclusive=True)
             event("test_endpoint_failed", key=key, error=errors[key])
             # Preserve the once-only marker and live RAM state for disposition.
             break

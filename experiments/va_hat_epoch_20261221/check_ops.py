@@ -153,12 +153,60 @@ def check_gate(root):
     t._live_claim = None
 
 
+def check_inference_claim_boundary(root):
+    """Exercise the actual worker preparation/claim boundary with invented state."""
+    identity = {"split_row_fingerprints":{"test":"synthetic"}}
+    receipt=dict(key="one",source_sha256="source",data_identity=identity,state_sha256=["new"],
+                 validation={},selected_epoch=2)
+    payload=dict(model="MPT-Rec",dataset="movielens",seed=2022,epoch=2,features=[],data_identity=identity,
+                 config={"batch_size":2})
+    old=dict(model="MPT-Rec",dataset="movielens",seed=2022,lr=.001,epoch=1,metrics={},
+             receipt_path="old",receipt_sha256="old-receipt",selection_sha256="old-selection",
+             authorization_sha256="old-auth",state_sha256=["old"])
+    original=dict(source={"sha256":"source"},data_identity=identity,backend={},population={"features":[]},
+                  dataset="movielens")
+    states={"one":payload}
+    claim=dict(freeze_sha256="freeze",session="session")
+    frozen={"selections":{"one":{"receipt":receipt}}}
+    job={"one":{"key":"one"}}
+    directory=root/"test_results"
+    def execute():
+        return t.evaluate_all({},frozen,job,states,claim,lambda:None,
+                              lambda *args:"cpu",lambda *args,**kwargs:None)
+    def score(*args,**kwargs):
+        assert (directory/"one.claim.json").is_file()
+        return {},{}
+    with (patch.object(t,"REPORT",root),patch.object(t,"require_claim"),
+          patch.object(t,"historical_pool",return_value={"one":old}),
+          patch.object(t,"scoring_identity",side_effect=lambda row:tuple(row["state_sha256"])),
+          patch.object(t,"load_arrays",return_value=()),
+          patch.object(b,"verify_payload"),patch.object(b,"archive",return_value=original),
+          patch.object(b,"verify_backend",return_value={}),patch.object(b,"verify_arrays"),
+          patch.object(b,"FitPopulation",return_value=SimpleNamespace(_arrays=lambda split:())),
+          patch.object(b,"Packed",return_value=object()),
+          patch.object(b,"restore_scoring_members",side_effect=RuntimeError("synthetic restoration failure")) as restore,
+          patch.object(b,"model_hashes",return_value=["new"]),
+          patch.object(b.r,"evaluate",side_effect=score) as evaluator):
+        assert execute()["errors"]
+        assert "one" in states and not (directory/"one.claim.json").exists() and evaluator.call_count==0
+        failure=s.read(directory/"one.failure_1.json")
+        assert failure["inference_claimed"] is False and failure["result_published"] is False
+        restore.side_effect=None
+        restore.return_value=[]
+        # The resumed endpoint reaches exactly one evaluator call.
+        assert execute()["inference_count"]==1 and evaluator.call_count==1
+        assert (directory/"one.json").exists() and not states
+        assert execute()["inference_count"]==1 and evaluator.call_count==1
+
+
 def main():
     check_caps_and_admission()
     with TemporaryDirectory() as directory:
         check_custody_and_prefix(Path(directory))
     with TemporaryDirectory() as directory:
         check_gate(Path(directory))
+    with TemporaryDirectory() as directory:
+        check_inference_claim_boundary(Path(directory))
     print("PASS: cap repetition, independent GPU admission and physical fit, typed RAM pipe, receipt/prefix checks, one-shot Test gate")
 
 
