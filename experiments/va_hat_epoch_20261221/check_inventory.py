@@ -18,7 +18,54 @@ def curve(aucs):
             for e,x in enumerate(aucs,1)]
 
 
+def endpoint(**changes):
+    return dict(source="EXP091", scope="candidate", role="primary", dataset="kuairand",
+                model="PLE", config="1", seed=2022, readout="selected", policy="P",
+                cap=50, last=40, best=30, stop_reason="patience", coverage="full curve",
+                evidence="synthetic", validation={"macro_auc":.6},
+                source_hash="source", config_hash="config", data_hash="data",
+                state_hash="state", trajectory_id="trajectory", init_hash="initial") | changes
+
+
 class InventoryChecks(unittest.TestCase):
+    def test_model_keys_and_exact_references(self):
+        inventory = inv.Inventory()
+        for source in ("EXP088-archive", "EXP091", "EXP093"):
+            ple = inventory.add(**endpoint(source=source))
+            mmoe = inventory.add(**endpoint(source=source, model="MMoE", state_hash="other-state"))
+            self.assertNotEqual(ple["key"], mmoe["key"])
+            self.assertEqual(ple["key"], inv.safe_key(source,"kuairand","PLE","1",2022,"selected"))
+            if source == "EXP091":
+                inventory.rows.append(ple | dict(source="EXP092-reference", trigger=False))
+
+        fixed = inventory.add(**endpoint(source="EXP068", model="A0", config="A0",
+                    policy="V", last=50, stop_reason="fixed_budget", key="canonical"))
+        inventory.rows.append(fixed | dict(source="R7", model="M3oE fixed1", config="A00",
+                                          trajectory_id=None))
+        aliases = inventory.certify_aliases()
+        self.assertEqual(inventory.errors, [])
+        self.assertEqual(len(aliases), 7)
+        self.assertEqual([alias["model"] for alias in aliases["EXP091-kuairand-PLE-1-2022-selected"]],
+                         ["PLE","PLE"])
+        self.assertEqual([alias["source"] for alias in aliases["EXP091-kuairand-PLE-1-2022-selected"]],
+                         ["EXP091","EXP092-reference"])
+        self.assertEqual([alias["model"] for alias in aliases["canonical"]], ["A0","M3oE fixed1"])
+
+    def test_alias_identity_rejects_conflicts_and_missing_hashes(self):
+        for field,value in (("dataset","movielens"),("seed",2023),("readout","online"),
+                            ("policy","V"),("original_cap",75),("last_epoch",41),
+                            ("selected_epoch",31),("source_hash","different"),
+                            ("config_hash","different"),("data_hash","different"),
+                            ("state_hash","different"),("state_hash",None),
+                            ("trajectory_id","different"),("init_hash","different")):
+            with self.subTest(field=field,value=value):
+                inventory = inv.Inventory()
+                original = inventory.add(**endpoint())
+                inventory.rows.append(original | dict(source="EXP092-reference", **{field:value}))
+                inventory.certify_aliases()
+                self.assertEqual(len(inventory.errors), 1)
+                self.assertIn(field, inventory.errors[0]["error"])
+
     def test_earliest_strict_peak_and_loss_tolerance(self):
         history=[dict(epoch=1,macro_auc=.6,macro_logloss=.4),
                  dict(epoch=2,macro_auc=.6,macro_logloss=.3999999999999),

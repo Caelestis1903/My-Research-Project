@@ -108,7 +108,6 @@ class Inventory:
         self.errors = []
         self.pending = []
         self.sources = {}
-        self.aliases = defaultdict(list)
 
     def evidence(self, path, expected=None):
         path = Path(path)
@@ -123,7 +122,7 @@ class Inventory:
             **identity):
         require(type(best) is int and type(last) is int and 1 <= best <= last <= cap,
                 f"Illegal epoch metadata: {source}/{dataset}/{config}/{seed}/{readout}")
-        key = key or safe_key(source, dataset, config, seed, readout)
+        key = key or safe_key(source, dataset, model, config, seed, readout)
         row = dict(source=source, scope=scope, role=role, dataset=dataset, model=model,
                    config=config, seed=seed, readout=readout, policy=policy,
                    selection=selection, original_cap=cap, last_epoch=last,
@@ -133,8 +132,6 @@ class Inventory:
                    evidence=str(evidence), key=key, validation=validation,
                    **identity)
         self.rows.append(row)
-        self.aliases[key].append({k:row[k] for k in
-                                  ("source", "scope", "role", "dataset", "config", "seed", "readout")})
         return row
 
     def job(self, row, **kw):
@@ -150,12 +147,36 @@ class Inventory:
         except (ValueError, OSError, KeyError, TypeError, IndexError, StopIteration, RuntimeError) as exc:
             self.errors.append(dict(scope=label, error=f"{type(exc).__name__}: {exc}"))
 
+    def certify_aliases(self):
+        groups = defaultdict(list)
+        for row in self.rows:
+            groups[row["key"]].append(row)
+        required = ("dataset", "seed", "readout", "policy", "original_cap", "last_epoch",
+                    "selected_epoch", "source_hash", "config_hash", "data_hash", "state_hash")
+        optional = ("trajectory_id", "init_hash", "completion_sha256", "physical_domain",
+                    "component_roles", "component_hashes")
+        for key, members in groups.items():
+            if len(members) == 1:
+                continue
+            # Reference model/config labels may differ. The authenticated endpoint
+            # identity must agree, including additional trajectory evidence when present.
+            for field in required + optional:
+                values = [row.get(field) for row in members]
+                present = [value for value in values if value not in (None, "")]
+                if ((field in required and len(present) != len(members))
+                        or any(value != present[0] for value in present)):
+                    self.errors.append(dict(scope=key, error=f"Alias identity differs or missing: {field}"))
+        fields = ("source", "scope", "role", "dataset", "model", "config", "seed", "readout")
+        return {key:[{field:row[field] for field in fields} for row in members]
+                for key,members in groups.items()}
+
     def result(self, output, require_current):
         output.mkdir(parents=True, exist_ok=True)
         keys = [j["key"] for j in self.jobs]
         require(len(set(keys)) == len(keys), "Duplicate job keys")
+        aliases = self.certify_aliases()
         for j in self.jobs:
-            j["aliases"] = self.aliases[j["key"]]
+            j["aliases"] = aliases[j["key"]]
         require(set(keys) == {r["key"] for r in self.rows if r["trigger"]}, "Roster/row mismatch")
         counts = Counter((j["kind"], j["role"]) for j in self.jobs)
         expected = {("baseline", "primary"):13, ("baseline", "screen"):3, ("domain", "domain"):8}
@@ -184,7 +205,7 @@ class Inventory:
                       complete=not self.errors and not self.pending,
                       certified=not self.errors, current_complete=not self.pending,
                       jobs=self.jobs, rows=self.rows, errors=self.errors, pending=self.pending,
-                      source_sha256=self.sources, aliases=dict(self.aliases),
+                      source_sha256=self.sources, aliases=aliases,
                       scope_counts=dict(Counter(r["source"] for r in self.rows)),
                       test_access_count=0)
         write_json(output / "trigger_manifest.json", result)
@@ -444,8 +465,6 @@ def sync_group(inv, study, model, dataset):
             if row["source"] == "EXP091" and row["dataset"] == dataset and row["model"] == model:
                 alias = row | dict(source="EXP092-reference", scope="C1-C4 frozen reference", trigger=False)
                 inv.rows.append(alias)
-                inv.aliases[row["key"]].append({k:alias[k] for k in
-                    ("source","scope","role","dataset","config","seed","readout")})
 
 
 def protocol_group(inv, dataset, arm, model):
