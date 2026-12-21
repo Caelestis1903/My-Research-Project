@@ -81,3 +81,9 @@ AI 先用本索引的实验编号、干预对象、匹配对照和主终点检�
 ### 续录 · EXP090
 
 [EXP090](02_AI_EXPERIMENT_DETAILS/EXP090.md) 涵盖 R9（阶段 A，`seed=2022` 双数据集 28/28 臂 5 轴超参搜索，Validation-Only，`test_access=0`）与 R10（阶段 B，`2022–2026` 五种子 35/35 轨迹，10/10 精确复现 R5/7R Validation 选点，全局冻结后执行一次性官方 80/10/10 Test 评估）。KuaiRand 主选 `KR_R5_DEFAULT (ema_fast)` 冻结 Test Macro AUC 0.683382 / LL 0.431112（刷新主选双纪录，对原生 M3oE +0.011476 4/5，对 HyperGate +0.001270 3/5、LL −0.009478 5/5；未主选慢教师 `KR_RHO_T_9998` Test 0.685772 / 0.430095）。MovieLens 主选 `ML_A00_HAVAT_005 (ema_fast)` Test 0.779091 / 0.486753（对 7R +0.000990 5/5，对 M3oE +0.003901 5/5）；小批优胜 `ML_EPS_004` Test 0.778777 / 0.484294（刷新全仓库最低 ML Test LL）。两数据集对各自最强发表基线均未达 +0.0100 门槛。[结果](03_EXPERIMENT_RESULTS/EXP090.md) · [R10 报告](../research_report/m3oe_havat_hpo_test_r10_20261216/REPORT.md) · [R9 报告](../research_report/m3oe_hparam_search_r9_20261215/REPORT.md)
+
+### 续录 · EXP094
+
+[EXP094](02_AI_EXPERIMENT_DETAILS/EXP094.md) 完成 VA-HAT A0–A8 消融、标准 VAT/匹配教师 VAT 对照、方向×目标因子和双 EMA 比较；195条五 seed 轨迹固定50轮，单模型 Fast 独立 Validation 择优后冻结 Test。A5−A2 BASE Macro AUC 在 KR_R5/ML_A00/ML_7R 为 −.001214/−.001377/−.002455，ML 两协议均0/5。KR 同 LAM_UP +.007187（5/5）、Traffic/Pooled AUC 正向及 LL 下降，保留条件性收益。历史方向几何贡献明确，独立排序收益不足；科研评审 PASS，决策 D 简化为 A2 + Fast。长预算 V 的排序待观察。
+
+补充 epoch 研究仅扩展真实 P 提前终止的24个现行触顶键，全部最佳点进入观察区间内部，最终探索 b365/L368，后续翻倍未触发。正式 EXP088 MPT-Rec 新 Test AUC（ML .752902、KR .632789）更新历史基线；V/F 仅盘点，保留50轮消融身份。[结果](03_EXPERIMENT_RESULTS/EXP094.md) · [主报告](../research_report/26-12-20/REPORT.md) · [预算补充](../research_report/26-12-20/epoch_extension/REPORT.md)
